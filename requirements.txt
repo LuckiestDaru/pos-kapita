@@ -1,3 +1,6 @@
 Flask
+Flask-RESTful
 pymongo
 python-dotenv
+Flask-Session
+Flask-WTF
