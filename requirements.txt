@@ -4,3 +4,4 @@ pymongo
 python-dotenv
 Flask-Session
 Flask-WTF
+pytest
