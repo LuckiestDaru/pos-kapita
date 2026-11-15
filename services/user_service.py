@@ -1,4 +1,3 @@
-import html
 from werkzeug.security import generate_password_hash
 from database import db
 
@@ -10,21 +9,22 @@ master_stores = db["master_stores"]
 ALLOWED_ROLES = ["SYS_ADMIN", "ADMIN_HQ", "MANAGER", "CASHIER"]
 
 
-def sanitize_input(value):
+def clean_text(value):
     """
-    Proteksi XSS dan NoSQL Injection:
-    1. Pure String.
-    2. Clear whitespace di awal/akhir string.
-    3. Escape karakter HTML for XSS.
+    Proteksi dasar input teks:
+    1. Memastikan input adalah string murni (menangkal NoSQL Injection).
+    2. Menghapus spasi berlebih di awal/akhir string (strip).
+    3. Menyimpan data ASLI (raw) tanpa merusak karakter ke bentuk HTML.
     """
-    if not isinstance(value, str):
-        return ""
-    return html.escape(value.strip())
+    if isinstance(value, str):
+        return value.strip()
+    return ""
 
 
 def strip_password(user):
     """
-    delete password_hash before send to client
+    Menghapus password_hash dari dictionary user sebelum dikirim ke client.
+    Agar hash password tidak bocor ke luar.
     """
     if not user:
         return None
@@ -34,16 +34,13 @@ def strip_password(user):
     return user_copy
 
 
-def get_all_users(only_active=True):
+def get_all_users():
     """
-    Mengambil semua data user tanpa password_hash.
+    Mengambil semua data user (lengkap dengan status is_active) tanpa password_hash
+    agar frontend (Webix) leluasa melakukan filtering, sorting, dan paging.
     """
-    query = {}
-    if only_active:
-        query["is_active"] = True
-
     daftar_user = []
-    hasil_pencarian = master_users.find(query)
+    hasil_pencarian = master_users.find({})
     for item in hasil_pencarian:
         daftar_user.append(strip_password(item))
 
@@ -65,14 +62,14 @@ def get_user_by_id(user_id):
 
 def create_user(data):
     """
-    Membuat user baru dengan proteksi NoSQL Injection & XSS.
+    Membuat user baru dengan proteksi NoSQL Injection & validasi cabang.
     """
     raw_username = data.get("username")
     raw_password = data.get("password")
     raw_role = data.get("role")
     raw_full_name = data.get("full_name", "")
 
-    # Proteksi NoSQL Injection: input harus bertipe string murni
+    # 1. Proteksi NoSQL Injection: input harus bertipe string murni
     if not isinstance(raw_username, str) or not raw_username.strip():
         return {"error": "Username wajib diisi dengan teks valid"}, 400
 
@@ -82,22 +79,21 @@ def create_user(data):
     if not isinstance(raw_role, str) or not raw_role.strip():
         return {"error": "Role wajib diisi dengan teks valid"}, 400
 
-    # Proteksi XSS pada data teks
-    username = sanitize_input(raw_username)
+    username = clean_text(raw_username)
     role = raw_role.strip()
-    full_name = sanitize_input(str(raw_full_name))
+    full_name = clean_text(str(raw_full_name))
 
     if role not in ALLOWED_ROLES:
         return {
             "error": f"Role '{role}' tidak valid. Pilihan role: {', '.join(ALLOWED_ROLES)}"
         }, 400
 
-    # Cek duplikasi username di database
+    # 2. Cek duplikasi username di database
     user_ada = master_users.find_one({"username": username})
     if user_ada:
         return {"error": f"Username '{username}' sudah digunakan"}, 409
 
-    # Validasi Store ID berdasarkan Role (Blueprint Bagian 2 & 3.2)
+    # 3. Validasi Store ID berdasarkan Role (Blueprint Bagian 2 & 3.2)
     raw_store_id = data.get("store_id")
 
     if role in ["SYS_ADMIN", "ADMIN_HQ"]:
@@ -112,7 +108,7 @@ def create_user(data):
                 "error": f"Role '{role}' adalah akun cabang, store_id wajib diisi"
             }, 400
 
-        clean_store_id = sanitize_input(raw_store_id)
+        clean_store_id = clean_text(raw_store_id)
         toko = master_stores.find_one({"_id": clean_store_id, "is_active": True})
         if not toko:
             return {
@@ -120,10 +116,10 @@ def create_user(data):
             }, 400
         final_store_id = clean_store_id
 
-    # User ID: sanitasi jika kustom
+    # 4. User ID: ambil atau generate otomatis
     raw_id = data.get("_id") or data.get("user_id")
     if raw_id and isinstance(raw_id, str):
-        user_id = sanitize_input(raw_id)
+        user_id = clean_text(raw_id)
     else:
         total_user = master_users.count_documents({}) + 1
         user_id = f"USR-{total_user:04d}"
@@ -132,7 +128,7 @@ def create_user(data):
     if id_ada:
         return {"error": f"User dengan ID '{user_id}' sudah terdaftar"}, 409
 
-    # Enkripsi Password (hashing)
+    # 5. Enkripsi Password (hashing)
     hashed_password = generate_password_hash(raw_password)
 
     dokumen_user = {
@@ -151,7 +147,7 @@ def create_user(data):
 
 def update_user(user_id, data):
     """
-    Mengupdate data user dengan proteksi NoSQL Injection & XSS.
+    Mengupdate data user.
     """
     if not isinstance(user_id, str):
         return {"error": "ID user tidak valid"}, 400
@@ -167,7 +163,7 @@ def update_user(user_id, data):
         raw_username = data.get("username")
         if not isinstance(raw_username, str) or not raw_username.strip():
             return {"error": "Username tidak boleh kosong"}, 400
-        clean_user = sanitize_input(raw_username)
+        clean_user = clean_text(raw_username)
         duplikat = master_users.find_one({"username": clean_user, "_id": {"$ne": user_id}})
         if duplikat:
             return {"error": f"Username '{clean_user}' sudah digunakan user lain"}, 409
@@ -175,7 +171,7 @@ def update_user(user_id, data):
 
     # Update Nama Lengkap
     if "full_name" in data:
-        update_fields["full_name"] = sanitize_input(str(data.get("full_name", "")))
+        update_fields["full_name"] = clean_text(str(data.get("full_name", "")))
 
     # Update Password (re-hashing)
     if "password" in data:
@@ -205,7 +201,7 @@ def update_user(user_id, data):
                 return {
                     "error": f"Role '{role_target}' tingkat cabang, store_id wajib diisi"
                 }, 400
-            clean_store = sanitize_input(store_target)
+            clean_store = clean_text(store_target)
             toko = master_stores.find_one({"_id": clean_store, "is_active": True})
             if not toko:
                 return {
@@ -223,9 +219,11 @@ def update_user(user_id, data):
     return strip_password(user_terbaru), 200
 
 
-def delete_user(user_id):
+def deactivate_user(user_id, confirmation_username):
     """
-    Soft delete user: mengubah status is_active menjadi False.
+    Menonaktifkan user (is_active = False).
+    Wajib memasukkan username pengguna sebagai konfirmasi keamanan
+    agar tidak terjadi ketidaksengajaan saat menonaktifkan akun pegawai.
     """
     if not isinstance(user_id, str):
         return {"error": "ID user tidak valid"}, 400
@@ -234,11 +232,26 @@ def delete_user(user_id):
     if not user:
         return {"error": "User tidak ditemukan"}, 404
 
+    # Validasi konfirmasi: username wajib diisi dan harus cocok persis
+    if not isinstance(confirmation_username, str) or not confirmation_username.strip():
+        return {
+            "error": "Konfirmasi wajib diisi: masukkan username pengguna untuk menonaktifkan"
+        }, 400
+
+    username_input = clean_text(confirmation_username)
+    username_asli = user.get("username", "")
+
+    if username_input != username_asli:
+        return {
+            "error": f"Konfirmasi gagal: Username '{username_input}' tidak cocok dengan user saat ini '{username_asli}'"
+        }, 400
+
+    # Ubah status menjadi non-aktif
     master_users.update_one(
         {"_id": user_id},
         {"$set": {"is_active": False}}
     )
 
     return {
-        "message": f"User '{user_id}' berhasil dinonaktifkan (soft delete)."
+        "message": f"User '{username_asli}' ({user_id}) berhasil dinonaktifkan."
     }, 200

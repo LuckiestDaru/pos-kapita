@@ -6,14 +6,14 @@ from services.store_service import (
     get_store_by_id,
     create_store,
     update_store,
-    delete_store
+    deactivate_store
 )
 
 
 class StoreListResource(Resource):
     """
     Controller untuk endpoint koleksi toko:
-    - GET /api/stores : Mengambil daftar semua toko
+    - GET /api/stores : Mengambil daftar semua toko (lengkap dengan is_active)
     - POST /api/stores : Menambah cabang toko baru
     """
 
@@ -23,12 +23,8 @@ class StoreListResource(Resource):
         if cek_user is not None:
             return cek_user
 
-        # 2. Ambil parameter filter jika ada
-        include_inactive = request.args.get("include_inactive", "false").lower() == "true"
-        only_active = not include_inactive
-
-        # 3. Panggil service untuk mengambil data dari MongoDB
-        daftar_toko = get_all_stores(only_active=only_active)
+        # 2. Ambil semua data toko agar Webix leluasa melakukan filtering & sorting di frontend
+        daftar_toko = get_all_stores()
         return {
             "status": "success",
             "total": len(daftar_toko),
@@ -63,7 +59,7 @@ class StoreDetailResource(Resource):
     Controller untuk endpoint detail toko:
     - GET /api/stores/<store_id> : Detail toko
     - PUT /api/stores/<store_id> : Update informasi toko
-    - DELETE /api/stores/<store_id> : Soft delete toko
+    - DELETE /api/stores/<store_id> : Menonaktifkan toko (wajib konfirmasi nama toko)
     """
 
     def get(self, store_id):
@@ -110,6 +106,10 @@ class StoreDetailResource(Resource):
         if cek_user is not None:
             return cek_user
 
-        # 2. Panggil service untuk soft delete toko (is_active = False)
-        hasil, status_code = delete_store(store_id)
+        # 2. Ambil konfirmasi nama toko dari JSON body atau query parameter ?store_name=...
+        data = request.get_json(silent=True) or {}
+        confirmation_name = data.get("store_name") or request.args.get("store_name", "")
+
+        # 3. Panggil service untuk menonaktifkan toko
+        hasil, status_code = deactivate_store(store_id, confirmation_name)
         return hasil, status_code

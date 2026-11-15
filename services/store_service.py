@@ -1,36 +1,27 @@
-import html
 from database import db
 
 # Mengakses koleksi master_stores di database MongoDB
 master_stores = db["master_stores"]
 
 
-def sanitize_input(value):
+def clean_text(value):
     """
-    Fungsi sanitasi untuk proteksi XSS dan NoSQL Injection:
-    1. Pastikan tipe data adalah string murni.
-    2. Bersihkan whitespace di awal/akhir string.
-    3. Escape karakter HTML khusus (<, >, &, ", ') agar kebal XSS.
+    Proteksi dasar input teks:
+    1. Memastikan input adalah string murni (menangkal NoSQL Injection).
+    2. Menghapus spasi berlebih di awal/akhir string (strip).
+    3. Menyimpan data ASLI (raw) tanpa merusak karakter ke bentuk HTML.
     """
-    if not isinstance(value, str):
-        return ""
-    return html.escape(value.strip())
+    if isinstance(value, str):
+        return value.strip()
+    return ""
 
 
-def get_all_stores(only_active=True):
+def get_all_stores():
     """
-    Mengambil semua data toko.
+    Mengambil semua data toko (lengkap dengan status is_active)
+    agar frontend (Webix) leluasa melakukan sorting, filtering, dan paging.
     """
-    query = {}
-    if only_active:
-        query["is_active"] = True
-
-    daftar_toko = []
-    hasil_pencarian = master_stores.find(query)
-    for item in hasil_pencarian:
-        daftar_toko.append(item)
-
-    return daftar_toko
+    return list(master_stores.find({}))
 
 
 def get_store_by_id(store_id):
@@ -48,35 +39,34 @@ def create_store(data):
     """
     Membuat cabang toko baru di master_stores.
     """
-    # 1. Proteksi NoSQL Injection: pastikan input bukan objek/dict query
+    # 1. Pastikan nama toko ada dan bertipe string murni
     raw_name = data.get("store_name")
     if not isinstance(raw_name, str) or not raw_name.strip():
         return {"error": "Nama toko (store_name) wajib diisi dengan teks valid"}, 400
 
-    # 2. Proteksi XSS: sanitasi teks
-    store_name = sanitize_input(raw_name)
+    store_name = clean_text(raw_name)
 
-    # Validasi dan sanitasi store_id
+    # 2. Ambil store_id (bisa manual atau auto-generate)
     raw_id = data.get("_id") or data.get("store_id")
     if raw_id:
-        if not isinstance(raw_id, str):
+        if not isinstance(raw_id, str) or not raw_id.strip():
             return {"error": "Format store_id harus berupa string teks"}, 400
-        store_id = sanitize_input(raw_id)
+        store_id = clean_text(raw_id)
     else:
         nama_pendek = "".join(store_name.split())[:3].upper()
         total_sekarang = master_stores.count_documents({}) + 1
         store_id = f"STR-{nama_pendek}-{total_sekarang:03d}"
 
-    # Cek duplikasi ID toko
+    # 3. Cek duplikasi ID toko
     toko_ada = master_stores.find_one({"_id": store_id})
     if toko_ada:
         return {"error": f"Toko dengan ID '{store_id}' sudah terdaftar"}, 409
 
-    # Validasi dan sanitasi receipt_config (header & footer)
+    # 4. Susun receipt_config (data raw tetap terjaga)
     receipt_config = data.get("receipt_config")
     if isinstance(receipt_config, dict):
-        header = sanitize_input(receipt_config.get("header", f"TOKO KITA - {store_name.upper()}"))
-        footer = sanitize_input(receipt_config.get("footer", "Terima kasih atas kunjungan Anda."))
+        header = clean_text(str(receipt_config.get("header", f"TOKO KITA - {store_name.upper()}")))
+        footer = clean_text(str(receipt_config.get("footer", "Terima kasih atas kunjungan Anda.")))
         final_receipt = {"header": header, "footer": footer}
     else:
         final_receipt = {
@@ -84,13 +74,13 @@ def create_store(data):
             "footer": "Terima kasih. Barang promo tidak dapat ditukar."
         }
 
-    # Susun dokumen toko bersih (Tanpa pajak sesuai Blueprint)
+    # 5. Susun dokumen toko bersih (Tanpa pajak sesuai Blueprint)
     dokumen_toko = {
         "_id": store_id,
         "store_name": store_name,
-        "address": sanitize_input(data.get("address", "")),
-        "city": sanitize_input(data.get("city", "")),
-        "phone_number": sanitize_input(data.get("phone_number", "")),
+        "address": clean_text(str(data.get("address", ""))),
+        "city": clean_text(str(data.get("city", ""))),
+        "phone_number": clean_text(str(data.get("phone_number", ""))),
         "receipt_config": final_receipt,
         "is_active": True
     }
@@ -116,23 +106,23 @@ def update_store(store_id, data):
         nama = data.get("store_name")
         if not isinstance(nama, str) or not nama.strip():
             return {"error": "Nama toko tidak boleh kosong"}, 400
-        update_fields["store_name"] = sanitize_input(nama)
+        update_fields["store_name"] = clean_text(nama)
 
     if "address" in data:
-        update_fields["address"] = sanitize_input(str(data.get("address", "")))
+        update_fields["address"] = clean_text(str(data.get("address", "")))
 
     if "city" in data:
-        update_fields["city"] = sanitize_input(str(data.get("city", "")))
+        update_fields["city"] = clean_text(str(data.get("city", "")))
 
     if "phone_number" in data:
-        update_fields["phone_number"] = sanitize_input(str(data.get("phone_number", "")))
+        update_fields["phone_number"] = clean_text(str(data.get("phone_number", "")))
 
     if "receipt_config" in data:
         rc = data.get("receipt_config")
         if isinstance(rc, dict):
             update_fields["receipt_config"] = {
-                "header": sanitize_input(rc.get("header", "")),
-                "footer": sanitize_input(rc.get("footer", ""))
+                "header": clean_text(str(rc.get("header", ""))),
+                "footer": clean_text(str(rc.get("footer", "")))
             }
 
     if "is_active" in data:
@@ -145,9 +135,11 @@ def update_store(store_id, data):
     return toko_terbaru, 200
 
 
-def delete_store(store_id):
+def deactivate_store(store_id, confirmation_name):
     """
-    Soft delete toko: mengubah is_active menjadi False.
+    Menonaktifkan toko (is_active = False).
+    Wajib memasukkan nama toko lengkap sebagai konfirmasi keamanan
+    agar tidak terjadi ketidaksengajaan saat menonaktifkan cabang.
     """
     if not isinstance(store_id, str):
         return {"error": "ID toko tidak valid"}, 400
@@ -156,11 +148,26 @@ def delete_store(store_id):
     if not toko:
         return {"error": "Toko tidak ditemukan"}, 404
 
+    # Validasi konfirmasi: nama toko wajib diisi dan harus cocok persis
+    if not isinstance(confirmation_name, str) or not confirmation_name.strip():
+        return {
+            "error": "Konfirmasi wajib diisi: masukkan nama toko lengkap untuk menonaktifkan"
+        }, 400
+
+    nama_input = clean_text(confirmation_name)
+    nama_asli = toko.get("store_name", "")
+
+    if nama_input != nama_asli:
+        return {
+            "error": f"Konfirmasi gagal: Nama toko '{nama_input}' tidak cocok dengan nama toko saat ini '{nama_asli}'"
+        }, 400
+
+    # Ubah status menjadi non-aktif
     master_stores.update_one(
         {"_id": store_id},
         {"$set": {"is_active": False}}
     )
 
     return {
-        "message": f"Toko '{store_id}' berhasil dinonaktifkan (soft delete)."
+        "message": f"Toko '{nama_asli}' ({store_id}) berhasil dinonaktifkan."
     }, 200

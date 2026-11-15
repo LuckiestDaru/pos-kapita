@@ -6,14 +6,14 @@ from services.user_service import (
     get_user_by_id,
     create_user,
     update_user,
-    delete_user
+    deactivate_user
 )
 
 
 class UserListResource(Resource):
     """
     Controller untuk endpoint koleksi user:
-    - GET /api/users : Mengambil seluruh daftar pengguna
+    - GET /api/users : Mengambil seluruh daftar pengguna (lengkap dengan is_active)
     - POST /api/users : Membuat akun pengguna baru
     """
 
@@ -23,12 +23,8 @@ class UserListResource(Resource):
         if cek_user is not None:
             return cek_user
 
-        # 2. Ambil parameter filter
-        include_inactive = request.args.get("include_inactive", "false").lower() == "true"
-        only_active = not include_inactive
-
-        # 3. Panggil service untuk mengambil user aktif dari database
-        daftar_user = get_all_users(only_active=only_active)
+        # 2. Ambil semua data user agar Webix leluasa melakukan filtering & sorting di frontend
+        daftar_user = get_all_users()
         return {
             "status": "success",
             "total": len(daftar_user),
@@ -63,7 +59,7 @@ class UserDetailResource(Resource):
     Controller untuk endpoint detail user:
     - GET /api/users/<user_id> : Detail user
     - PUT /api/users/<user_id> : Update data user
-    - DELETE /api/users/<user_id> : Soft delete user
+    - DELETE /api/users/<user_id> : Menonaktifkan user (wajib konfirmasi username)
     """
 
     def get(self, user_id):
@@ -110,6 +106,10 @@ class UserDetailResource(Resource):
         if cek_user is not None:
             return cek_user
 
-        # 2. Panggil service untuk soft delete user
-        hasil, status_code = delete_user(user_id)
+        # 2. Ambil konfirmasi username dari JSON body atau query parameter ?username=...
+        data = request.get_json(silent=True) or {}
+        confirmation_username = data.get("username") or request.args.get("username", "")
+
+        # 3. Panggil service untuk menonaktifkan user
+        hasil, status_code = deactivate_user(user_id, confirmation_username)
         return hasil, status_code

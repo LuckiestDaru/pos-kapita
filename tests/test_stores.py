@@ -37,7 +37,7 @@ def test_akses_stores_role_cashier_ditolak_403(client, cashier_headers):
 # ==============================================================
 
 def test_sysadmin_sukses_melihat_daftar_toko(client, sysadmin_headers):
-    """SYS_ADMIN berhak melihat semua toko yang aktif"""
+    """SYS_ADMIN berhak melihat semua toko (lengkap dengan is_active)"""
     response = client.get("/api/stores", headers=sysadmin_headers)
     assert response.status_code == 200
 
@@ -123,31 +123,53 @@ def test_sysadmin_sukses_update_data_toko(client, sysadmin_headers):
     assert data["phone_number"] == "021-9998888"
 
 
-def test_sysadmin_sukses_soft_delete_toko(client, sysadmin_headers):
-    """
-    Blueprint Guardrails: Soft delete wajib mengubah is_active = False,
-    bukan menghapus dokumen secara permanen dari database.
-    """
-    # 1. Lakukan soft delete via API
+# ==============================================================
+# 3. PENGUJIAN DEAKTIVASI TOKO DENGAN KONFIRMASI NAMA LENGKAP
+# ==============================================================
+
+def test_gagal_menonaktifkan_toko_tanpa_konfirmasi_nama(client, sysadmin_headers):
+    """Menonaktifkan toko tanpa mengisi nama toko harus ditolak 400"""
     response = client.delete("/api/stores/STR-BYL-001", headers=sysadmin_headers)
+    assert response.status_code == 400
+    assert "Konfirmasi wajib diisi" in response.get_json()["error"]
+
+
+def test_gagal_menonaktifkan_toko_jika_konfirmasi_nama_salah(client, sysadmin_headers):
+    """Menonaktifkan toko dengan nama yang salah harus ditolak 400"""
+    payload = {"store_name": "Nama Toko Asal Asalan"}
+    response = client.delete("/api/stores/STR-BYL-001", json=payload, headers=sysadmin_headers)
+    assert response.status_code == 400
+    assert "tidak cocok" in response.get_json()["error"]
+
+
+def test_sukses_menonaktifkan_toko_dengan_konfirmasi_nama_cocok(client, sysadmin_headers):
+    """
+    Jika nama toko konfirmasi cocok persis ('Cabang Boyolali'),
+    toko berhasil dinonaktifkan (is_active = False).
+    """
+    payload = {"store_name": "Cabang Boyolali"}
+    response = client.delete("/api/stores/STR-BYL-001", json=payload, headers=sysadmin_headers)
     assert response.status_code == 200
-    assert "soft delete" in response.get_json()["message"]
+    assert "berhasil dinonaktifkan" in response.get_json()["message"]
 
-    # 2. Toko yang sudah non-aktif tidak akan muncul di daftar get all biasa
+    # Toko tetap ada di daftar get all (agar Webix bisa menampilkan & memfilter), tetapi is_active = False
     res_list = client.get("/api/stores", headers=sysadmin_headers)
-    id_list = []
+    toko_byl = None
     for item in res_list.get_json()["data"]:
-        id_list.append(item["_id"])
-    assert "STR-BYL-001" not in id_list
+        if item["_id"] == "STR-BYL-001":
+            toko_byl = item
+            break
+    assert toko_byl is not None
+    assert toko_byl["is_active"] is False
 
-    # 3. Tapi data masih ada secara fisik saat dicari detailnya dengan status is_active: False
+    # Data detail juga menunjukkan is_active: False
     res_detail = client.get("/api/stores/STR-BYL-001", headers=sysadmin_headers)
     assert res_detail.status_code == 200
     assert res_detail.get_json()["data"]["is_active"] is False
 
 
 # ==============================================================
-# 3. PENGUJIAN KEAMANAN XSS & NOSQL INJECTION
+# 4. PENGUJIAN KEAMANAN NOSQL & DATA RAW ASLI (UNALTERED)
 # ==============================================================
 
 def test_store_kebal_nosql_injection(client, sysadmin_headers):
@@ -163,26 +185,25 @@ def test_store_kebal_nosql_injection(client, sysadmin_headers):
     assert "wajib diisi dengan teks valid" in response.get_json()["error"]
 
 
-def test_store_kebal_xss(client, sysadmin_headers):
+def test_store_menyimpan_data_raw_asli_tanpa_rusak_html(client, sysadmin_headers):
     """
-    Attacker mencoba menyuntikkan script jahat HTML/JS ke dalam nama toko dan header.
-    Sistem harus mensterilkan karakter < dan > menjadi &lt; dan &gt;
-    sehingga script tidak bisa dieksekusi di browser/frontend.
+    Memastikan backend menyimpan data murni (raw) apa adanya:
+    Karakter seperti '&' atau '<' tidak boleh dirusak menjadi entity HTML (&amp; / &lt;)
+    agar tidak merusak cetakan printer struk kasir atau query database.
     """
     payload = {
-        "_id": "STR-XSS-001",
-        "store_name": "<script>alert('Hacked!');</script>",
+        "_id": "STR-RAW-001",
+        "store_name": "Toko Roti & Kopi <Cabang 1>",
         "receipt_config": {
-            "header": "<img src=x onerror=alert(1)>",
-            "footer": "Normal footer"
+            "header": "TOKO & KAFE KITA",
+            "footer": "Harga promo < 50rb"
         }
     }
     response = client.post("/api/stores", json=payload, headers=sysadmin_headers)
     assert response.status_code == 201
 
     data = response.get_json()["data"]
-    # Karakter < dan > harus sudah di-escape
-    assert "<script>" not in data["store_name"]
-    assert "&lt;script&gt;" in data["store_name"]
-    assert "<img" not in data["receipt_config"]["header"]
-    assert "&lt;img" in data["receipt_config"]["header"]
+    # Data tersimpan asli (raw), spasi terpotong rapi, tidak ada &amp; atau &lt;
+    assert data["store_name"] == "Toko Roti & Kopi <Cabang 1>"
+    assert data["receipt_config"]["header"] == "TOKO & KAFE KITA"
+    assert data["receipt_config"]["footer"] == "Harga promo < 50rb"

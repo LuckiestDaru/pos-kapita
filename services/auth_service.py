@@ -12,7 +12,6 @@ def authenticate_user(username, password):
     Mengembalikan None jika gagal, atau dictionary user bersih jika berhasil.
     """
     # Proteksi NoSQL Injection: Pastikan input adalah string murni.
-    # Jika attacker mengirimkan object JSON {"$ne": null}, tolak langsung!
     if not isinstance(username, str) or not isinstance(password, str):
         return None
 

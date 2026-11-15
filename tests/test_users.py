@@ -39,7 +39,7 @@ def test_akses_users_role_cashier_ditolak_403(client, cashier_headers):
 # ==============================================================
 
 def test_sysadmin_sukses_melihat_daftar_pengguna(client, sysadmin_headers):
-    """SYS_ADMIN dapat melihat semua user aktif, tanpa membocorkan password_hash"""
+    """SYS_ADMIN dapat melihat semua user (lengkap dengan is_active), tanpa membocorkan password_hash"""
     response = client.get("/api/users", headers=sysadmin_headers)
     assert response.status_code == 200
 
@@ -183,30 +183,53 @@ def test_sysadmin_sukses_update_data_user(client, sysadmin_headers):
     assert check_password_hash(raw_user["password_hash"], "newpassword123") is True
 
 
-def test_sysadmin_sukses_soft_delete_user(client, sysadmin_headers):
-    """
-    Blueprint Guardrails: Soft delete mengubah is_active = False,
-    bukan menghapus dokumen user dari database.
-    """
+# ==============================================================
+# 3. PENGUJIAN DEAKTIVASI USER DENGAN KONFIRMASI USERNAME
+# ==============================================================
+
+def test_gagal_menonaktifkan_user_tanpa_konfirmasi_username(client, sysadmin_headers):
+    """Menonaktifkan user tanpa mengisi username harus ditolak 400"""
     response = client.delete("/api/users/USR-1002", headers=sysadmin_headers)
+    assert response.status_code == 400
+    assert "Konfirmasi wajib diisi" in response.get_json()["error"]
+
+
+def test_gagal_menonaktifkan_user_jika_konfirmasi_username_salah(client, sysadmin_headers):
+    """Menonaktifkan user dengan username yang salah harus ditolak 400"""
+    payload = {"username": "username_salah_ketik"}
+    response = client.delete("/api/users/USR-1002", json=payload, headers=sysadmin_headers)
+    assert response.status_code == 400
+    assert "tidak cocok" in response.get_json()["error"]
+
+
+def test_sukses_menonaktifkan_user_dengan_konfirmasi_username_cocok(client, sysadmin_headers):
+    """
+    Jika username konfirmasi cocok persis ('kasir_budi'),
+    akun berhasil dinonaktifkan (is_active = False).
+    """
+    payload = {"username": "kasir_budi"}
+    response = client.delete("/api/users/USR-1002", json=payload, headers=sysadmin_headers)
     assert response.status_code == 200
-    assert "soft delete" in response.get_json()["message"]
+    assert "berhasil dinonaktifkan" in response.get_json()["message"]
 
-    # User non-aktif tidak muncul di daftar get all aktif
+    # User tetap ada di list get all (agar Webix bisa menampilkan & memfilter), tetapi is_active = False
     res_list = client.get("/api/users", headers=sysadmin_headers)
-    usernames = []
+    user_budi = None
     for item in res_list.get_json()["data"]:
-        usernames.append(item["username"])
-    assert "kasir_budi" not in usernames
+        if item["username"] == "kasir_budi":
+            user_budi = item
+            break
+    assert user_budi is not None
+    assert user_budi["is_active"] is False
 
-    # Namun fisiknya masih ada saat dicek langsung
+    # Namun fisiknya masih ada saat dicek langsung dengan is_active: False
     raw_user = user_service.master_users.find_one({"_id": "USR-1002"})
     assert raw_user is not None
     assert raw_user["is_active"] is False
 
 
 # ==============================================================
-# 3. PENGUJIAN KEAMANAN XSS & NOSQL INJECTION
+# 4. PENGUJIAN KEAMANAN NOSQL & DATA RAW ASLI (UNALTERED)
 # ==============================================================
 
 def test_user_kebal_nosql_injection(client, sysadmin_headers):
@@ -224,20 +247,19 @@ def test_user_kebal_nosql_injection(client, sysadmin_headers):
     assert "wajib diisi dengan teks valid" in response.get_json()["error"]
 
 
-def test_user_kebal_xss(client, sysadmin_headers):
+def test_user_menyimpan_data_raw_asli_tanpa_rusak_html(client, sysadmin_headers):
     """
-    Attacker mencoba menyuntikkan script JS ke dalam nama user (full_name).
-    Sistem harus mensterilkan karakter menjadi entity HTML aman (&lt;script&gt;).
+    Memastikan nama user dengan karakter khusus (' & < >) disimpan apa adanya (raw).
     """
     payload = {
-        "username": "user_xss_test",
+        "username": "user_raw_test",
         "password": "password123",
-        "full_name": "<script>alert(document.cookie);</script>",
+        "full_name": "Budi & Rekan (O'Connor) <Senior>",
         "role": "ADMIN_HQ"
     }
     response = client.post("/api/users", json=payload, headers=sysadmin_headers)
     assert response.status_code == 201
 
     data = response.get_json()["data"]
-    assert "<script>" not in data["full_name"]
-    assert "&lt;script&gt;" in data["full_name"]
+    # Karakter asli tidak diubah menjadi entity HTML
+    assert data["full_name"] == "Budi & Rekan (O'Connor) <Senior>"
