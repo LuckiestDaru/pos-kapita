@@ -1,0 +1,211 @@
+import pytest
+from copy import deepcopy
+from flask_jwt_extended import create_access_token
+from werkzeug.security import generate_password_hash
+
+from app import create_app
+from services import store_service, user_service, auth_service
+
+
+class MockMongoCollection:
+    """
+    Simulasi in-memory PyMongo Collection untuk pengujian otomatis (Unit Testing)
+    tanpa memerlukan koneksi internet/MongoDB Atlas asli.
+    Dibuat dengan if-else sederhana dan tanpa *args / **kwargs.
+    """
+    def __init__(self, initial_data=None):
+        if initial_data is None:
+            self.docs = []
+        else:
+            self.docs = deepcopy(initial_data)
+
+    def _matches(self, doc, query):
+        """Mengecek apakah dokumen cocok dengan kriteria query"""
+        for key, value in query.items():
+            if isinstance(value, dict):
+                # Dukungan operator sederhana seperti $ne
+                if "$ne" in value:
+                    if doc.get(key) == value["$ne"]:
+                        return False
+            else:
+                if doc.get(key) != value:
+                    return False
+        return True
+
+    def find_one(self, query=None):
+        if query is None:
+            query = {}
+        for doc in self.docs:
+            if self._matches(doc, query):
+                return deepcopy(doc)
+        return None
+
+    def find(self, query=None):
+        if query is None:
+            query = {}
+        results = []
+        for doc in self.docs:
+            if self._matches(doc, query):
+                results.append(deepcopy(doc))
+        return results
+
+    def insert_one(self, doc):
+        self.docs.append(deepcopy(doc))
+        return True
+
+    def update_one(self, filter_query, update_data, upsert=False):
+        set_fields = update_data.get("$set", {})
+        for doc in self.docs:
+            if self._matches(doc, filter_query):
+                for k, v in set_fields.items():
+                    doc[k] = deepcopy(v)
+                return True
+
+        if upsert:
+            new_doc = deepcopy(filter_query)
+            for k, v in set_fields.items():
+                new_doc[k] = deepcopy(v)
+            self.docs.append(new_doc)
+            return True
+
+        return False
+
+    def count_documents(self, query=None):
+        if query is None:
+            query = {}
+        count = 0
+        for doc in self.docs:
+            if self._matches(doc, query):
+                count = count + 1
+        return count
+
+
+@pytest.fixture
+def mock_stores_data():
+    return [
+        {
+            "_id": "STR-JKT-001",
+            "store_name": "Cabang Sudirman",
+            "address": "Jl. Jend. Sudirman No. 1, Jakarta",
+            "city": "Jakarta",
+            "phone_number": "021-5551234",
+            "receipt_config": {
+                "header": "TOKO RITEL KITA - CABANG SUDIRMAN",
+                "footer": "Barang promo tidak dapat ditukar."
+            },
+            "is_active": True
+        },
+        {
+            "_id": "STR-BYL-001",
+            "store_name": "Cabang Boyolali",
+            "address": "Jl. Pandanaran No. 45, Boyolali",
+            "city": "Boyolali",
+            "phone_number": "0276-321456",
+            "receipt_config": {
+                "header": "TOKO RITEL KITA - CABANG BOYOLALI",
+                "footer": "Terima kasih atas kunjungan Anda."
+            },
+            "is_active": True
+        }
+    ]
+
+
+@pytest.fixture
+def mock_users_data():
+    return [
+        {
+            "_id": "USR-9001",
+            "username": "sysadmin",
+            "password_hash": generate_password_hash("admin123"),
+            "full_name": "System Administrator",
+            "role": "SYS_ADMIN",
+            "store_id": None,
+            "is_active": True
+        },
+        {
+            "_id": "USR-8000",
+            "username": "admin_hq",
+            "password_hash": generate_password_hash("adminhq123"),
+            "full_name": "Admin Pusat (HQ)",
+            "role": "ADMIN_HQ",
+            "store_id": None,
+            "is_active": True
+        },
+        {
+            "_id": "USR-8001",
+            "username": "manager_jkt",
+            "password_hash": generate_password_hash("manager123"),
+            "full_name": "Andi Manager",
+            "role": "MANAGER",
+            "store_id": "STR-JKT-001",
+            "is_active": True
+        },
+        {
+            "_id": "USR-1002",
+            "username": "kasir_budi",
+            "password_hash": generate_password_hash("kasir123"),
+            "full_name": "Budi Santoso",
+            "role": "CASHIER",
+            "store_id": "STR-JKT-001",
+            "is_active": True
+        }
+    ]
+
+
+@pytest.fixture
+def fake_stores(mock_stores_data):
+    return MockMongoCollection(mock_stores_data)
+
+
+@pytest.fixture
+def fake_users(mock_users_data):
+    return MockMongoCollection(mock_users_data)
+
+
+@pytest.fixture
+def client(monkeypatch, fake_stores, fake_users):
+    # Patch database di seluruh service terpusat
+    monkeypatch.setattr(store_service, "master_stores", fake_stores)
+    monkeypatch.setattr(user_service, "master_stores", fake_stores)
+    monkeypatch.setattr(user_service, "master_users", fake_users)
+    monkeypatch.setattr(auth_service, "master_users", fake_users)
+
+    flask_app = create_app()
+    flask_app.config["TESTING"] = True
+
+    with flask_app.test_client() as test_client:
+        yield test_client
+
+
+def generate_test_header(app_instance, user_id, role, store_id=None):
+    """Membuat Authorization Header Bearer token untuk pengujian"""
+    with app_instance.application.app_context():
+        token = create_access_token(
+            identity=user_id,
+            additional_claims={
+                "username": f"user_{role.lower()}",
+                "role": role,
+                "store_id": store_id
+            }
+        )
+    return {"Authorization": f"Bearer {token}"}
+
+
+@pytest.fixture
+def sysadmin_headers(client):
+    return generate_test_header(client, "USR-9001", "SYS_ADMIN", None)
+
+
+@pytest.fixture
+def admin_hq_headers(client):
+    return generate_test_header(client, "USR-8000", "ADMIN_HQ", None)
+
+
+@pytest.fixture
+def manager_headers(client):
+    return generate_test_header(client, "USR-8001", "MANAGER", "STR-JKT-001")
+
+
+@pytest.fixture
+def cashier_headers(client):
+    return generate_test_header(client, "USR-1002", "CASHIER", "STR-JKT-001")

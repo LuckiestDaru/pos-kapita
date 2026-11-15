@@ -7,25 +7,30 @@ def seed_stores():
         {
             "_id": "STR-JKT-001",
             "store_name": "Cabang Sudirman",
-            "is_active": True,
+            "address": "Jl. Jend. Sudirman No. 1, Jakarta",
+            "city": "Jakarta",
+            "phone_number": "021-5551234",
             "receipt_config": {
                 "header": "TOKO RITEL KITA - CABANG SUDIRMAN",
                 "footer": "Barang promo tidak dapat ditukar."
-            }
+            },
+            "is_active": True
         },
         {
             "_id": "STR-BYL-001",
             "store_name": "Cabang Boyolali",
-            "is_active": True,
+            "address": "Jl. Pandanaran No. 45, Boyolali",
+            "city": "Boyolali",
+            "phone_number": "0276-321456",
             "receipt_config": {
                 "header": "TOKO RITEL KITA - CABANG BOYOLALI",
                 "footer": "Terima kasih atas kunjungan Anda."
-            }
+            },
+            "is_active": True
         }
     ]
 
     for store in stores_data:
-        # Gunakan upsert agar data ditambahkan jika belum ada, atau diupdate jika sudah ada
         master_stores.update_one(
             {"_id": store["_id"]},
             {"$set": store},

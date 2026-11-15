@@ -1,54 +1,56 @@
-from datetime import timedelta
-
 from flask import Flask
-from flask_session import Session as FlaskSession
-from flask_wtf.csrf import CSRFProtect
 from flask_restful import Api
+from flask_jwt_extended import JWTManager
 
-from config import SECRET_KEY, SESSION_COOKIE_SECURE
-from database import client, db, check_database_connection
-from routes.auth_routes import Session, Csrf
-
-
-app = Flask(__name__, static_folder="static")
-
-# Application configuration
-app.config["SECRET_KEY"] = SECRET_KEY
-
-# Server-side session configuration
-app.config["SESSION_TYPE"] = "mongodb"
-app.config["SESSION_MONGODB"] = client
-app.config["SESSION_MONGODB_DB"] = db.name
-app.config["SESSION_MONGODB_COLLECT"] = "sessions"
-
-app.config["SESSION_PERMANENT"] = True
-app.config["PERMANENT_SESSION_LIFETIME"] = timedelta(hours=8)
-
-app.config["SESSION_COOKIE_HTTPONLY"] = True
-app.config["SESSION_COOKIE_SECURE"] = SESSION_COOKIE_SECURE
-app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
-
-# Initialize session
-FlaskSession(app)
-
-# CSRF protection
-csrf = CSRFProtect(app)
-
-# Initialize REST API
-api = Api(app)
-
-# Register API endpoints
-api.add_resource(Session, "/api/auth/session")
-api.add_resource(Csrf, "/api/auth/csrf")
+from config import SECRET_KEY, JWT_SECRET_KEY
+from database import check_database_connection
+from resources.auth_resource import AuthLogin, AuthProfile
+from resources.store_resource import StoreListResource, StoreDetailResource
+from resources.user_resource import UserListResource, UserDetailResource
 
 
-@app.route("/")
-def home():
-    return {
-        "message": "POS API is running"
-    }, 200
+def create_app():
+    """
+    Factory function untuk membuat instance Flask App.
+    Sesuai Blueprint v3.0: 100% Stateless JWT, tanpa Session/Cookies/CSRF.
+    """
+    app = Flask(__name__)
 
+    # Konfigurasi Secret Key dan JWT Secret Key
+    app.config["SECRET_KEY"] = SECRET_KEY
+    app.config["JWT_SECRET_KEY"] = JWT_SECRET_KEY
+
+    # Inisialisasi JWT Manager (Stateless)
+    JWTManager(app)
+
+    # Inisialisasi RESTful API
+    api = Api(app)
+
+    # 1. Endpoint Autentikasi
+    api.add_resource(AuthLogin, "/api/auth/login")
+    api.add_resource(AuthProfile, "/api/auth/profile")
+
+    # 2. Endpoint Master Stores (CRUD - Khusus SYS_ADMIN)
+    api.add_resource(StoreListResource, "/api/stores")
+    api.add_resource(StoreDetailResource, "/api/stores/<string:store_id>")
+
+    # 3. Endpoint Master Users (CRUD - Khusus SYS_ADMIN)
+    api.add_resource(UserListResource, "/api/users")
+    api.add_resource(UserDetailResource, "/api/users/<string:user_id>")
+
+    @app.route("/")
+    def index():
+        return {
+            "name": "POS API Enterprise Backend",
+            "version": "3.0",
+            "status": "online"
+        }, 200
+
+    return app
+
+
+app = create_app()
 
 if __name__ == "__main__":
     check_database_connection()
-    app.run(debug=True)
+    app.run(debug=True, port=5000)
