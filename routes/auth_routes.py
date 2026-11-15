@@ -1,86 +1,46 @@
-
-from flask import request, session, current_app
+from flask import request
 from flask_restful import Resource
-from flask_wtf.csrf import generate_csrf
+from flask_jwt_extended import create_access_token, jwt_required, get_jwt_identity
 
+#services
 from services.auth_service import authenticate_user
 
 
-class Session(Resource):
+class AuthLogin(Resource):
     # POST: Login
     def post(self):
+        # ambil data json dari request
         data = request.get_json(silent=True)
 
-        if not isinstance(data, dict):
-            return {
-                "message": "Format request tidak valid"
-            }, 400
         username = data.get("username")
         password = data.get("password")
 
-        if not isinstance(username, str) or not isinstance(password, str):
-            return {
-                "message": "Username dan password wajib diisi"
-            }, 400
-        username = username.strip()
-
         if not username or not password:
-            return {
-                "message": "Username dan password wajib diisi"
-            }, 400
+            return {"message": "Username dan password wajib diisi"}, 400
 
-        if len(username) > 50 or len(password) > 128:
-            return {
-                "message": "Username atau password tidak valid"
-            }, 400
-
+        # from services.auth_service import authenticate_user
         user = authenticate_user(username, password)
 
         if not user:
-            return {
-                "message": "Username atau password salah"
-            }, 401
+            return {"message": "Username atau password salah / akun tidak aktif"}, 401
 
-        current_app.session_interface.regenerate(session)
-
-        session.clear()
-        session.permanent = True
-        session["user"] = user
+        #generate JWT token with dict user as identity
+        access_token = create_access_token(identity=user)
 
         return {
             "message": "Login berhasil",
+            "access_token": access_token,
             "user": user
         }, 200
 
-
-    # GET: Check Session
+class AuthProfile(Resource):
+    # Decorator, auto tolak invalid token
+    @jwt_required()
     def get(self):
-        if "user" not in session:
-            return {
-                "message": "Silakan login terlebih dahulu"
-            }, 401
-
+        # Ambil data user dari token JWT
+        current_user = get_jwt_identity()
+        
         return {
-            "user": session["user"]
-        }, 200
-
-
-    # DELETE: Logout
-    def delete(self):
-        if "user" not in session:
-            return {
-                "message": "Silakan login terlebih dahulu"
-            }, 401
-
-        session.clear()
-
-        return {
-            "message": "Logout berhasil"
-        }, 200
-
-
-class Csrf(Resource):
-    def get(self):
-        return {
-            "csrf_token": generate_csrf()
+            "message": "Token valid",
+            "user": current_user
         }, 200

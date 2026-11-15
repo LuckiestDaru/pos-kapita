@@ -5,3 +5,4 @@ python-dotenv
 Flask-Session
 Flask-WTF
 pytest
+flask_jwt_extended

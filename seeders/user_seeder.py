@@ -1,85 +1,52 @@
-
-from datetime import datetime, timezone
-
 from werkzeug.security import generate_password_hash
-
 from database import db
 
-
-karyawan = db["master_karyawan"]
-branches = db["branch"]
-
+master_users = db["master_users"]
 
 def seed_users():
-
-    # Ambil ID cabang untuk manager dan kasir
-    branch = branches.find_one({
-        "kode_cabang": "CBG001"
-    })
-
-    if not branch:
-        raise Exception(
-            "Cabang CBG001 tidak ditemukan. Jalankan branch seeder terlebih dahulu."
-        )
-
-    branch_id = branch["_id"]
-
-    user_data = [
+    users_data = [
         {
-            "username": "admin",
-            "password": "admin123",
-            "nama": "Administrator Pusat",
-            "role": "admin",
-            "status": "active",
-            "branch_id": None
+            "_id": "USR-9001",
+            "username": "sysadmin",
+            "password_hash": generate_password_hash("admin123"),
+            "full_name": "System Administrator",
+            "role": "SYS_ADMIN",
+            "store_id": None,
+            "is_active": True
         },
         {
+            "_id": "USR-8000",
+            "username": "admin_hq",
+            "password_hash": generate_password_hash("adminhq123"),
+            "full_name": "Admin Pusat (HQ)",
+            "role": "ADMIN_HQ",
+            "store_id": None,
+            "is_active": True
+        },
+        {
+            "_id": "USR-8001",
             "username": "manager",
-            "password": "manager123",
-            "nama": "Manager Salatiga",
-            "role": "manager",
-            "status": "active",
-            "branch_id": branch_id
+            "password_hash": generate_password_hash("manager123"),
+            "full_name": "Andi Manager",
+            "role": "MANAGER",
+            "store_id": "STR-JKT-001",
+            "is_active": True
         },
         {
+            "_id": "USR-1002",
             "username": "kasir",
-            "password": "kasir123",
-            "nama": "Kasir Salatiga",
-            "role": "kasir",
-            "status": "active",
-            "branch_id": branch_id
+            "password_hash": generate_password_hash("kasir123"),
+            "full_name": "Budi Santoso",
+            "role": "CASHIER",
+            "store_id": "STR-JKT-001",
+            "is_active": True
         }
     ]
 
-    now = datetime.now(timezone.utc)
-
-    # Username harus unik
-    karyawan.create_index(
-        "username",
-        unique=True
-    )
-
-    for user in user_data:
-
-        password_hash = generate_password_hash(
-            user["password"]
-        )
-
-        karyawan.update_one(
-            {"username": user["username"]},
-            {
-                "$set": {
-                    "password": password_hash,
-                    "nama": user["nama"],
-                    "role": user["role"],
-                    "status": user["status"],
-                    "branch_id": user["branch_id"],
-                    "updated_at": now
-                },
-                "$setOnInsert": {
-                    "created_at": now
-                }
-            },
+    for user in users_data:
+        master_users.update_one(
+            {"_id": user["_id"]},
+            {"$set": user},
             upsert=True
         )
 
