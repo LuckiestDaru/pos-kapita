@@ -12,8 +12,23 @@ from services import (
     product_service,
     inventory_service,
     promotion_service,
-    voucher_service
+    voucher_service,
+    cart_service,
+    pos_transaction_service
 )
+
+
+class MockUpdateResult:
+    """
+    Meniru objek hasil update PyMongo (UpdateResult).
+    Mendukung pengecekan boolean (if res:) dan atribut modified_count.
+    """
+    def __init__(self, modified_count=0):
+        self.modified_count = modified_count
+        self.matched_count = modified_count
+
+    def __bool__(self):
+        return self.modified_count > 0
 
 
 class MockMongoCollection:
@@ -51,6 +66,16 @@ class MockMongoCollection:
                     else:
                         if doc_val not in in_list:
                             return False
+                # Dukungan operator $gte
+                if "$gte" in value:
+                    doc_val = doc.get(key)
+                    if doc_val is None or doc_val < value["$gte"]:
+                        return False
+                # Dukungan operator $lte
+                if "$lte" in value:
+                    doc_val = doc.get(key)
+                    if doc_val is None or doc_val > value["$lte"]:
+                        return False
             else:
                 if doc.get(key) != value:
                     return False
@@ -84,20 +109,39 @@ class MockMongoCollection:
 
     def update_one(self, filter_query, update_data, upsert=False):
         set_fields = update_data.get("$set", {})
+        inc_fields = update_data.get("$inc", {})
+
         for doc in self.docs:
             if self._matches(doc, filter_query):
                 for k, v in set_fields.items():
                     doc[k] = deepcopy(v)
-                return True
+                for k, v in inc_fields.items():
+                    doc[k] = doc.get(k, 0) + v
+                return MockUpdateResult(modified_count=1)
 
         if upsert:
             new_doc = deepcopy(filter_query)
             for k, v in set_fields.items():
                 new_doc[k] = deepcopy(v)
+            for k, v in inc_fields.items():
+                new_doc[k] = v
             self.docs.append(new_doc)
-            return True
+            return MockUpdateResult(modified_count=1)
 
-        return False
+        return MockUpdateResult(modified_count=0)
+
+    def find_one_and_update(self, filter_query, update_data):
+        set_fields = update_data.get("$set", {})
+        inc_fields = update_data.get("$inc", {})
+
+        for doc in self.docs:
+            if self._matches(doc, filter_query):
+                for k, v in set_fields.items():
+                    doc[k] = deepcopy(v)
+                for k, v in inc_fields.items():
+                    doc[k] = doc.get(k, 0) + v
+                return deepcopy(doc)
+        return None
 
     def count_documents(self, query=None):
         if query is None:
@@ -238,6 +282,15 @@ def mock_inventory_data():
             "store_id": "STR-JKT-001",
             "product_id": "PROD-KOP-001",
             "stock_qty": 50,
+            "quarantined_qty": 0,
+            "is_quarantined": False
+        },
+        {
+            "_id": "INV-STR-JKT-001-PROD-ROT-001",
+            "store_id": "STR-JKT-001",
+            "product_id": "PROD-ROT-001",
+            "stock_qty": 40,
+            "quarantined_qty": 0,
             "is_quarantined": False
         },
         {
@@ -245,6 +298,7 @@ def mock_inventory_data():
             "store_id": "STR-BYL-001",
             "product_id": "PROD-KOP-001",
             "stock_qty": 30,
+            "quarantined_qty": 0,
             "is_quarantined": False
         }
     ]
@@ -286,7 +340,12 @@ def fake_vouchers():
 
 
 @pytest.fixture
-def client(monkeypatch, fake_stores, fake_users, fake_categories, fake_products, fake_inventory, fake_promotions, fake_vouchers):
+def fake_transactions():
+    return MockMongoCollection([])
+
+
+@pytest.fixture
+def client(monkeypatch, fake_stores, fake_users, fake_categories, fake_products, fake_inventory, fake_promotions, fake_vouchers, fake_transactions):
     # Patch database di seluruh service terpusat
     monkeypatch.setattr(store_service, "master_stores", fake_stores)
     monkeypatch.setattr(user_service, "master_stores", fake_stores)
@@ -303,6 +362,18 @@ def client(monkeypatch, fake_stores, fake_users, fake_categories, fake_products,
     monkeypatch.setattr(promotion_service, "promotions", fake_promotions)
     monkeypatch.setattr(promotion_service, "master_products", fake_products)
     monkeypatch.setattr(voucher_service, "vouchers", fake_vouchers)
+
+    # Patch modul cart service (kalkulator keranjang)
+    monkeypatch.setattr(cart_service, "master_products", fake_products)
+    monkeypatch.setattr(cart_service, "store_inventory", fake_inventory)
+    monkeypatch.setattr(cart_service, "promotions", fake_promotions)
+    monkeypatch.setattr(cart_service, "vouchers", fake_vouchers)
+
+    # Patch modul transaksi POS
+    monkeypatch.setattr(pos_transaction_service, "master_stores", fake_stores)
+    monkeypatch.setattr(pos_transaction_service, "store_inventory", fake_inventory)
+    monkeypatch.setattr(pos_transaction_service, "vouchers", fake_vouchers)
+    monkeypatch.setattr(pos_transaction_service, "transactions", fake_transactions)
 
     flask_app = create_app()
     flask_app.config["TESTING"] = True

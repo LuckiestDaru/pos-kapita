@@ -16,6 +16,12 @@ from resources.voucher_resource import (
     VoucherBulkGenerateResource,
     VoucherDetailResource
 )
+from resources.pos_transaction_resource import (
+    PosCalculateResource,
+    PosCheckoutResource,
+    PosVoidResource,
+    PosReceiptResource
+)
 
 
 def create_app():
@@ -67,6 +73,12 @@ def create_app():
     api.add_resource(VoucherListResource, "/api/vouchers")
     api.add_resource(VoucherBulkGenerateResource, "/api/vouchers/bulk-generate")
     api.add_resource(VoucherDetailResource, "/api/vouchers/<string:voucher_code>")
+
+    # 9. Endpoint POS Cashier & Transaction Engine
+    api.add_resource(PosCalculateResource, "/api/pos/calculate")
+    api.add_resource(PosCheckoutResource, "/api/pos/checkout")
+    api.add_resource(PosVoidResource, "/api/pos/transactions/<string:transaction_id>/void")
+    api.add_resource(PosReceiptResource, "/api/pos/transactions/<string:transaction_id>/receipt")
 
     @app.route("/")
     def index():
