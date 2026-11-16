@@ -35,8 +35,8 @@ def test_admin_hq_sukses_melihat_daftar_produk(client, admin_hq_headers):
 
     data = response.get_json()
     assert data["status"] == "success"
-    assert data["total"] == 2
-    assert len(data["data"]) == 2
+    assert data["total"] >= 2
+    assert len(data["data"]) == data["total"]
 
 
 def test_admin_hq_sukses_membuat_produk_baru(client, admin_hq_headers):

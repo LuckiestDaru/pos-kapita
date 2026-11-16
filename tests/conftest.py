@@ -10,7 +10,9 @@ from services import (
     auth_service,
     category_service,
     product_service,
-    inventory_service
+    inventory_service,
+    promotion_service,
+    voucher_service
 )
 
 
@@ -30,10 +32,25 @@ class MockMongoCollection:
         """Mengecek apakah dokumen cocok dengan kriteria query"""
         for key, value in query.items():
             if isinstance(value, dict):
-                # Dukungan operator sederhana seperti $ne
+                # Dukungan operator $ne
                 if "$ne" in value:
                     if doc.get(key) == value["$ne"]:
                         return False
+                # Dukungan operator $in
+                if "$in" in value:
+                    doc_val = doc.get(key)
+                    in_list = value["$in"]
+                    if isinstance(doc_val, list):
+                        has_overlap = False
+                        for item in doc_val:
+                            if item in in_list:
+                                has_overlap = True
+                                break
+                        if not has_overlap:
+                            return False
+                    else:
+                        if doc_val not in in_list:
+                            return False
             else:
                 if doc.get(key) != value:
                     return False
@@ -58,6 +75,11 @@ class MockMongoCollection:
 
     def insert_one(self, doc):
         self.docs.append(deepcopy(doc))
+        return True
+
+    def insert_many(self, docs):
+        for doc in docs:
+            self.docs.append(deepcopy(doc))
         return True
 
     def update_one(self, filter_query, update_data, upsert=False):
@@ -195,6 +217,15 @@ def mock_products_data():
             "base_price": 15000.0,
             "average_cost": 7000.0,
             "is_active": True
+        },
+        {
+            "_id": "PROD-MAHAL-001",
+            "category_id": "CAT-MNM",
+            "product_name": "Matcha Premium Import",
+            "barcode": "8991234567899",
+            "base_price": 35000.0,
+            "average_cost": 30000.0,
+            "is_active": True
         }
     ]
 
@@ -245,7 +276,17 @@ def fake_inventory(mock_inventory_data):
 
 
 @pytest.fixture
-def client(monkeypatch, fake_stores, fake_users, fake_categories, fake_products, fake_inventory):
+def fake_promotions():
+    return MockMongoCollection([])
+
+
+@pytest.fixture
+def fake_vouchers():
+    return MockMongoCollection([])
+
+
+@pytest.fixture
+def client(monkeypatch, fake_stores, fake_users, fake_categories, fake_products, fake_inventory, fake_promotions, fake_vouchers):
     # Patch database di seluruh service terpusat
     monkeypatch.setattr(store_service, "master_stores", fake_stores)
     monkeypatch.setattr(user_service, "master_stores", fake_stores)
@@ -257,6 +298,11 @@ def client(monkeypatch, fake_stores, fake_users, fake_categories, fake_products,
     monkeypatch.setattr(product_service, "master_categories", fake_categories)
     monkeypatch.setattr(product_service, "master_products", fake_products)
     monkeypatch.setattr(inventory_service, "store_inventory", fake_inventory)
+
+    # Patch modul promosi dan voucher
+    monkeypatch.setattr(promotion_service, "promotions", fake_promotions)
+    monkeypatch.setattr(promotion_service, "master_products", fake_products)
+    monkeypatch.setattr(voucher_service, "vouchers", fake_vouchers)
 
     flask_app = create_app()
     flask_app.config["TESTING"] = True

@@ -10,6 +10,12 @@ from resources.user_resource import UserListResource, UserDetailResource
 from resources.category_resource import CategoryListResource, CategoryDetailResource
 from resources.product_resource import ProductListResource, ProductDetailResource
 from resources.inventory_resource import InventoryListResource, InventoryDetailResource
+from resources.promotion_resource import PromotionListResource, PromotionDetailResource
+from resources.voucher_resource import (
+    VoucherListResource,
+    VoucherBulkGenerateResource,
+    VoucherDetailResource
+)
 
 
 def create_app():
@@ -52,6 +58,15 @@ def create_app():
     # 6. Endpoint Store Inventory (Inventaris Stok Cabang)
     api.add_resource(InventoryListResource, "/api/inventory")
     api.add_resource(InventoryDetailResource, "/api/inventory/<string:inventory_id>")
+
+    # 7. Endpoint Promotions (Item & Bundle Level - Khusus ADMIN_HQ)
+    api.add_resource(PromotionListResource, "/api/promotions")
+    api.add_resource(PromotionDetailResource, "/api/promotions/<string:promo_id>")
+
+    # 8. Endpoint Vouchers (Cart / Bill Level - Khusus ADMIN_HQ)
+    api.add_resource(VoucherListResource, "/api/vouchers")
+    api.add_resource(VoucherBulkGenerateResource, "/api/vouchers/bulk-generate")
+    api.add_resource(VoucherDetailResource, "/api/vouchers/<string:voucher_code>")
 
     @app.route("/")
     def index():
