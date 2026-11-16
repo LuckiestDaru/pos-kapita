@@ -27,6 +27,18 @@ def seed_stores():
                 "footer": "Terima kasih atas kunjungan Anda."
             },
             "is_active": True
+        },
+        {
+            "_id": "STR-SBY-001",
+            "store_name": "Cabang Surabaya Gubeng",
+            "address": "Jl. Gubeng Pojok No. 12, Surabaya",
+            "city": "Surabaya",
+            "phone_number": "031-5031234",
+            "receipt_config": {
+                "header": "TOKO RITEL KITA - CABANG SURABAYA",
+                "footer": "Matur nuwun sampun blonjo."
+            },
+            "is_active": True
         }
     ]
 

@@ -7,6 +7,9 @@ from database import check_database_connection
 from resources.auth_resource import AuthLogin, AuthProfile
 from resources.store_resource import StoreListResource, StoreDetailResource
 from resources.user_resource import UserListResource, UserDetailResource
+from resources.category_resource import CategoryListResource, CategoryDetailResource
+from resources.product_resource import ProductListResource, ProductDetailResource
+from resources.inventory_resource import InventoryListResource, InventoryDetailResource
 
 
 def create_app():
@@ -37,6 +40,18 @@ def create_app():
     # 3. Endpoint Master Users (CRUD - Khusus SYS_ADMIN)
     api.add_resource(UserListResource, "/api/users")
     api.add_resource(UserDetailResource, "/api/users/<string:user_id>")
+
+    # 4. Endpoint Master Categories (CRUD - Khusus ADMIN_HQ)
+    api.add_resource(CategoryListResource, "/api/categories")
+    api.add_resource(CategoryDetailResource, "/api/categories/<string:category_id>")
+
+    # 5. Endpoint Master Products (CRUD Katalog Pusat - Khusus ADMIN_HQ)
+    api.add_resource(ProductListResource, "/api/products")
+    api.add_resource(ProductDetailResource, "/api/products/<string:product_id>")
+
+    # 6. Endpoint Store Inventory (Inventaris Stok Cabang)
+    api.add_resource(InventoryListResource, "/api/inventory")
+    api.add_resource(InventoryDetailResource, "/api/inventory/<string:inventory_id>")
 
     @app.route("/")
     def index():

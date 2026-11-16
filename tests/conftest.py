@@ -4,7 +4,14 @@ from flask_jwt_extended import create_access_token
 from werkzeug.security import generate_password_hash
 
 from app import create_app
-from services import store_service, user_service, auth_service
+from services import (
+    store_service,
+    user_service,
+    auth_service,
+    category_service,
+    product_service,
+    inventory_service
+)
 
 
 class MockMongoCollection:
@@ -153,6 +160,66 @@ def mock_users_data():
 
 
 @pytest.fixture
+def mock_categories_data():
+    return [
+        {
+            "_id": "CAT-MNM",
+            "category_name": "Minuman",
+            "is_active": True
+        },
+        {
+            "_id": "CAT-MKN",
+            "category_name": "Makanan",
+            "is_active": True
+        }
+    ]
+
+
+@pytest.fixture
+def mock_products_data():
+    return [
+        {
+            "_id": "PROD-KOP-001",
+            "category_id": "CAT-MNM",
+            "product_name": "Kopi Susu Gula Aren",
+            "barcode": "8991234567890",
+            "base_price": 18000.0,
+            "average_cost": 8000.0,
+            "is_active": True
+        },
+        {
+            "_id": "PROD-ROT-001",
+            "category_id": "CAT-MKN",
+            "product_name": "Roti Coklat Keju",
+            "barcode": "8991234567892",
+            "base_price": 15000.0,
+            "average_cost": 7000.0,
+            "is_active": True
+        }
+    ]
+
+
+@pytest.fixture
+def mock_inventory_data():
+    return [
+        {
+            "_id": "INV-STR-JKT-001-PROD-KOP-001",
+            "store_id": "STR-JKT-001",
+            "product_id": "PROD-KOP-001",
+            "stock_qty": 50,
+            "is_quarantined": False
+        },
+        {
+            "_id": "INV-STR-BYL-001-PROD-KOP-001",
+            "store_id": "STR-BYL-001",
+            "product_id": "PROD-KOP-001",
+            "stock_qty": 30,
+            "is_quarantined": False
+        }
+    ]
+
+
+@pytest.fixture
 def fake_stores(mock_stores_data):
     return MockMongoCollection(mock_stores_data)
 
@@ -163,12 +230,33 @@ def fake_users(mock_users_data):
 
 
 @pytest.fixture
-def client(monkeypatch, fake_stores, fake_users):
+def fake_categories(mock_categories_data):
+    return MockMongoCollection(mock_categories_data)
+
+
+@pytest.fixture
+def fake_products(mock_products_data):
+    return MockMongoCollection(mock_products_data)
+
+
+@pytest.fixture
+def fake_inventory(mock_inventory_data):
+    return MockMongoCollection(mock_inventory_data)
+
+
+@pytest.fixture
+def client(monkeypatch, fake_stores, fake_users, fake_categories, fake_products, fake_inventory):
     # Patch database di seluruh service terpusat
     monkeypatch.setattr(store_service, "master_stores", fake_stores)
     monkeypatch.setattr(user_service, "master_stores", fake_stores)
     monkeypatch.setattr(user_service, "master_users", fake_users)
     monkeypatch.setattr(auth_service, "master_users", fake_users)
+
+    # Patch modul kategori, produk, dan inventaris
+    monkeypatch.setattr(category_service, "master_categories", fake_categories)
+    monkeypatch.setattr(product_service, "master_categories", fake_categories)
+    monkeypatch.setattr(product_service, "master_products", fake_products)
+    monkeypatch.setattr(inventory_service, "store_inventory", fake_inventory)
 
     flask_app = create_app()
     flask_app.config["TESTING"] = True
