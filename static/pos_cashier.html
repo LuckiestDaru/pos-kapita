@@ -13,8 +13,23 @@
   <script>
     (function checkAuthGuard() {
       const token = localStorage.getItem("pos_token");
+      const role = (localStorage.getItem("pos_role") || "").toUpperCase();
       if (!token) {
-        window.location.href = "login.html";
+        window.location.replace("login.html");
+        return;
+      }
+      if (role !== "KASIR") {
+        alert("Akses Ditolak: Halaman ini khusus untuk peran KASIR. Anda akan dialihkan ke dashboard sesuai peran Anda.");
+        if (role === "SYS_ADMIN") {
+          window.location.replace("sys_admin.html");
+        } else if (role === "ADMIN_PRODUK") {
+          window.location.replace("admin_dashboard.html");
+        } else if (role === "MANAGER") {
+          window.location.replace("manager_dashboard.html");
+        } else {
+          localStorage.clear();
+          window.location.replace("login.html");
+        }
       }
     })();
   </script>

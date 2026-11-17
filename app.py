@@ -53,12 +53,12 @@ def create_app():
     api.add_resource(AuthProfile, "/api/auth/profile")
 
     # 2. Endpoint Master Stores (CRUD - Khusus SYS_ADMIN)
-    api.add_resource(StoreListResource, "/api/stores")
-    api.add_resource(StoreDetailResource, "/api/stores/<string:store_id>")
+    api.add_resource(StoreListResource, "/api/stores", "/api/pos/stores")
+    api.add_resource(StoreDetailResource, "/api/stores/<string:store_id>", "/api/pos/stores/<string:store_id>")
 
     # 3. Endpoint Master Users (CRUD - Khusus SYS_ADMIN)
-    api.add_resource(UserListResource, "/api/users")
-    api.add_resource(UserDetailResource, "/api/users/<string:user_id>")
+    api.add_resource(UserListResource, "/api/users", "/api/pos/users")
+    api.add_resource(UserDetailResource, "/api/users/<string:user_id>", "/api/pos/users/<string:user_id>")
 
     # 4. Endpoint Master Categories (CRUD - Khusus ADMIN_HQ)
     api.add_resource(CategoryListResource, "/api/categories")
@@ -118,6 +118,11 @@ def create_app():
     @app.route("/pos_cashier.html")
     def serve_pos():
         return send_from_directory("static", "pos_cashier.html")
+
+    @app.route("/sys_admin")
+    @app.route("/sys_admin.html")
+    def serve_sys_admin():
+        return send_from_directory("static", "sys_admin.html")
 
     @app.route("/admin_dashboard.html")
     def serve_admin_dashboard():

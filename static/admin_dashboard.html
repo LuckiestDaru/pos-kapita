@@ -114,6 +114,28 @@
   <div id="admin-container" style="height: calc(100vh - 50px); width: 100vw;"></div>
 
   <script>
+    (function checkAuthGuard() {
+      const token = localStorage.getItem("pos_token");
+      const role = (localStorage.getItem("pos_role") || "").toUpperCase();
+      if (!token) {
+        window.location.replace("login.html");
+        return;
+      }
+      if (role !== "ADMIN_PRODUK") {
+        alert("Akses Ditolak: Halaman ini khusus untuk peran ADMIN_PRODUK. Anda akan dialihkan ke dashboard sesuai peran Anda.");
+        if (role === "SYS_ADMIN") {
+          window.location.replace("sys_admin.html");
+        } else if (role === "MANAGER") {
+          window.location.replace("manager_dashboard.html");
+        } else if (role === "KASIR") {
+          window.location.replace("pos_cashier.html");
+        } else {
+          localStorage.clear();
+          window.location.replace("login.html");
+        }
+      }
+    })();
+
     const user = localStorage.getItem("pos_username") || "admin1";
     const role = localStorage.getItem("pos_role") || "ADMIN_PRODUK";
     document.getElementById("lbl-admin-user").textContent = user;

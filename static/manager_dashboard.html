@@ -147,7 +147,6 @@
       <div class="store-badge">CABANG JAKARTA SUDIRMAN (STR-JKT-001)</div>
     </div>
     <div class="header-user">
-      <button type="button" class="btn-pos-shortcut" onclick="window.location.href='pos_cashier.html'">🛒 BUKA TERMINAL KASIR</button>
       <div class="user-text">Manager: <strong id="lbl-manager-user">manager</strong></div>
       <button type="button" class="btn-header-white" onclick="logoutManager()">KELUAR</button>
     </div>
@@ -157,6 +156,28 @@
   <div id="manager-container" style="height: calc(100vh - 50px); width: 100vw;"></div>
 
   <script>
+    (function checkAuthGuard() {
+      const token = localStorage.getItem("pos_token");
+      const role = (localStorage.getItem("pos_role") || "").toUpperCase();
+      if (!token) {
+        window.location.replace("login.html");
+        return;
+      }
+      if (role !== "MANAGER") {
+        alert("Akses Ditolak: Halaman ini khusus untuk peran MANAGER. Anda akan dialihkan ke dashboard sesuai peran Anda.");
+        if (role === "SYS_ADMIN") {
+          window.location.replace("sys_admin.html");
+        } else if (role === "ADMIN_PRODUK") {
+          window.location.replace("admin_dashboard.html");
+        } else if (role === "KASIR") {
+          window.location.replace("pos_cashier.html");
+        } else {
+          localStorage.clear();
+          window.location.replace("login.html");
+        }
+      }
+    })();
+
     const user = localStorage.getItem("pos_username") || "manager";
     document.getElementById("lbl-manager-user").textContent = user;
 

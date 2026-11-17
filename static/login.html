@@ -244,6 +244,23 @@
   </div>
 
   <script>
+    // Auto-redirect jika user sudah memiliki sesi login aktif
+    (function checkExistingSession() {
+      const activeToken = localStorage.getItem('pos_token');
+      const role = (localStorage.getItem('pos_role') || '').toUpperCase();
+      if (activeToken) {
+        if (role === 'SYS_ADMIN') {
+          window.location.replace('sys_admin.html');
+        } else if (role === 'ADMIN_PRODUK') {
+          window.location.replace('admin_dashboard.html');
+        } else if (role === 'MANAGER') {
+          window.location.replace('manager_dashboard.html');
+        } else if (role === 'KASIR') {
+          window.location.replace('pos_cashier.html');
+        }
+      }
+    })();
+
     // Autofill data seeder resmi
     function fillSeeder(u, p) {
       document.getElementById('username').value = u;
@@ -306,10 +323,12 @@
 
         // Redirect sesuai wewenang role pengguna
         const role = (user.role || '').toUpperCase();
-        if (role === 'MANAGER') {
-          window.location.href = 'manager_dashboard.html';
-        } else if (role === 'ADMIN_PRODUK' || role === 'SYS_ADMIN') {
+        if (role === 'SYS_ADMIN') {
+          window.location.href = 'sys_admin.html';
+        } else if (role === 'ADMIN_PRODUK') {
           window.location.href = 'admin_dashboard.html';
+        } else if (role === 'MANAGER') {
+          window.location.href = 'manager_dashboard.html';
         } else if (role === 'KASIR') {
           window.location.href = 'pos_cashier.html';
         } else {

@@ -1,0 +1,1679 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard System Administrator - POS Enterprise</title>
+
+  <!-- Webix UI Library (GPL CDN) -->
+  <link rel="stylesheet" href="https://cdn.webix.com/edge/webix.css" type="text/css">
+  <script src="https://cdn.webix.com/edge/webix.js" type="text/javascript"></script>
+
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body, html {
+      height: 100vh;
+      width: 100vw;
+      overflow: hidden;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background-color: #F8FAFC;
+      color: #1E293B;
+    }
+
+    /* ==========================================
+       1. HEADER ATAS (PUTIH BERSIH #FFFFFF ALA BANK APP)
+       ========================================== */
+    .sys-top-header {
+      background-color: #FFFFFF !important;
+      border-bottom: 1px solid #E2E8F0 !important;
+      box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.05), 0 1px 2px 0 rgba(0, 0, 0, 0.03) !important;
+      z-index: 20 !important;
+    }
+    .sys-top-header .webix_el_box,
+    .sys-top-header .webix_el_label,
+    .sys-top-header .webix_template,
+    .sys-top-header div,
+    .sys-top-header span {
+      color: #1E293B;
+    }
+    .brand-title {
+      font-size: 14px !important;
+    }
+    .sys-badge {
+      background-color: #FEE2E2 !important;
+      color: #ED1C24 !important;
+      font-size: 11px !important;
+      font-weight: 700 !important;
+      padding: 3px 8px !important;
+      border-radius: 4px !important;
+      margin-left: 10px !important;
+      display: inline-block !important;
+      letter-spacing: 0.5px !important;
+    }
+    .user-info-text {
+      color: #64748B !important;
+      font-size: 12px !important;
+    }
+    .user-info-text strong {
+      color: #1E293B !important;
+      font-weight: 700 !important;
+    }
+
+    /* TOMBOL KELUAR DI HEADER PUTIH */
+    .btn-logout {
+      background-color: #FFFFFF !important;
+      border: 1px solid #E2E8F0 !important;
+      border-radius: 4px !important;
+      transition: all 0.2s ease !important;
+    }
+    .btn-logout .webix_button {
+      background-color: transparent !important;
+      color: #64748B !important;
+      font-size: 12px !important;
+      font-weight: 700 !important;
+      border: none !important;
+      letter-spacing: 0.3px !important;
+    }
+    .btn-logout:hover {
+      border-color: #FECACA !important;
+      background-color: #FEF2F2 !important;
+    }
+    .btn-logout:hover .webix_button {
+      color: #ED1C24 !important;
+    }
+
+    /* ==========================================
+       2. SIDEBAR (WEBIX_LIGHT & BANK APP STYLE)
+       ========================================== */
+    .webix_sidebar,
+    .webix_sidebar.webix_light {
+      background-color: #F8FAFC !important;
+      border-right: 1px solid #E2E8F0 !important;
+    }
+    .webix_sidebar .webix_tree_item,
+    .webix_sidebar.webix_light .webix_tree_item {
+      background-color: transparent !important;
+      color: #475569 !important;
+      font-weight: 600 !important;
+      font-size: 13px !important;
+      border-left: 4px solid transparent !important;
+      line-height: 46px !important;
+      height: 46px !important;
+      margin: 0 !important;
+      padding-left: 18px !important;
+      border-radius: 0 !important;
+      transition: all 0.15s ease !important;
+      border-top: none !important;
+      border-right: none !important;
+      border-bottom: none !important;
+    }
+    .webix_sidebar .webix_tree_item:hover,
+    .webix_sidebar.webix_light .webix_tree_item:hover {
+      background-color: #F1F5F9 !important;
+      color: #1E293B !important;
+    }
+    /* MENU AKTIF: PUTIH BERSIH, TEKS MERAH ALFA #ED1C24, BORDER KIRI TEBAL 4PX */
+    .webix_sidebar .webix_tree_item.webix_selected,
+    .webix_sidebar.webix_light .webix_tree_item.webix_selected {
+      background-color: #FFFFFF !important;
+      color: #ED1C24 !important;
+      border-left: 4px solid #ED1C24 !important;
+      font-weight: 700 !important;
+    }
+    .webix_sidebar .webix_tree_item.webix_selected .webix_icon,
+    .webix_sidebar.webix_light .webix_tree_item.webix_selected .webix_icon {
+      color: #ED1C24 !important;
+    }
+    .webix_sidebar .webix_tree_item .webix_icon,
+    .webix_sidebar.webix_light .webix_tree_item .webix_icon {
+      color: #64748B !important;
+      margin-right: 10px !important;
+      font-size: 15px !important;
+    }
+
+    /* ==========================================
+       3. WEBIX DATATABLE CLEAN & BORDERLESS
+       ========================================== */
+    .bg-white-panel {
+      background-color: #FFFFFF !important;
+    }
+    .webix_dtable {
+      border: none !important;
+      background-color: #FFFFFF !important;
+    }
+    .webix_ss_header,
+    .webix_hsht,
+    .webix_hcell {
+      background-color: #FFFFFF !important;
+      color: #475569 !important;
+      font-weight: 700 !important;
+      font-size: 11px !important;
+      text-transform: uppercase !important;
+      letter-spacing: 0.5px !important;
+      border-bottom: 1px solid #E2E8F0 !important;
+      border-top: none !important;
+      border-left: none !important;
+      border-right: none !important;
+    }
+    .webix_cell {
+      border-bottom: 1px solid #E2E8F0 !important;
+      border-top: none !important;
+      border-left: none !important;
+      border-right: none !important;
+      color: #1E293B !important;
+      font-size: 13px !important;
+      background-color: #FFFFFF !important;
+    }
+    .webix_row_select,
+    .webix_cell.webix_selected,
+    .webix_dtable .webix_cell.webix_selected {
+      background-color: #FEF2F2 !important;
+      color: #1E293B !important;
+    }
+    .webix_dtable .webix_cell:hover {
+      background-color: #F8FAFC !important;
+    }
+    .webix_ss_vscroll, .webix_ss_hscroll {
+      background-color: #FFFFFF !important;
+    }
+
+    /* ==========================================
+       4. TOMBOL UTAMA & AKSI (MERAH ALFA #ED1C24)
+       ========================================== */
+    .btn-alfa-solid {
+      background-color: #ED1C24 !important;
+      border: none !important;
+      border-radius: 4px !important;
+      transition: background-color 0.2s ease, box-shadow 0.2s ease !important;
+      box-shadow: 0 1px 2px rgba(237, 28, 36, 0.2) !important;
+    }
+    .btn-alfa-solid:hover {
+      background-color: #D0171E !important;
+    }
+    .btn-alfa-solid .webix_button {
+      background-color: transparent !important;
+      color: #FFFFFF !important;
+      font-weight: 700 !important;
+      font-size: 12px !important;
+      border: none !important;
+      letter-spacing: 0.3px !important;
+    }
+
+    /* TOMBOL REFRESH / OUTLINE NETRAL */
+    .btn-neutral-outline {
+      background-color: #FFFFFF !important;
+      border: 1px solid #E2E8F0 !important;
+      border-radius: 4px !important;
+      transition: all 0.15s ease !important;
+    }
+    .btn-neutral-outline:hover {
+      background-color: #F8FAFC !important;
+      border-color: #CBD5E1 !important;
+    }
+    .btn-neutral-outline .webix_button {
+      background-color: transparent !important;
+      color: #475569 !important;
+      font-weight: 600 !important;
+      font-size: 12px !important;
+      border: none !important;
+    }
+
+    /* TOMBOL BATAL FORM */
+    .btn-cancel-neutral {
+      background-color: #F1F5F9 !important;
+      border: 1px solid #E2E8F0 !important;
+      border-radius: 4px !important;
+    }
+    .btn-cancel-neutral:hover {
+      background-color: #E2E8F0 !important;
+    }
+    .btn-cancel-neutral .webix_button {
+      background-color: transparent !important;
+      color: #475569 !important;
+      font-weight: 600 !important;
+      font-size: 12px !important;
+      border: none !important;
+    }
+
+    /* TOMBOL AKSI DALAM BARIS TABEL */
+    .btn-action-edit {
+      background: #FFFFFF;
+      color: #475569;
+      border: 1px solid #E2E8F0;
+      border-radius: 4px;
+      padding: 4px 10px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      margin-right: 6px;
+      transition: all 0.15s ease;
+    }
+    .btn-action-edit:hover {
+      background: #F8FAFC;
+      border-color: #CBD5E1;
+      color: #0F172A;
+    }
+    .btn-action-del {
+      background: #FFFFFF;
+      color: #ED1C24;
+      border: 1px solid #FECACA;
+      border-radius: 4px;
+      padding: 4px 10px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .btn-action-del:hover {
+      background: #FEF2F2;
+      border-color: #F87171;
+    }
+
+    /* STATUS BADGE INTERACTIVE (SLIM & PROPORTIONATE LIKE ROLE BADGES) */
+    .status-badge {
+      display: inline-block;
+      padding: 3px 9px;
+      border-radius: 4px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.3px;
+      line-height: 14px;
+      cursor: pointer;
+      user-select: none;
+      transition: all 0.15s ease;
+    }
+    .status-badge.status-active {
+      color: #166534;
+      background-color: #DCFCE7;
+    }
+    .status-badge.status-active:hover {
+      background-color: #BBF7D0;
+    }
+    .status-badge.status-inactive {
+      color: #991B1B;
+      background-color: #FEE2E2;
+    }
+    .status-badge.status-inactive:hover {
+      background-color: #FECACA;
+    }
+
+    /* ==========================================
+       5. MODAL POPUP CLEAN STYLING
+       ========================================== */
+    .modal-alfa-header {
+      background-color: #FFFFFF !important;
+      border-bottom: 1px solid #E2E8F0 !important;
+    }
+    .modal-alfa-header .webix_el_label {
+      color: #1E293B !important;
+      font-weight: 800 !important;
+      font-size: 14px !important;
+      letter-spacing: 0.3px !important;
+    }
+    .modal-alfa-header .webix_icon {
+      color: #64748B !important;
+      cursor: pointer !important;
+    }
+    .modal-alfa-header .webix_icon:hover {
+      color: #ED1C24 !important;
+    }
+
+    /* INPUT FOCUS OVERRIDE: MERAH ALFA #ED1C24 */
+    .webix_el_text input:focus, .webix_el_textarea textarea:focus {
+      border-color: #ED1C24 !important;
+      box-shadow: 0 0 0 2px rgba(237, 28, 36, 0.15) !important;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Webix Main Container -->
+  <div id="sys-admin-container" style="height: 100vh; width: 100vw;"></div>
+
+  <script>
+    // ==========================================
+    // 1. AUTH GUARD & STATE
+    // ==========================================
+    (function checkAuthGuard() {
+      const token = localStorage.getItem("pos_token");
+      const role = (localStorage.getItem("pos_role") || "").toUpperCase();
+      if (!token) {
+        window.location.replace("login.html");
+        return;
+      }
+      if (role !== "SYS_ADMIN") {
+        alert("Akses Ditolak: Halaman ini khusus untuk peran SYS_ADMIN. Anda akan dialihkan ke dashboard sesuai peran Anda.");
+        if (role === "ADMIN_PRODUK") {
+          window.location.replace("admin_dashboard.html");
+        } else if (role === "MANAGER") {
+          window.location.replace("manager_dashboard.html");
+        } else if (role === "KASIR") {
+          window.location.replace("pos_cashier.html");
+        } else {
+          localStorage.clear();
+          window.location.replace("login.html");
+        }
+      }
+    })();
+
+    const token = localStorage.getItem("pos_token");
+    const currentUser = localStorage.getItem("pos_username") || "sysadmin";
+    const currentRole = localStorage.getItem("pos_role") || "SYS_ADMIN";
+
+    function doLogout() {
+      webix.confirm({
+        title: "Konfirmasi Keluar",
+        text: "Apakah Anda yakin ingin keluar dari Dashboard System Administrator?",
+        ok: "Ya, Keluar",
+        cancel: "Batal"
+      }).then(() => {
+        localStorage.clear();
+        window.location.href = "login.html";
+      });
+    }
+
+    // Centralized API Caller with Authorization Bearer
+    async function apiCall(endpoint, method = "GET", data = null) {
+      const activeToken = localStorage.getItem("pos_token");
+      if (!activeToken) {
+        window.location.href = "login.html";
+        return null;
+      }
+
+      const options = {
+        method: method,
+        headers: {
+          "Authorization": "Bearer " + activeToken,
+          "Content-Type": "application/json"
+        }
+      };
+
+      if (data && (method === "POST" || method === "PUT" || method === "DELETE")) {
+        options.body = JSON.stringify(data);
+      }
+
+      try {
+        const response = await fetch(endpoint, options);
+        if (response.status === 401 || response.status === 422) {
+          localStorage.clear();
+          webix.alert({
+            title: "Sesi Habis",
+            text: "Sesi otentikasi telah berakhir. Silakan masuk kembali.",
+            type: "alert-warning"
+          }).then(() => {
+            window.location.href = "login.html";
+          });
+          return null;
+        }
+
+        const json = await response.json().catch(() => ({}));
+        return { ok: response.ok, status: response.status, data: json };
+      } catch (err) {
+        console.error("API Call Error:", err);
+        webix.message({ type: "error", text: "Gagal terhubung ke backend: " + err.message });
+        return null;
+      }
+    }
+
+    // Shared Cache
+    let storeCache = [];
+    let storeMap = {};
+    let userCache = [];
+
+    // ==========================================
+    // 2. DATA LOADERS & CRUD OPERATIONS (TOKO)
+    // ==========================================
+    function applyStoreFilter() {
+      if (!$$("datatable_stores")) return;
+      const statusFilter = $$("filter_store_status") ? $$("filter_store_status").getValue() : "all";
+      $$("datatable_stores").filter(function(obj) {
+        if (statusFilter === "active") return obj.is_active === true || obj.is_active === 1;
+        if (statusFilter === "inactive") return obj.is_active === false || obj.is_active === 0;
+        return true;
+      });
+    }
+
+    function getStoreDropdownOptions() {
+      const storeDropdownOptions = [{ id: "", value: "-- Pilih Toko / Cabang --" }];
+      (storeCache || []).forEach(st => {
+        const isActive = (st.is_active === true || st.is_active === 1 || String(st.is_active) === "true");
+        if (isActive) {
+          storeDropdownOptions.push({ id: st._id, value: `${st.store_name} (${st._id})` });
+        }
+      });
+      return storeDropdownOptions;
+    }
+
+    function updateUserStoreDropdown() {
+      if (!$$("user_store_id")) return;
+      const opts = getStoreDropdownOptions();
+      try {
+        const popup = $$("user_store_id").getPopup();
+        if (popup && popup.getList) {
+          const list = popup.getList();
+          if (list && list.clearAll) {
+            list.clearAll();
+            list.parse(opts);
+          }
+        }
+      } catch (e) {}
+      $$("user_store_id").define("options", opts);
+      $$("user_store_id").refresh();
+    }
+
+    async function loadStores() {
+      const res = await apiCall("/api/pos/stores", "GET");
+      if (!res || !res.ok) {
+        const msg = (res && res.data && res.data.error) || "Gagal memuat daftar toko.";
+        webix.message({ type: "error", text: msg });
+        return;
+      }
+
+      storeCache = res.data.data || [];
+      storeMap = {};
+      const filterStoreOptions = [
+        { id: "all", value: "Semua Cabang Toko" },
+        { id: "hq", value: "Pusat (HQ)" }
+      ];
+
+      storeCache.forEach(st => {
+        storeMap[st._id] = st;
+        filterStoreOptions.push({ id: st._id, value: `${st.store_name} (${st._id})` });
+      });
+
+      // Update options dropdown toko di form user
+      updateUserStoreDropdown();
+
+      // Update options filter toko di manajemen user
+      if ($$("filter_user_store")) {
+        const currentVal = $$("filter_user_store").getValue();
+        $$("filter_user_store").define("options", filterStoreOptions);
+        $$("filter_user_store").setValue(currentVal || "all");
+        $$("filter_user_store").refresh();
+      }
+
+      if ($$("datatable_stores")) {
+        $$("datatable_stores").clearAll();
+        $$("datatable_stores").parse(storeCache);
+        applyStoreFilter();
+      }
+
+      // Refresh datatable user jika sudah ada untuk render nama cabang
+      if ($$("datatable_users") && userCache.length > 0) {
+        $$("datatable_users").refresh();
+      }
+    }
+
+    // ==========================================
+    // 2B. CUSTOM MODAL DEAKTIVASI & AKTIVASI
+    // ==========================================
+    let currentDeactivatePayload = null;
+    let currentActivatePayload = null;
+
+    function createDeactivateModal() {
+      webix.ui({
+        view: "window",
+        id: "win_deactivate_modal",
+        head: {
+          view: "toolbar",
+          css: "modal-alfa-header",
+          cols: [
+            { view: "label", label: "⚠️ KONFIRMASI DEAKTIVASI", id: "lbl_deactivate_modal_title" },
+            { view: "icon", icon: "wxi-close", click: function() { $$("win_deactivate_modal").hide(); } }
+          ]
+        },
+        modal: true,
+        close: true,
+        position: "center",
+        width: 520,
+        body: {
+          padding: 20,
+          rows: [
+            {
+              template: `
+                <div style="background:#FEF2F2;border:1px solid #FECACA;border-radius:6px;padding:12px 14px;color:#991B1B;font-size:12px;line-height:1.5;">
+                  <strong>Perhatian:</strong> Tindakan ini akan menonaktifkan operasional data dari sistem. Untuk keamanan ganda, Anda <strong>wajib mengetik target di bawah ini secara persis</strong>.
+                </div>
+              `,
+              autoheight: true,
+              borderless: true
+            },
+            { height: 12 },
+            {
+              template: `
+                <div style="background:#F8FAFC;border:1px solid #E2E8F0;border-radius:6px;padding:12px 16px;">
+                  <div style="font-size:11px;color:#64748B;font-weight:700;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:6px;" id="deactivate_target_type">TARGET YANG WAJIB DITULIS:</div>
+                  <div style="font-size:16px;color:#0F172A;font-weight:800;letter-spacing:0.2px;word-break:break-word;user-select:all;line-height:1.4;" id="deactivate_target_name">-</div>
+                </div>
+              `,
+              autoheight: true,
+              borderless: true
+            },
+            { height: 14 },
+            {
+              view: "text",
+              id: "deactivate_input_confirm",
+              label: "Ketik Ulang Konfirmasi di Bawah Ini *",
+              labelPosition: "top",
+              placeholder: "Ketik persis teks target di atas...",
+              height: 64,
+              on: {
+                onKeyPress: function(code) {
+                  if (code === 13) {
+                    executeDeactivate();
+                  }
+                }
+              }
+            },
+            {
+              template: `<div id="deactivate_error_msg" style="color:#DC2626;font-size:12px;font-weight:600;min-height:18px;margin-top:2px;"></div>`,
+              autoheight: true,
+              borderless: true
+            },
+            { height: 12 },
+            {
+              cols: [
+                {
+                  view: "button",
+                  value: "BATAL",
+                  height: 40,
+                  css: "btn-cancel-neutral",
+                  click: function() { $$("win_deactivate_modal").hide(); }
+                },
+                { width: 10 },
+                {
+                  view: "button",
+                  id: "btn_do_deactivate",
+                  value: "NONAKTIFKAN SEKARANG",
+                  height: 40,
+                  css: "btn-alfa-solid",
+                  click: executeDeactivate
+                }
+              ]
+            }
+          ]
+        }
+      });
+    }
+
+    function showDeactivateModal(config) {
+      if (!$$("win_deactivate_modal")) {
+        createDeactivateModal();
+      }
+
+      currentDeactivatePayload = config;
+      const titleText = config.type === "store" ? "⚠️ KONFIRMASI DEAKTIVASI TOKO" : "⚠️ KONFIRMASI DEAKTIVASI PENGGUNA";
+      const typeLabel = config.type === "store" ? "NAMA CABANG TOKO YANG WAJIB DITULIS:" : "USERNAME PENGGUNA YANG WAJIB DITULIS:";
+
+      $$("lbl_deactivate_modal_title").setValue(titleText);
+      const targetTypeEl = document.getElementById("deactivate_target_type");
+      const targetNameEl = document.getElementById("deactivate_target_name");
+      const errorMsgEl = document.getElementById("deactivate_error_msg");
+
+      if (targetTypeEl) targetTypeEl.innerText = typeLabel;
+      if (targetNameEl) targetNameEl.innerText = config.expectedName;
+      if (errorMsgEl) errorMsgEl.innerText = "";
+
+      const inputField = $$("deactivate_input_confirm");
+      inputField.setValue("");
+      inputField.define("placeholder", `Ketik "${config.expectedName}"...`);
+      inputField.refresh();
+
+      $$("win_deactivate_modal").show();
+      setTimeout(function() {
+        if ($$("deactivate_input_confirm")) $$("deactivate_input_confirm").focus();
+      }, 150);
+    }
+
+    async function executeDeactivate() {
+      if (!currentDeactivatePayload) return;
+      const inputVal = ($$("deactivate_input_confirm").getValue() || "").trim();
+      const expected = (currentDeactivatePayload.expectedName || "").trim();
+      const errorMsgEl = document.getElementById("deactivate_error_msg");
+
+      if (!inputVal) {
+        if (errorMsgEl) errorMsgEl.innerText = "Kolom konfirmasi tidak boleh kosong.";
+        $$("deactivate_input_confirm").focus();
+        return;
+      }
+
+      if (inputVal !== expected) {
+        if (errorMsgEl) errorMsgEl.innerText = `Teks yang diketik "${inputVal}" tidak cocok dengan target "${expected}".`;
+        $$("deactivate_input_confirm").focus();
+        return;
+      }
+
+      if (errorMsgEl) errorMsgEl.innerText = "";
+      $$("btn_do_deactivate").disable();
+
+      const payload = {};
+      payload[currentDeactivatePayload.payloadKey] = inputVal;
+
+      const res = await apiCall(currentDeactivatePayload.apiEndpoint, "DELETE", payload);
+      $$("btn_do_deactivate").enable();
+
+      if (!res || !res.ok) {
+        const msg = (res && res.data && res.data.error) ? res.data.error : "Gagal menonaktifkan target.";
+        if (errorMsgEl) errorMsgEl.innerText = msg;
+        return;
+      }
+
+      $$("win_deactivate_modal").hide();
+      webix.message({
+        type: "success",
+        text: currentDeactivatePayload.type === "store"
+          ? `Cabang toko "${expected}" berhasil dinonaktifkan.`
+          : `Akun pengguna "${expected}" berhasil dinonaktifkan.`
+      });
+
+      if (currentDeactivatePayload.onSuccess) {
+        currentDeactivatePayload.onSuccess();
+      }
+    }
+
+    function createActivateModal() {
+      webix.ui({
+        view: "window",
+        id: "win_activate_modal",
+        head: {
+          view: "toolbar",
+          css: "modal-alfa-header",
+          cols: [
+            { view: "label", label: "✅ KONFIRMASI AKTIVASI KEMBALI", id: "lbl_activate_modal_title" },
+            { view: "icon", icon: "wxi-close", click: function() { $$("win_activate_modal").hide(); } }
+          ]
+        },
+        modal: true,
+        close: true,
+        position: "center",
+        width: 480,
+        body: {
+          padding: 20,
+          rows: [
+            {
+              template: `
+                <div style="background:#F0FDF4;border:1px solid #BBF7D0;border-radius:6px;padding:12px 14px;color:#166534;font-size:12px;line-height:1.5;">
+                  <strong>Informasi:</strong> Data yang diaktifkan kembali akan langsung dapat beroperasi secara normal di seluruh sistem kasir dan operasional.
+                </div>
+              `,
+              autoheight: true,
+              borderless: true
+            },
+            { height: 12 },
+            {
+              template: `
+                <div style="background:#F8FAFC;border:1px solid #E2E8F0;border-radius:6px;padding:12px 16px;">
+                  <div style="font-size:11px;color:#64748B;font-weight:700;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:6px;" id="activate_target_type">TARGET YANG AKAN DIAKTIFKAN:</div>
+                  <div style="font-size:16px;color:#0F172A;font-weight:800;letter-spacing:0.2px;word-break:break-word;" id="activate_target_name">-</div>
+                </div>
+              `,
+              autoheight: true,
+              borderless: true
+            },
+            { height: 16 },
+            {
+              cols: [
+                {
+                  view: "button",
+                  value: "BATAL",
+                  height: 40,
+                  css: "btn-cancel-neutral",
+                  click: function() { $$("win_activate_modal").hide(); }
+                },
+                { width: 10 },
+                {
+                  view: "button",
+                  id: "btn_do_activate",
+                  value: "YA, AKTIFKAN KEMBALI",
+                  height: 40,
+                  css: "btn-alfa-solid",
+                  click: executeActivate
+                }
+              ]
+            }
+          ]
+        }
+      });
+    }
+
+    function showActivateModal(config) {
+      if (!$$("win_activate_modal")) {
+        createActivateModal();
+      }
+
+      currentActivatePayload = config;
+      const titleText = config.type === "store" ? "✅ AKTIVASI CABANG TOKO" : "✅ AKTIVASI AKUN PENGGUNA";
+      const typeLabel = config.type === "store" ? "CABANG TOKO YANG AKAN DIAKTIFKAN KEMBALI:" : "AKUN PENGGUNA YANG AKAN DIAKTIFKAN KEMBALI:";
+
+      $$("lbl_activate_modal_title").setValue(titleText);
+      const targetTypeEl = document.getElementById("activate_target_type");
+      const targetNameEl = document.getElementById("activate_target_name");
+
+      if (targetTypeEl) targetTypeEl.innerText = typeLabel;
+      if (targetNameEl) targetNameEl.innerText = config.name;
+
+      $$("win_activate_modal").show();
+    }
+
+    async function executeActivate() {
+      if (!currentActivatePayload) return;
+      $$("btn_do_activate").disable();
+
+      const res = await apiCall(currentActivatePayload.apiEndpoint, "PUT", { is_active: true });
+      $$("btn_do_activate").enable();
+
+      if (!res || !res.ok) {
+        const msg = (res && res.data && res.data.error) ? res.data.error : "Gagal mengaktifkan data.";
+        webix.alert({ title: "Gagal", text: msg, type: "alert-warning" });
+        return;
+      }
+
+      $$("win_activate_modal").hide();
+      webix.message({
+        type: "success",
+        text: currentActivatePayload.type === "store"
+          ? `Cabang toko "${currentActivatePayload.name}" berhasil diaktifkan kembali.`
+          : `Akun pengguna "${currentActivatePayload.name}" berhasil diaktifkan kembali.`
+      });
+
+      if (currentActivatePayload.onSuccess) {
+        currentActivatePayload.onSuccess();
+      }
+    }
+
+    function toggleStoreStatus(target) {
+      const store = (typeof target === "object" && target !== null) ? target : storeMap[target];
+      if (!store) return;
+
+      if (store.is_active) {
+        showDeactivateModal({
+          type: "store",
+          id: store._id,
+          expectedName: store.store_name,
+          apiEndpoint: `/api/pos/stores/${encodeURIComponent(store._id)}`,
+          payloadKey: "store_name",
+          onSuccess: loadStores
+        });
+      } else {
+        showActivateModal({
+          type: "store",
+          id: store._id,
+          name: store.store_name,
+          apiEndpoint: `/api/pos/stores/${encodeURIComponent(store._id)}`,
+          onSuccess: loadStores
+        });
+      }
+    }
+
+    function toggleUserStatus(target) {
+      const user = (typeof target === "object" && target !== null) ? target : userCache.find(u => u._id === target);
+      if (!user) return;
+
+      if (user.is_active) {
+        showDeactivateModal({
+          type: "user",
+          id: user._id,
+          expectedName: user.username,
+          apiEndpoint: `/api/pos/users/${encodeURIComponent(user._id)}`,
+          payloadKey: "username",
+          onSuccess: loadUsers
+        });
+      } else {
+        showActivateModal({
+          type: "user",
+          id: user._id,
+          name: user.username,
+          apiEndpoint: `/api/pos/users/${encodeURIComponent(user._id)}`,
+          onSuccess: loadUsers
+        });
+      }
+    }
+
+    // Alias kompatibilitas jika masih dipanggil
+    function deleteStore(storeId) {
+      toggleStoreStatus(storeId);
+    }
+
+    function openStoreModal(storeId = null) {
+      if (!$$("win_store_modal")) {
+        createStoreModal();
+      }
+
+      const form = $$("form_store");
+      form.clear();
+      form.clearValidation();
+
+      if (storeId) {
+        const store = storeMap[storeId];
+        if (!store) return;
+        $$("win_store_modal").getHead().getChildViews()[0].setValue("EDIT CABANG TOKO");
+        $$("store_id_field").setValue(store._id);
+        $$("store_name_field").setValue(store.store_name || "");
+        $$("store_address_field").setValue(store.address || "");
+        $$("store_phone_field").setValue(store.phone_number || store.phone || "");
+        $$("store_city_field").setValue(store.city || "");
+        $$("store_is_active_field").setValue(store.is_active ? 1 : 0);
+        $$("store_is_active_field").show();
+      } else {
+        $$("win_store_modal").getHead().getChildViews()[0].setValue("TAMBAH CABANG TOKO BARU");
+        $$("store_id_field").setValue("");
+        $$("store_is_active_field").hide();
+      }
+
+      $$("win_store_modal").show();
+    }
+
+    async function saveStore() {
+      const form = $$("form_store");
+      if (!form.validate()) {
+        webix.message({ type: "error", text: "Nama Toko wajib diisi dengan teks valid." });
+        return;
+      }
+
+      const values = form.getValues();
+      const storeId = values._id;
+      const isEdit = Boolean(storeId);
+
+      const payload = {
+        store_name: values.store_name,
+        address: values.address || "",
+        phone_number: values.phone_number || "",
+        phone: values.phone_number || "",
+        city: values.city || ""
+      };
+
+      if (isEdit) {
+        payload.is_active = Boolean(Number(values.is_active));
+      }
+
+      const endpoint = isEdit ? `/api/pos/stores/${encodeURIComponent(storeId)}` : "/api/pos/stores";
+      const method = isEdit ? "PUT" : "POST";
+
+      const res = await apiCall(endpoint, method, payload);
+      if (!res || !res.ok) {
+        const msg = (res && res.data && res.data.error) ? res.data.error : "Gagal menyimpan data toko.";
+        webix.alert({ title: "Gagal Simpan", text: msg, type: "alert-warning" });
+        return;
+      }
+
+      webix.message({ type: "success", text: isEdit ? "Data toko berhasil diperbarui." : "Toko baru berhasil ditambahkan." });
+      $$("win_store_modal").hide();
+      loadStores();
+    }
+
+    function createStoreModal() {
+      webix.ui({
+        view: "window",
+        id: "win_store_modal",
+        head: {
+          view: "toolbar",
+          css: "modal-alfa-header",
+          cols: [
+            { view: "label", label: "FORM TOKO", id: "lbl_store_modal_title" },
+            { view: "icon", icon: "wxi-close", click: function() { $$("win_store_modal").hide(); } }
+          ]
+        },
+        modal: true,
+        close: true,
+        position: "center",
+        width: 480,
+        body: {
+          padding: 18,
+          rows: [
+            {
+              view: "form",
+              id: "form_store",
+              elementsConfig: { labelPosition: "top" },
+              elements: [
+                { view: "text", id: "store_id_field", name: "_id", hidden: true },
+                {
+                  view: "text",
+                  id: "store_name_field",
+                  name: "store_name",
+                  label: "Nama Toko / Cabang *",
+                  placeholder: "Contoh: Toko Retail Jakarta Barat",
+                  required: true
+                },
+                {
+                  view: "textarea",
+                  id: "store_address_field",
+                  name: "address",
+                  label: "Alamat Lengkap",
+                  placeholder: "Contoh: Jl. Panjang No. 12, Kebon Jeruk",
+                  height: 64
+                },
+                {
+                  cols: [
+                    {
+                      view: "text",
+                      id: "store_city_field",
+                      name: "city",
+                      label: "Kota",
+                      placeholder: "Contoh: Jakarta"
+                    },
+                    { width: 10 },
+                    {
+                      view: "text",
+                      id: "store_phone_field",
+                      name: "phone_number",
+                      label: "No Telepon",
+                      placeholder: "Contoh: 021-5551234"
+                    }
+                  ]
+                },
+                {
+                  view: "richselect",
+                  id: "store_is_active_field",
+                  name: "is_active",
+                  label: "Status Operasional",
+                  options: [
+                    { id: 1, value: "Aktif" },
+                    { id: 0, value: "Non-Aktif" }
+                  ],
+                  value: 1
+                },
+                { height: 12 },
+                {
+                  cols: [
+                    {
+                      view: "button",
+                      value: "BATAL",
+                      height: 40,
+                      css: "btn-cancel-neutral",
+                      click: function() { $$("win_store_modal").hide(); }
+                    },
+                    { width: 10 },
+                    {
+                      view: "button",
+                      value: "SIMPAN TOKO",
+                      height: 40,
+                      css: "btn-alfa-solid",
+                      click: saveStore
+                    }
+                  ]
+                }
+              ],
+              rules: {
+                store_name: webix.rules.isNotEmpty
+              }
+            }
+          ]
+        }
+      });
+    }
+
+    // ==========================================
+    // 3. DATA LOADERS & CRUD OPERATIONS (USER)
+    // ==========================================
+    function applyUserFilter() {
+      if (!$$("datatable_users")) return;
+      const roleFilter = $$("filter_user_role") ? $$("filter_user_role").getValue() : "all";
+      const storeFilter = $$("filter_user_store") ? $$("filter_user_store").getValue() : "all";
+      const statusFilter = $$("filter_user_status") ? $$("filter_user_status").getValue() : "all";
+
+      $$("datatable_users").filter(function(obj) {
+        // 1. Filter Role
+        if (roleFilter && roleFilter !== "all") {
+          if (obj.role !== roleFilter) return false;
+        }
+        // 2. Filter Cabang Toko
+        if (storeFilter && storeFilter !== "all") {
+          if (storeFilter === "hq") {
+            if (obj.store_id) return false;
+          } else {
+            if (obj.store_id !== storeFilter) return false;
+          }
+        }
+        // 3. Filter Status Aktif
+        if (statusFilter && statusFilter !== "all") {
+          if (statusFilter === "active" && !obj.is_active) return false;
+          if (statusFilter === "inactive" && obj.is_active) return false;
+        }
+        return true;
+      });
+    }
+
+    function resetUserFilters() {
+      if ($$("filter_user_role")) $$("filter_user_role").setValue("all");
+      if ($$("filter_user_store")) $$("filter_user_store").setValue("all");
+      if ($$("filter_user_status")) $$("filter_user_status").setValue("all");
+      applyUserFilter();
+    }
+
+    async function loadUsers() {
+      const res = await apiCall("/api/pos/users", "GET");
+      if (!res || !res.ok) {
+        const msg = (res && res.data && res.data.error) || "Gagal memuat daftar pengguna.";
+        webix.message({ type: "error", text: msg });
+        return;
+      }
+
+      userCache = res.data.data || [];
+      if ($$("datatable_users")) {
+        $$("datatable_users").clearAll();
+        $$("datatable_users").parse(userCache);
+        applyUserFilter();
+      }
+    }
+
+    async function openUserModal(userId = null) {
+      if (!$$("win_user_modal")) {
+        createUserModal();
+      }
+
+      // Pastikan storeCache terisi dan dropdown cabang toko terupdate
+      if (!storeCache || storeCache.length === 0) {
+        await loadStores();
+      }
+      updateUserStoreDropdown();
+
+      const form = $$("form_user");
+      form.clear();
+      form.clearValidation();
+
+      if (userId) {
+        const user = userCache.find(u => u._id === userId);
+        if (!user) return;
+        $$("win_user_modal").getHead().getChildViews()[0].setValue("EDIT PENGGUNA");
+        $$("user_id_field").setValue(user._id);
+        $$("user_username_field").setValue(user.username || "");
+        $$("user_username_field").disable(); // Username kunci saat edit
+        $$("user_password_field").setValue("");
+        $$("user_password_field").define("placeholder", "(Kosongkan jika tidak ingin mengganti password)");
+        $$("user_password_field").refresh();
+        $$("user_fullname_field").setValue(user.full_name || "");
+        $$("user_role_field").setValue(user.role || "KASIR");
+        $$("user_store_id").setValue(user.store_id || "");
+        $$("user_is_active_field").setValue(user.is_active ? 1 : 0);
+        $$("user_is_active_field").show();
+
+        if (user.role === "SYS_ADMIN" || user.role === "ADMIN_PRODUK") {
+          $$("user_store_id").setValue("");
+          $$("user_store_id").disable();
+        } else {
+          $$("user_store_id").enable();
+        }
+      } else {
+        $$("win_user_modal").getHead().getChildViews()[0].setValue("TAMBAH PENGGUNA BARU");
+        $$("user_id_field").setValue("");
+        $$("user_username_field").enable();
+        $$("user_password_field").setValue("");
+        $$("user_password_field").define("placeholder", "Wajib diisi untuk akun baru");
+        $$("user_password_field").refresh();
+        $$("user_fullname_field").setValue("");
+        $$("user_role_field").setValue("KASIR");
+        $$("user_store_id").enable();
+        $$("user_store_id").setValue("");
+        $$("user_is_active_field").hide();
+      }
+
+      $$("win_user_modal").show();
+    }
+
+    async function saveUser() {
+      const form = $$("form_user");
+      if (!form.validate()) {
+        webix.message({ type: "error", text: "Periksa kembali input form yang bertanda bintang (*)." });
+        return;
+      }
+
+      const values = form.getValues();
+      const userId = values._id;
+      const isEdit = Boolean(userId);
+
+      const username = (values.username || "").trim();
+      const role = values.role;
+      const storeId = values.store_id ? values.store_id.trim() : null;
+      const password = (values.password || "").trim();
+      const fullName = (values.full_name || "").trim();
+
+      // Validasi Store ID berdasarkan Role (Rule Blueprint)
+      if ((role === "KASIR" || role === "MANAGER") && !storeId) {
+        webix.alert({
+          title: "Cabang Wajib Diisi",
+          text: `Role '${role}' adalah akun cabang, silakan pilih Toko / Cabang operasional.`,
+          type: "alert-warning"
+        });
+        return;
+      }
+
+      if (!isEdit && !password) {
+        webix.alert({
+          title: "Password Wajib",
+          text: "Password wajib diisi saat membuat akun baru.",
+          type: "alert-warning"
+        });
+        return;
+      }
+
+      const payload = {
+        username: username,
+        full_name: fullName,
+        role: role,
+        store_id: (role === "SYS_ADMIN" || role === "ADMIN_PRODUK") ? null : storeId
+      };
+
+      if (password) {
+        payload.password = password;
+      }
+
+      if (isEdit) {
+        payload.is_active = Boolean(Number(values.is_active));
+      }
+
+      const endpoint = isEdit ? `/api/pos/users/${encodeURIComponent(userId)}` : "/api/pos/users";
+      const method = isEdit ? "PUT" : "POST";
+
+      const res = await apiCall(endpoint, method, payload);
+      if (!res || !res.ok) {
+        const msg = (res && res.data && res.data.error) ? res.data.error : "Gagal menyimpan akun pengguna.";
+        webix.alert({ title: "Gagal Simpan", text: msg, type: "alert-warning" });
+        return;
+      }
+
+      webix.message({ type: "success", text: isEdit ? "Data pengguna berhasil diperbarui." : "Pengguna baru berhasil dibuat." });
+      $$("win_user_modal").hide();
+      loadUsers();
+    }
+
+    // Alias kompatibilitas jika masih dipanggil
+    function deleteUser(userId) {
+      toggleUserStatus(userId);
+    }
+
+    function createUserModal() {
+      webix.ui({
+        view: "window",
+        id: "win_user_modal",
+        head: {
+          view: "toolbar",
+          css: "modal-alfa-header",
+          cols: [
+            { view: "label", label: "FORM PENGGUNA", id: "lbl_user_modal_title" },
+            { view: "icon", icon: "wxi-close", click: function() { $$("win_user_modal").hide(); } }
+          ]
+        },
+        modal: true,
+        close: true,
+        position: "center",
+        width: 480,
+        body: {
+          padding: 18,
+          rows: [
+            {
+              view: "form",
+              id: "form_user",
+              elementsConfig: { labelPosition: "top" },
+              elements: [
+                { view: "text", id: "user_id_field", name: "_id", hidden: true },
+                {
+                  view: "text",
+                  id: "user_username_field",
+                  name: "username",
+                  label: "Username *",
+                  placeholder: "Contoh: kasir2",
+                  required: true
+                },
+                {
+                  view: "text",
+                  id: "user_password_field",
+                  name: "password",
+                  type: "password",
+                  label: "Password",
+                  placeholder: "Minimal 6 karakter"
+                },
+                {
+                  view: "text",
+                  id: "user_fullname_field",
+                  name: "full_name",
+                  label: "Nama Lengkap",
+                  placeholder: "Contoh: Budi Santoso"
+                },
+                {
+                  cols: [
+                    {
+                      view: "richselect",
+                      id: "user_role_field",
+                      name: "role",
+                      label: "Role / Wewenang *",
+                      options: [
+                        { id: "KASIR", value: "KASIR (Cabang)" },
+                        { id: "MANAGER", value: "MANAGER (Cabang)" },
+                        { id: "ADMIN_PRODUK", value: "ADMIN_PRODUK (Pusat)" },
+                        { id: "SYS_ADMIN", value: "SYS_ADMIN (Pusat)" }
+                      ],
+                      value: "KASIR",
+                      on: {
+                        onChange: function(newRole) {
+                          if (newRole === "SYS_ADMIN" || newRole === "ADMIN_PRODUK") {
+                            $$("user_store_id").setValue("");
+                            $$("user_store_id").disable();
+                          } else {
+                            $$("user_store_id").enable();
+                          }
+                        }
+                      }
+                    },
+                    { width: 10 },
+                    {
+                      view: "richselect",
+                      id: "user_store_id",
+                      name: "store_id",
+                      label: "Cabang Toko",
+                      options: getStoreDropdownOptions()
+                    }
+                  ]
+                },
+                {
+                  view: "richselect",
+                  id: "user_is_active_field",
+                  name: "is_active",
+                  label: "Status Akun",
+                  options: [
+                    { id: 1, value: "Aktif" },
+                    { id: 0, value: "Non-Aktif" }
+                  ],
+                  value: 1
+                },
+                { height: 12 },
+                {
+                  cols: [
+                    {
+                      view: "button",
+                      value: "BATAL",
+                      height: 40,
+                      css: "btn-cancel-neutral",
+                      click: function() { $$("win_user_modal").hide(); }
+                    },
+                    { width: 10 },
+                    {
+                      view: "button",
+                      value: "SIMPAN PENGGUNA",
+                      height: 40,
+                      css: "btn-alfa-solid",
+                      click: saveUser
+                    }
+                  ]
+                }
+              ],
+              rules: {
+                username: webix.rules.isNotEmpty
+              }
+            }
+          ]
+        }
+      });
+    }
+
+    // ==========================================
+    // 4. WEBIX MAIN UI INITIALIZATION
+    // ==========================================
+    webix.ready(function() {
+      webix.ui({
+        container: "sys-admin-container",
+        rows: [
+          // 1. HEADER ATAS (PUTIH BERSIH #FFFFFF ALA BANK APP)
+          {
+            view: "toolbar",
+            css: "sys-top-header",
+            height: 54,
+            padding: { left: 20, right: 20 },
+            cols: [
+              {
+                view: "label",
+                label: `
+                  <div style="display:flex;align-items:center;">
+                    <span style="font-weight:900;color:#ED1C24;font-size:15px;letter-spacing:0.5px;">POS ENTERPRISE</span>
+                    <span style="color:#CBD5E1;margin:0 10px;font-size:13px;">|</span>
+                    <span style="font-weight:800;color:#1E293B;font-size:14px;letter-spacing:0.3px;">DASHBOARD SYSTEM ADMIN</span>
+                    <span class="sys-badge">SYS_ADMIN</span>
+                  </div>
+                `,
+                css: "brand-title",
+                autowidth: true
+              },
+              {},
+              {
+                view: "label",
+                label: `<span class="user-info-text">Login sebagai: <strong>${currentUser}</strong></span>`,
+                autowidth: true
+              },
+              { width: 14 },
+              {
+                view: "button",
+                value: "KELUAR",
+                width: 90,
+                height: 32,
+                css: "btn-logout",
+                click: doLogout
+              }
+            ]
+          },
+
+          // 2. MAIN COLS: SIDEBAR (KIRI) & MULTIVIEW (KANAN)
+          {
+            cols: [
+              // KIRI: SIDEBAR MENU (WEBIX_LIGHT, SELECT MERAH ALFA #ED1C24)
+              {
+                view: "sidebar",
+                id: "sys_sidebar",
+                css: "webix_light",
+                width: 220,
+                data: [
+                  { id: "menu_toko", value: "Manajemen Toko", icon: "wxi-home" },
+                  { id: "menu_user", value: "Manajemen User", icon: "wxi-user" }
+                ],
+                on: {
+                  onAfterSelect: function(id) {
+                    $$(id).show();
+                  }
+                }
+              },
+
+              // KANAN: MULTIVIEW CONTENT
+              {
+                view: "multiview",
+                id: "sys_multiview",
+                cells: [
+                  // ==========================================
+                  // CELL 1: MANAJEMEN TOKO
+                  // ==========================================
+                  {
+                    id: "menu_toko",
+                    css: "bg-white-panel",
+                    padding: 20,
+                    rows: [
+                      {
+                        height: 48,
+                        cols: [
+                          {
+                            template: `
+                              <div style="display:flex;align-items:center;height:100%;">
+                                <span style="font-size:16px;font-weight:800;color:#0F172A;letter-spacing:0.3px;">🏪 DAFTAR CABANG TOKO</span>
+                              </div>
+                            `,
+                            borderless: true
+                          },
+                          {
+                            view: "richselect",
+                            id: "filter_store_status",
+                            value: "all",
+                            width: 180,
+                            options: [
+                              { id: "all", value: "Semua Status" },
+                              { id: "active", value: "Status: Aktif" },
+                              { id: "inactive", value: "Status: Non-Aktif" }
+                            ],
+                            on: {
+                              onChange: applyStoreFilter
+                            }
+                          },
+                          { width: 10 },
+                          {
+                            view: "button",
+                            value: "+ TAMBAH TOKO",
+                            width: 160,
+                            height: 36,
+                            css: "btn-alfa-solid",
+                            click: function() { openStoreModal(); }
+                          },
+                          { width: 8 },
+                          {
+                            view: "button",
+                            value: "🔄 REFRESH",
+                            width: 110,
+                            height: 36,
+                            css: "btn-neutral-outline",
+                            click: loadStores
+                          }
+                        ]
+                      },
+                      { height: 10 },
+                      {
+                        view: "datatable",
+                        id: "datatable_stores",
+                        select: "row",
+                        borderless: true,
+                        headerRowHeight: 40,
+                        rowHeight: 46,
+                        columns: [
+                          { id: "_id", header: "ID TOKO", width: 140, sort: "string" },
+                          { id: "store_name", header: "NAMA TOKO", fillspace: 2, sort: "string" },
+                          { id: "address", header: "ALAMAT", fillspace: 3 },
+                          {
+                            id: "phone",
+                            header: "NO TELEPON",
+                            width: 140,
+                            template: function(obj) { return obj.phone_number || obj.phone || "-"; }
+                          },
+                          {
+                            id: "is_active",
+                            header: "STATUS",
+                            width: 125,
+                            sort: "string",
+                            template: function(obj) {
+                              return obj.is_active
+                                ? '<span class="status-badge status-active" title="Klik untuk menonaktifkan toko">AKTIF</span>'
+                                : '<span class="status-badge status-inactive" title="Klik untuk mengaktifkan toko">NON-AKTIF</span>';
+                            }
+                          },
+                          {
+                            id: "actions",
+                            header: "AKSI",
+                            width: 90,
+                            template: function(obj) {
+                              return `<button type="button" class="btn-action-edit" onclick="openStoreModal('${obj._id}')">✏️ Edit</button>`;
+                            }
+                          }
+                        ],
+                        onClick: {
+                          "status-badge": function(e, id) {
+                            const item = this.getItem(id.row);
+                            toggleStoreStatus(item);
+                            return false;
+                          }
+                        },
+                        data: []
+                      }
+                    ]
+                  },
+
+                  // ==========================================
+                  // CELL 2: MANAJEMEN USER
+                  // ==========================================
+                  {
+                    id: "menu_user",
+                    css: "bg-white-panel",
+                    padding: 20,
+                    rows: [
+                      {
+                        height: 48,
+                        cols: [
+                          {
+                            template: `
+                              <div style="display:flex;align-items:center;height:100%;">
+                                <span style="font-size:16px;font-weight:800;color:#0F172A;letter-spacing:0.3px;">👥 DAFTAR PENGGUNA SISTEM</span>
+                              </div>
+                            `,
+                            borderless: true
+                          },
+                          {
+                            view: "button",
+                            value: "+ TAMBAH USER",
+                            width: 160,
+                            height: 36,
+                            css: "btn-alfa-solid",
+                            click: function() { openUserModal(); }
+                          },
+                          { width: 8 },
+                          {
+                            view: "button",
+                            value: "🔄 REFRESH",
+                            width: 110,
+                            height: 36,
+                            css: "btn-neutral-outline",
+                            click: loadUsers
+                          }
+                        ]
+                      },
+                      { height: 8 },
+                      // BARIS FILTER: BY ROLE, BY TOKO, BY ACTIVE
+                      {
+                        height: 40,
+                        cols: [
+                          {
+                            view: "label",
+                            label: `<span style="font-weight:700;color:#64748B;font-size:12px;letter-spacing:0.3px;">🔍 FILTER:</span>`,
+                            width: 68
+                          },
+                          {
+                            view: "richselect",
+                            id: "filter_user_role",
+                            value: "all",
+                            width: 175,
+                            options: [
+                              { id: "all", value: "Semua Role" },
+                              { id: "KASIR", value: "Role: KASIR" },
+                              { id: "MANAGER", value: "Role: MANAGER" },
+                              { id: "ADMIN_PRODUK", value: "Role: ADMIN_PRODUK" },
+                              { id: "SYS_ADMIN", value: "Role: SYS_ADMIN" }
+                            ],
+                            on: {
+                              onChange: applyUserFilter
+                            }
+                          },
+                          { width: 8 },
+                          {
+                            view: "richselect",
+                            id: "filter_user_store",
+                            value: "all",
+                            width: 220,
+                            options: [
+                              { id: "all", value: "Semua Cabang Toko" },
+                              { id: "hq", value: "Pusat (HQ)" }
+                            ],
+                            on: {
+                              onChange: applyUserFilter
+                            }
+                          },
+                          { width: 8 },
+                          {
+                            view: "richselect",
+                            id: "filter_user_status",
+                            value: "all",
+                            width: 160,
+                            options: [
+                              { id: "all", value: "Semua Status" },
+                              { id: "active", value: "Status: Aktif" },
+                              { id: "inactive", value: "Status: Non-Aktif" }
+                            ],
+                            on: {
+                              onChange: applyUserFilter
+                            }
+                          },
+                          { width: 8 },
+                          {
+                            view: "button",
+                            value: "✕ Reset",
+                            width: 80,
+                            height: 34,
+                            css: "btn-neutral-outline",
+                            click: resetUserFilters
+                          },
+                          {}
+                        ]
+                      },
+                      { height: 10 },
+                      {
+                        view: "datatable",
+                        id: "datatable_users",
+                        select: "row",
+                        borderless: true,
+                        headerRowHeight: 40,
+                        rowHeight: 46,
+                        columns: [
+                          { id: "_id", header: "ID USER", width: 130, sort: "string" },
+                          { id: "username", header: "USERNAME", width: 140, sort: "string" },
+                          { id: "full_name", header: "NAMA LENGKAP", fillspace: 2, sort: "string" },
+                          {
+                            id: "role",
+                            header: "ROLE",
+                            width: 150,
+                            sort: "string",
+                            template: function(obj) {
+                              const badgeStyles = {
+                                "SYS_ADMIN": "background:#FEE2E2;color:#991B1B;",
+                                "ADMIN_PRODUK": "background:#FEF3C7;color:#92400E;",
+                                "MANAGER": "background:#F1F5F9;color:#334155;",
+                                "KASIR": "background:#DCFCE7;color:#166534;"
+                              };
+                              const style = badgeStyles[obj.role] || "background:#F1F5F9;color:#475569;";
+                              return `<span style="${style}padding:3px 9px;border-radius:4px;font-weight:700;font-size:11px;letter-spacing:0.3px;">${obj.role}</span>`;
+                            }
+                          },
+                          {
+                            id: "store_id",
+                            header: "CABANG TOKO",
+                            fillspace: 2,
+                            sort: "string",
+                            template: function(obj) {
+                              if (!obj.store_id) return '<span style="color:#64748B;font-style:italic;">Pusat (HQ)</span>';
+                              const st = storeMap[obj.store_id];
+                              return `<span style="font-weight:600;color:#1E293B;">${st ? st.store_name : obj.store_id}</span>`;
+                            }
+                          },
+                          {
+                            id: "is_active",
+                            header: "STATUS",
+                            width: 125,
+                            sort: "string",
+                            template: function(obj) {
+                              return obj.is_active
+                                ? '<span class="status-badge status-active" title="Klik untuk menonaktifkan akun">AKTIF</span>'
+                                : '<span class="status-badge status-inactive" title="Klik untuk mengaktifkan akun">NON-AKTIF</span>';
+                            }
+                          },
+                          {
+                            id: "actions",
+                            header: "AKSI",
+                            width: 90,
+                            template: function(obj) {
+                              return `<button type="button" class="btn-action-edit" onclick="openUserModal('${obj._id}')">✏️ Edit</button>`;
+                            }
+                          }
+                        ],
+                        onClick: {
+                          "status-badge": function(e, id) {
+                            const item = this.getItem(id.row);
+                            toggleUserStatus(item);
+                            return false;
+                          }
+                        },
+                        data: []
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      });
+
+      // Inisialisasi awal modal dialog agar seluruh kontrol siap saat data dimuat
+      createStoreModal();
+      createUserModal();
+      createDeactivateModal();
+      createActivateModal();
+
+      // Default select menu toko
+      $$("sys_sidebar").select("menu_toko");
+
+      // Load initial data
+      loadStores().then(() => {
+        loadUsers();
+      });
+    });
+  </script>
+</body>
+</html>

@@ -75,12 +75,14 @@ def create_store(data):
         }
 
     # 5. Susun dokumen toko bersih (Tanpa pajak sesuai Blueprint)
+    phone_val = clean_text(str(data.get("phone_number") or data.get("phone") or ""))
     dokumen_toko = {
         "_id": store_id,
         "store_name": store_name,
         "address": clean_text(str(data.get("address", ""))),
         "city": clean_text(str(data.get("city", ""))),
-        "phone_number": clean_text(str(data.get("phone_number", ""))),
+        "phone_number": phone_val,
+        "phone": phone_val,
         "receipt_config": final_receipt,
         "is_active": True
     }
@@ -114,8 +116,10 @@ def update_store(store_id, data):
     if "city" in data:
         update_fields["city"] = clean_text(str(data.get("city", "")))
 
-    if "phone_number" in data:
-        update_fields["phone_number"] = clean_text(str(data.get("phone_number", "")))
+    if "phone_number" in data or "phone" in data:
+        phone_val = clean_text(str(data.get("phone_number") or data.get("phone") or ""))
+        update_fields["phone_number"] = phone_val
+        update_fields["phone"] = phone_val
 
     if "receipt_config" in data:
         rc = data.get("receipt_config")

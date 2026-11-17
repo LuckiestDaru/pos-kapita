@@ -138,3 +138,9 @@ def test_halaman_manager_dashboard_html_dapat_diakses(client):
     assert response.status_code == 200
     assert b"DASHBOARD MANAGER TOKO" in response.data
 
+
+def test_halaman_sys_admin_html_dapat_diakses(client):
+    response = client.get("/sys_admin.html")
+    assert response.status_code == 200
+    assert b"DASHBOARD SYSTEM ADMIN" in response.data
+
