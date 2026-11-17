@@ -105,7 +105,7 @@
       <div class="hq-badge">KANTOR PUSAT (HQ)</div>
     </div>
     <div class="header-user">
-      <div class="user-text">User: <strong id="lbl-admin-user">admin_hq</strong> | Peran: <strong id="lbl-admin-role">ADMIN_HQ</strong></div>
+      <div class="user-text">User: <strong id="lbl-admin-user">admin1</strong> | Peran: <strong id="lbl-admin-role">ADMIN_PRODUK</strong></div>
       <button type="button" class="btn-header-white" onclick="logoutAdmin()">KELUAR</button>
     </div>
   </header>
@@ -114,8 +114,8 @@
   <div id="admin-container" style="height: calc(100vh - 50px); width: 100vw;"></div>
 
   <script>
-    const user = localStorage.getItem("pos_username") || "admin_hq";
-    const role = localStorage.getItem("pos_role") || "ADMIN_HQ";
+    const user = localStorage.getItem("pos_username") || "admin1";
+    const role = localStorage.getItem("pos_role") || "ADMIN_PRODUK";
     document.getElementById("lbl-admin-user").textContent = user;
     document.getElementById("lbl-admin-role").textContent = role;
 

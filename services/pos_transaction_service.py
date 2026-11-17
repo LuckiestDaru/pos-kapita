@@ -173,31 +173,39 @@ def execute_checkout(store_id, cashier_id, raw_items, voucher_code=None, payment
 # 2. PEMBATALAN STRUK (TRANSACTION VOID & REVERSAL - TANPA KARANTINA)
 # =========================================================================
 
-def execute_void_transaction(transaction_id, voided_by, void_reason):
+def execute_void_transaction(transaction_id, voided_by, void_reason, manager_store_id=None):
     """
-    Pembatalan transaksi oleh Manager/Admin HQ:
+    Pembatalan transaksi oleh Manager cabang (Strict Store Manager Isolation):
+    - Validasi keberadaan transaksi & alasan pembatalan ('void_reason').
+    - Validasi isolasi cabang: transaction.store_id == manager_store_id.
+      Jika berbeda, tolak dengan HTTP 403 (Forbidden).
     - Reversal stok: Mengembalikan kuantitas barang langsung ke 'stock_qty' reguler di store_inventory.
       (Fitur karantina stok DIHAPUS SEPENUHNYA sesuai arsitektur ritel).
     - Reversal voucher: Kembalikan kuota voucher (used_count - 1).
     - Tandai status transaksi menjadi 'VOIDED', serta catat voided_by, void_reason, dan voided_at.
     
-    Mengembalikan: (updated_trx, error_message)
+    Mengembalikan: (updated_trx, error_message, status_code)
     """
     clean_trx_id = clean_text(transaction_id)
     clean_reason = clean_text(void_reason)
     clean_manager = clean_text(voided_by)
+    clean_manager_store = clean_text(manager_store_id)
 
     if not clean_reason:
-        return None, "Alasan pembatalan ('void_reason') wajib diisi!"
+        return None, "Alasan pembatalan ('void_reason') wajib diisi!", 400
 
     trx = transactions.find_one({"_id": clean_trx_id})
     if not trx:
-        return None, f"Transaksi dengan ID '{clean_trx_id}' tidak ditemukan!"
+        return None, f"Transaksi dengan ID '{clean_trx_id}' tidak ditemukan!", 404
 
     if trx.get("status") == "VOIDED":
-        return None, f"Transaksi '{clean_trx_id}' sudah pernah dibatalkan sebelumnya!"
+        return None, f"Transaksi '{clean_trx_id}' sudah pernah dibatalkan sebelumnya!", 400
 
     store_id = trx.get("store_id")
+
+    # Validasi isolasi cabang: Manajer hanya boleh membatalkan transaksi di cabangnya sendiri
+    if clean_manager_store and store_id != clean_manager_store:
+        return None, "Akses ditolak: Anda hanya dapat membatalkan transaksi di cabang Anda sendiri.", 403
 
     # 1. Reversal Stok Fisik Cabang Langsung ke stock_qty Normal
     for it in trx.get("items", []):
@@ -235,7 +243,7 @@ def execute_void_transaction(transaction_id, voided_by, void_reason):
     trx["void_reason"] = clean_reason
     trx["voided_at"] = now_str
 
-    return trx, None
+    return trx, None, 200
 
 
 # =========================================================================
@@ -264,8 +272,8 @@ def get_today_transactions_summary(cashier_id=None, store_id=None, role="CASHIER
     if clean_store:
         query["store_id"] = clean_store
 
-    clean_role = (role or "CASHIER").upper()
-    if clean_role == "CASHIER":
+    clean_role = (role or "KASIR").upper()
+    if clean_role in ["KASIR", "CASHIER"]:
         clean_cashier = clean_text(cashier_id)
         if clean_cashier:
             query["cashier_id"] = clean_cashier
@@ -363,8 +371,8 @@ def get_today_petty_cash(cashier_id=None, store_id=None, role="CASHIER"):
     if clean_store:
         query["store_id"] = clean_store
 
-    clean_role = (role or "CASHIER").upper()
-    if clean_role == "CASHIER":
+    clean_role = (role or "KASIR").upper()
+    if clean_role in ["KASIR", "CASHIER"]:
         clean_cashier = clean_text(cashier_id)
         if clean_cashier:
             query["cashier_id"] = clean_cashier

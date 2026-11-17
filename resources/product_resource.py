@@ -13,12 +13,12 @@ from services.product_service import (
 class ProductListResource(Resource):
     """
     Controller untuk endpoint koleksi produk:
-    - GET /api/products : Mengambil seluruh katalog produk pusat (ADMIN_HQ only)
-    - POST /api/products : Menambah produk baru ke katalog (ADMIN_HQ only)
+    - GET /api/products : Mengambil seluruh katalog produk pusat (ADMIN_PRODUK only)
+    - POST /api/products : Menambah produk baru ke katalog (ADMIN_PRODUK only)
     """
 
     def get(self):
-        cek_user = guard_role(["ADMIN_HQ"])
+        cek_user = guard_role(["ADMIN_PRODUK"])
         if cek_user is not None:
             return cek_user
 
@@ -31,7 +31,7 @@ class ProductListResource(Resource):
         }, 200
 
     def post(self):
-        cek_user = guard_role(["ADMIN_HQ"])
+        cek_user = guard_role(["ADMIN_PRODUK"])
         if cek_user is not None:
             return cek_user
 
@@ -54,13 +54,13 @@ class ProductListResource(Resource):
 class ProductDetailResource(Resource):
     """
     Controller untuk endpoint detail produk:
-    - GET /api/products/<product_id> : Detail produk (ADMIN_HQ only)
-    - PUT /api/products/<product_id> : Update informasi produk (ADMIN_HQ only)
-    - DELETE /api/products/<product_id> : Menonaktifkan produk (ADMIN_HQ only)
+    - GET /api/products/<product_id> : Detail produk (ADMIN_PRODUK only)
+    - PUT /api/products/<product_id> : Update informasi produk (ADMIN_PRODUK only)
+    - DELETE /api/products/<product_id> : Menonaktifkan produk (ADMIN_PRODUK only)
     """
 
     def get(self, product_id):
-        cek_user = guard_role(["ADMIN_HQ"])
+        cek_user = guard_role(["ADMIN_PRODUK"])
         if cek_user is not None:
             return cek_user
 
@@ -74,7 +74,7 @@ class ProductDetailResource(Resource):
         }, 200
 
     def put(self, product_id):
-        cek_user = guard_role(["ADMIN_HQ"])
+        cek_user = guard_role(["ADMIN_PRODUK"])
         if cek_user is not None:
             return cek_user
 
@@ -93,7 +93,7 @@ class ProductDetailResource(Resource):
         }, 200
 
     def delete(self, product_id):
-        cek_user = guard_role(["ADMIN_HQ"])
+        cek_user = guard_role(["ADMIN_PRODUK"])
         if cek_user is not None:
             return cek_user
 

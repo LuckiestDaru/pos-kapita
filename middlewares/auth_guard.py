@@ -20,8 +20,18 @@ def guard_role(allowed_roles):
     claims = get_jwt()
     user_role = claims.get("role")
 
-    # 3. Cek wewenang
-    if user_role not in allowed_roles:
+    # 3. Cek wewenang (dengan normalisasi alias role KASIR/CASHIER dan ADMIN_PRODUK/ADMIN_HQ)
+    expanded_allowed = set(allowed_roles)
+    if "KASIR" in expanded_allowed:
+        expanded_allowed.add("CASHIER")
+    if "CASHIER" in expanded_allowed:
+        expanded_allowed.add("KASIR")
+    if "ADMIN_PRODUK" in expanded_allowed:
+        expanded_allowed.add("ADMIN_HQ")
+    if "ADMIN_HQ" in expanded_allowed:
+        expanded_allowed.add("ADMIN_PRODUK")
+
+    if user_role not in expanded_allowed:
         return {
             "message": f"Akses Ditolak! Wewenang '{user_role}' tidak mencukupi."
         }, 403

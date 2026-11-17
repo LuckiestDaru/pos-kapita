@@ -13,12 +13,12 @@ from services.promotion_service import (
 class PromotionListResource(Resource):
     """
     Controller untuk endpoint koleksi promosi:
-    - GET  /api/promotions : Melihat daftar seluruh promo (Hanya ADMIN_HQ)
-    - POST /api/promotions : Membuat promosi baru dengan Margin Safeguard & Overlap Blocker (Hanya ADMIN_HQ)
+    - GET  /api/promotions : Melihat daftar seluruh promo (Hanya ADMIN_PRODUK)
+    - POST /api/promotions : Membuat promosi baru dengan Margin Safeguard & Overlap Blocker (Hanya ADMIN_PRODUK)
     """
 
     def get(self):
-        cek_user = guard_role(["ADMIN_HQ"])
+        cek_user = guard_role(["ADMIN_PRODUK"])
         if cek_user is not None:
             return cek_user
 
@@ -38,7 +38,7 @@ class PromotionListResource(Resource):
         }, 200
 
     def post(self):
-        cek_user = guard_role(["ADMIN_HQ"])
+        cek_user = guard_role(["ADMIN_PRODUK"])
         if cek_user is not None:
             return cek_user
 
@@ -66,7 +66,7 @@ class PromotionDetailResource(Resource):
     """
 
     def get(self, promo_id):
-        cek_user = guard_role(["ADMIN_HQ"])
+        cek_user = guard_role(["ADMIN_PRODUK"])
         if cek_user is not None:
             return cek_user
 
@@ -80,7 +80,7 @@ class PromotionDetailResource(Resource):
         }, 200
 
     def put(self, promo_id):
-        cek_user = guard_role(["ADMIN_HQ"])
+        cek_user = guard_role(["ADMIN_PRODUK"])
         if cek_user is not None:
             return cek_user
 
@@ -101,7 +101,7 @@ class PromotionDetailResource(Resource):
         }, 200
 
     def delete(self, promo_id):
-        cek_user = guard_role(["ADMIN_HQ"])
+        cek_user = guard_role(["ADMIN_PRODUK"])
         if cek_user is not None:
             return cek_user
 

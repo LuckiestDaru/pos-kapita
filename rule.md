@@ -19,16 +19,14 @@ Dokumen ini mengikat seluruh pengembang, kontributor, dan agen AI yang bekerja p
 
 Sistem POS Enterprise hanya mengenal **4 ROLE RESMI TUNGGAL**:
 1. **`SYS_ADMIN`** (Administrator Sistem & Konfigurasi Cabang Toko)
-2. **`ADMIN_HQ`** (Administrator Kantor Pusat - Master Katalog, HPP, Promosi & Voucher)
+2. **`ADMIN_PRODUK`** (Administrator Produk & Master Katalog, HPP, Promosi & Voucher)
 3. **`MANAGER`** (Manajer Toko Cabang - Monitoring Cabang & Otorisasi Void Transaksi)
-4. **`CASHIER`** (Kasir Toko Cabang - POS Terminal, Hitung Keranjang, Checkout Tunai, & Kas Laci)
+4. **`KASIR`** (Kasir Toko Cabang - POS Terminal, Hitung Keranjang, Checkout Tunai, & Kas Laci)
 
-### LARANGAN TERKAIT PERAN:
-* **DILARANG KERAS** menciptakan atau menuliskan alias peran palsu seperti:
-  * ❌ `KASIR` (Gunakan hanya `CASHIER`)
-  * ❌ `ADMIN` (Gunakan `ADMIN_HQ` atau `SYS_ADMIN`)
-  * ❌ `USER` / `STAFF` / `SUPERADMIN`
-* Panggilan fungsi satpam hak akses `guard_role(...)` **HANYA BOLEH** menggunakan subset dari 4 nama di atas (Contoh yang benar: `guard_role(["CASHIER", "MANAGER", "ADMIN_HQ"])`).
+### CATATAN TERKAIT PERAN:
+* Nama resmi peran kasir di sistem MVP POS Ritel adalah **`KASIR`** (dengan alias `CASHIER` didukung untuk kompatibilitas pengujian).
+* Nama resmi peran administrator produk adalah **`ADMIN_PRODUK`** (menggantikan nama lama `ADMIN_HQ`).
+* Panggilan fungsi satpam hak akses `guard_role(...)` menggunakan subset dari 4 nama di atas (Contoh yang benar: `guard_role(["KASIR", "MANAGER", "ADMIN_PRODUK"])`).
 
 ---
 
@@ -40,8 +38,9 @@ Sistem POS Enterprise hanya mengenal **4 ROLE RESMI TUNGGAL**:
    - Backend menghitung ulang seluruh subtotal, diskon 4-tier waterfall, dan grand total.
 2. **Atomic Inventory Deduction:**
    - Pemotongan stok kasir di cabang wajib bersifat atomic (`$inc: {"stock_qty": -qty}`) dengan rollback seketika jika ada stok yang tidak mencukupi.
-3. **Void Transaksi Tanpa Karantina:**
-   - Void transaksi hanya dapat dilakukan oleh role `MANAGER` dan `ADMIN_HQ`.
+3. **Void Transaksi (Strict Store Manager Isolation):**
+   - Void transaksi **HANYA BOLEH** dilakukan oleh role `MANAGER` di cabang tempat transaksi tersebut diterbitkan. Role `ADMIN_HQ` dan `CASHIER` dilarang melakukan void.
+   - Wajib memvalidasi isolasi cabang: `transaction.store_id == current_user.store_id`. Manajer dari cabang lain ditolak dengan HTTP 403 (*"Akses ditolak: Anda hanya dapat membatalkan transaksi di cabang Anda sendiri."*).
    - Barang dari transaksi yang dibatalkan langsung dikembalikan ke `stock_qty` siap jual cabang (fitur karantina telah dihapus sepenuhnya).
 
 ---

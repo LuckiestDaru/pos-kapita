@@ -13,13 +13,13 @@ from services.category_service import (
 class CategoryListResource(Resource):
     """
     Controller untuk endpoint koleksi kategori:
-    - GET /api/categories : Mengambil semua data kategori (ADMIN_HQ only)
-    - POST /api/categories : Menambah kategori baru (ADMIN_HQ only)
+    - GET /api/categories : Mengambil semua data kategori (ADMIN_PRODUK only)
+    - POST /api/categories : Menambah kategori baru (ADMIN_PRODUK only)
     """
 
     def get(self):
-        # 1. Cek wewenang (HANYA role ADMIN_HQ)
-        cek_user = guard_role(["ADMIN_HQ"])
+        # 1. Cek wewenang (HANYA role ADMIN_PRODUK)
+        cek_user = guard_role(["ADMIN_PRODUK"])
         if cek_user is not None:
             return cek_user
 
@@ -32,8 +32,8 @@ class CategoryListResource(Resource):
         }, 200
 
     def post(self):
-        # 1. Cek wewenang (HANYA role ADMIN_HQ)
-        cek_user = guard_role(["ADMIN_HQ"])
+        # 1. Cek wewenang (HANYA role ADMIN_PRODUK)
+        cek_user = guard_role(["ADMIN_PRODUK"])
         if cek_user is not None:
             return cek_user
 
@@ -57,14 +57,14 @@ class CategoryListResource(Resource):
 class CategoryDetailResource(Resource):
     """
     Controller untuk endpoint detail kategori:
-    - GET /api/categories/<category_id> : Detail kategori (ADMIN_HQ only)
-    - PUT /api/categories/<category_id> : Update informasi kategori (ADMIN_HQ only)
-    - DELETE /api/categories/<category_id> : Menonaktifkan kategori (ADMIN_HQ only)
+    - GET /api/categories/<category_id> : Detail kategori (ADMIN_PRODUK only)
+    - PUT /api/categories/<category_id> : Update informasi kategori (ADMIN_PRODUK only)
+    - DELETE /api/categories/<category_id> : Menonaktifkan kategori (ADMIN_PRODUK only)
     """
 
     def get(self, category_id):
-        # 1. Cek wewenang (HANYA role ADMIN_HQ)
-        cek_user = guard_role(["ADMIN_HQ"])
+        # 1. Cek wewenang (HANYA role ADMIN_PRODUK)
+        cek_user = guard_role(["ADMIN_PRODUK"])
         if cek_user is not None:
             return cek_user
 
@@ -78,8 +78,8 @@ class CategoryDetailResource(Resource):
         }, 200
 
     def put(self, category_id):
-        # 1. Cek wewenang (HANYA role ADMIN_HQ)
-        cek_user = guard_role(["ADMIN_HQ"])
+        # 1. Cek wewenang (HANYA role ADMIN_PRODUK)
+        cek_user = guard_role(["ADMIN_PRODUK"])
         if cek_user is not None:
             return cek_user
 
@@ -98,7 +98,7 @@ class CategoryDetailResource(Resource):
         }, 200
 
     def delete(self, category_id):
-        cek_user = guard_role(["ADMIN_HQ"])
+        cek_user = guard_role(["ADMIN_PRODUK"])
         if cek_user is not None:
             return cek_user
 

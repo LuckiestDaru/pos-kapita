@@ -75,6 +75,27 @@ def test_sysadmin_sukses_membuat_user_pusat_admin_hq(client, sysadmin_headers):
     assert "password_hash" not in data
 
 
+def test_sysadmin_sukses_membuat_user_pusat_admin_produk(client, sysadmin_headers):
+    """
+    Validasi pembuatan user pusat resmi role ADMIN_PRODUK (store_id = None).
+    """
+    payload = {
+        "_id": "USR-8005",
+        "username": "admin_produk_jaya",
+        "password": "password123",
+        "full_name": "Admin Produk Jaya",
+        "role": "ADMIN_PRODUK",
+        "store_id": None
+    }
+    response = client.post("/api/users", json=payload, headers=sysadmin_headers)
+    assert response.status_code == 201
+
+    data = response.get_json()["data"]
+    assert data["username"] == "admin_produk_jaya"
+    assert data["role"] == "ADMIN_PRODUK"
+    assert data["store_id"] is None
+
+
 def test_gagal_buat_user_pusat_jika_diberi_store_id(client, sysadmin_headers):
     """
     Blueprint Rule: SYS_ADMIN dan ADMIN_HQ tidak boleh diikat ke cabang (store_id harus null).

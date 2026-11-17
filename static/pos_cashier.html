@@ -111,7 +111,7 @@
       background-color: #FFFFFF;
       border: 1px solid #E5E7EB;
       border-radius: 4px;
-      padding: 10px 12px;
+      padding: 6px 10px;
       height: 100%;
       width: 100%;
       display: flex;
@@ -176,27 +176,56 @@
       color: #111827 !important;
     }
 
-    /* Kontrol Qty Keranjang */
+    /* Kontrol Qty Keranjang & Input Manual Keyboard */
     .cart-qty-ctrl {
       display: inline-flex;
       align-items: center;
-      gap: 6px;
+      gap: 3px;
+      justify-content: center;
+      width: 100%;
     }
     .btn-qty {
       width: 22px;
-      height: 22px;
+      height: 24px;
       background-color: #F3F4F6;
-      border: 1px solid #E5E7EB;
+      border: 1px solid #D1D5DB;
       border-radius: 3px;
       font-size: 13px;
       font-weight: 700;
       color: #374151;
       cursor: pointer;
       line-height: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      user-select: none;
     }
     .btn-qty:hover {
       background-color: #E5E7EB;
       color: #111827;
+    }
+    .cart-qty-input {
+      width: 38px;
+      height: 24px;
+      text-align: center;
+      font-weight: 700;
+      font-size: 13px;
+      border: 1px solid #D1D5DB;
+      border-radius: 3px;
+      color: #111827;
+      background: #FFFFFF;
+      padding: 0 2px;
+      -moz-appearance: textfield;
+    }
+    .cart-qty-input::-webkit-outer-spin-button,
+    .cart-qty-input::-webkit-inner-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    .cart-qty-input:focus {
+      outline: none;
+      border-color: #D32F2F;
+      box-shadow: 0 0 0 1px #D32F2F;
     }
     .btn-cart-del {
       color: #EF4444;
@@ -274,8 +303,44 @@
       border: 1px dashed #9CA3AF;
       border-radius: 4px;
       line-height: 1.4;
-      white-space: pre;
+      white-space: pre-wrap;
+      word-break: break-all;
       overflow-x: auto;
+    }
+
+    /* Cetak Thermal Struk: Isolasi Cetak Bersih Tanpa Background Layar & Header Kasir */
+    @media print {
+      body * {
+        visibility: hidden !important;
+      }
+      .receipt-print-box, .receipt-print-box * {
+        visibility: visible !important;
+      }
+      .receipt-print-box {
+        position: fixed !important;
+        left: 0 !important;
+        top: 0 !important;
+        width: 100% !important;
+        max-width: 80mm !important;
+        margin: 0 !important;
+        padding: 4px !important;
+        border: none !important;
+        font-family: "Courier New", Courier, monospace !important;
+        font-size: 12px !important;
+        line-height: 1.35 !important;
+        color: #000000 !important;
+        background: #FFFFFF !important;
+        white-space: pre-wrap !important;
+        box-shadow: none !important;
+      }
+      .pos-top-header,
+      #pos-tabbed-container,
+      .webix_modal_cover,
+      .webix_window,
+      .webix_win_head,
+      .webix_win_body button {
+        display: none !important;
+      }
     }
   </style>
 </head>
@@ -418,6 +483,43 @@
         $$("catalog_dataview").clearAll();
         $$("catalog_dataview").parse(catalogCache);
       }
+
+      // POPULASI DINAMIS DROPDOWN KATEGORI
+      if ($$("kategori_filter")) {
+        const uniqueCategories = [];
+        const seen = new Set();
+        catalogCache.forEach(p => {
+          const cat = (p.category || "").trim();
+          if (cat && !seen.has(cat)) {
+            seen.add(cat);
+            uniqueCategories.push(cat);
+          }
+        });
+        uniqueCategories.sort();
+        const listKategoriDynamic = [
+          { id: "all", value: "Semua Kategori" },
+          ...uniqueCategories.map(c => ({ id: c, value: c }))
+        ];
+        $$("kategori_filter").define("options", listKategoriDynamic);
+        $$("kategori_filter").refresh();
+        $$("kategori_filter").setValue("all");
+      }
+    }
+
+    // Filter Katalog Produk (Search Query & Kategori Dropdown)
+    function filterCatalogProducts() {
+      if (!$$("catalog_dataview")) return;
+      const q = ($$("catalog_search") ? $$("catalog_search").getValue() : "").toLowerCase().trim();
+      const cat = $$("kategori_filter") ? $$("kategori_filter").getValue() : "all";
+
+      $$("catalog_dataview").filter(function(item) {
+        const itemCat = (item.category || "").trim();
+        const matchCat = (!cat || cat === "all") || (itemCat === cat);
+        const matchQ = !q || (item.name || "").toLowerCase().includes(q) ||
+                       (item.id || "").toLowerCase().includes(q) ||
+                       (item.barcode || "").includes(q);
+        return matchCat && matchQ;
+      });
     }
 
     // B. Tambah Produk ke Keranjang Belanja
@@ -497,14 +599,59 @@
       syncCartWithBackend();
     }
 
-    // D. Hapus Baris Keranjang
+    // D. Input Jumlah Item Langsung dari Keyboard
+    function setCartQtyDirect(id, rawVal) {
+      const cartTable = $$("cart_grid");
+      const item = cartTable.getItem(id);
+      if (!item) return;
+
+      const targetProd = catalogCache.find(p => p.id === id);
+      const maxStock = targetProd && targetProd.stock !== undefined ? targetProd.stock : 9999;
+
+      let newQty = parseInt(rawVal, 10);
+      if (isNaN(newQty) || newQty <= 0) {
+        webix.confirm({
+          title: "Hapus Item",
+          text: `Hapus "${item.name}" dari keranjang belanja?`,
+          ok: "Ya, Hapus",
+          cancel: "Batal"
+        }).then(function(confirmed) {
+          if (confirmed) {
+            cartTable.remove(id);
+            syncCartWithBackend();
+          } else {
+            item.qty = 1;
+            item.subtotal = item.qty * item.price;
+            cartTable.updateItem(id, item);
+            syncCartWithBackend();
+          }
+        });
+        return;
+      }
+
+      if (newQty > maxStock) {
+        webix.alert({
+          title: "Batas Stok Tercapai",
+          text: `Jumlah melebihi ketersediaan stok fisik (${maxStock} unit). Qty disesuaikan ke ${maxStock}.`,
+          type: "alert-warning"
+        });
+        newQty = maxStock;
+      }
+
+      item.qty = newQty;
+      item.subtotal = item.qty * item.price;
+      cartTable.updateItem(id, item);
+      syncCartWithBackend();
+    }
+
+    // E. Hapus Baris Keranjang
     function deleteCartItem(id) {
       const cartTable = $$("cart_grid");
       cartTable.remove(id);
       syncCartWithBackend();
     }
 
-    // E. Bersihkan Seluruh Keranjang
+    // F. Bersihkan Seluruh Keranjang
     function clearWholeCart() {
       $$("cart_grid").clearAll();
       currentVoucherCode = "";
@@ -641,6 +788,10 @@
 
       const grandTotal = currentCalculation.grand_total;
 
+      if ($$("win_checkout_modal")) {
+        $$("win_checkout_modal").destructor();
+      }
+
       webix.ui({
         view: "window",
         id: "win_checkout_modal",
@@ -649,6 +800,11 @@
         close: true,
         position: "center",
         width: 440,
+        on: {
+          onHide: function() {
+            this.destructor();
+          }
+        },
         body: {
           padding: 16,
           rows: [
@@ -797,7 +953,9 @@
       }
 
       const trxDoc = res.data.data;
-      $$("win_checkout_modal").close();
+      if ($$("win_checkout_modal")) {
+        $$("win_checkout_modal").destructor();
+      }
 
       // Ambil struk resmi dari backend
       loadAndShowReceiptModal(trxDoc._id);
@@ -813,7 +971,87 @@
       loadCatalogProducts();
     }
 
-    // J. Modal Cetak Struk Kasir
+    // Helper sanitasi teks untuk template HTML Webix
+    function escapeHtml(str) {
+      if (!str) return "";
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
+    }
+
+    // J. Fungsi Khusus Cetak Dokumen Struk (Iframe Terisolasi Tanpa Background Layar)
+    function printReceiptDocument(receiptText) {
+      if (!receiptText) return;
+
+      let printFrame = document.getElementById("pos_receipt_print_frame");
+      if (printFrame) {
+        printFrame.remove();
+      }
+
+      printFrame = document.createElement("iframe");
+      printFrame.id = "pos_receipt_print_frame";
+      printFrame.setAttribute("style", "position:fixed;top:-9999px;left:-9999px;width:1px;height:1px;border:0;opacity:0;");
+      document.body.appendChild(printFrame);
+
+      const frameDoc = printFrame.contentWindow.document;
+      frameDoc.open();
+      frameDoc.write(`<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <title>Struk Pembayaran POS</title>
+  <style>
+    @page {
+      size: 80mm auto;
+      margin: 4mm 2mm;
+    }
+    @media print {
+      html, body {
+        margin: 0;
+        padding: 0;
+        background: #FFFFFF;
+        color: #000000;
+        width: 100%;
+      }
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: #FFFFFF;
+      color: #000000;
+      font-family: 'Courier New', Courier, monospace;
+    }
+    pre {
+      margin: 0;
+      padding: 4px;
+      font-family: 'Courier New', Courier, monospace;
+      font-size: 12px;
+      line-height: 1.35;
+      white-space: pre-wrap;
+      word-break: break-all;
+    }
+  </style>
+</head>
+<body>
+  <pre>${escapeHtml(receiptText)}</pre>
+</body>
+</html>`);
+      frameDoc.close();
+
+      setTimeout(() => {
+        try {
+          printFrame.contentWindow.focus();
+          printFrame.contentWindow.print();
+        } catch (e) {
+          console.error("Gagal mencetak struk via iframe:", e);
+        }
+      }, 250);
+    }
+
+    // K. Modal Cetak Struk Kasir
     async function loadAndShowReceiptModal(trxId) {
       const res = await apiCall(`/api/pos/transactions/${trxId}/receipt`, "GET");
       let receiptText = "";
@@ -823,6 +1061,10 @@
         receiptText = `[STRUK TRANSAKSI ${trxId}]\nBerhasil dicatat di sistem POS.`;
       }
 
+      if ($$("win_struk_modal")) {
+        $$("win_struk_modal").destructor();
+      }
+
       webix.ui({
         view: "window",
         id: "win_struk_modal",
@@ -830,12 +1072,17 @@
         modal: true,
         close: true,
         position: "center",
-        width: 420,
+        width: 440,
+        on: {
+          onHide: function() {
+            this.destructor();
+          }
+        },
         body: {
           padding: 12,
           rows: [
             {
-              template: `<div class="receipt-print-box">${receiptText}</div>`,
+              template: `<div class="receipt-print-box">${escapeHtml(receiptText)}</div>`,
               autoheight: true
             },
             { height: 10 },
@@ -856,8 +1103,7 @@
                   height: 40,
                   css: "btn-pay-now",
                   click: function() {
-                    window.print();
-                    $$("win_struk_modal").close();
+                    printReceiptDocument(receiptText);
                   }
                 }
               ]
@@ -1028,7 +1274,7 @@
                   {
                     gravity: 55,
                     rows: [
-                      // Search Bar & Filter Kategori
+                      // Search Bar & Filter Kategori Dropdown
                       {
                         padding: { top: 10, left: 14, right: 14, bottom: 8 },
                         rows: [
@@ -1036,47 +1282,31 @@
                             view: "text",
                             id: "catalog_search",
                             placeholder: "Cari produk berdasarkan nama atau ketik barcode...",
-                            height: 42,
+                            height: 38,
                             on: {
                               onTimedKeyPress: function() {
-                                const q = (this.getValue() || "").toLowerCase();
-                                const cat = $$("catalog_cat_tabs").getValue();
-                                $$("catalog_dataview").filter(function(item) {
-                                  const matchCat = (cat === "ALL") || (item.category === cat);
-                                  const matchQ = (item.name || "").toLowerCase().includes(q) ||
-                                                 (item.id || "").toLowerCase().includes(q) ||
-                                                 (item.barcode || "").includes(q);
-                                  return matchCat && matchQ;
-                                });
+                                filterCatalogProducts();
                               }
                             }
                           },
                           { height: 6 },
                           {
-                            view: "segmented",
-                            id: "catalog_cat_tabs",
-                            value: "ALL",
+                            view: "richselect",
+                            id: "kategori_filter",
+                            value: "all",
+                            height: 36,
                             options: [
-                              { id: "ALL", value: "SEMUA PRODUK" },
-                              { id: "Makanan", value: "MAKANAN" },
-                              { id: "Minuman", value: "MINUMAN" }
+                              { id: "all", value: "Semua Kategori" }
                             ],
                             on: {
-                              onChange: function(newCat) {
-                                const q = ($$("catalog_search").getValue() || "").toLowerCase();
-                                $$("catalog_dataview").filter(function(item) {
-                                  const matchCat = (newCat === "ALL") || (item.category === newCat);
-                                  const matchQ = !q || (item.name || "").toLowerCase().includes(q) ||
-                                                 (item.id || "").toLowerCase().includes(q) ||
-                                                 (item.barcode || "").includes(q);
-                                  return matchCat && matchQ;
-                                });
+                              onChange: function() {
+                                filterCatalogProducts();
                               }
                             }
                           }
                         ]
                       },
-                      // Dataview Grid Produk
+                      // Dataview Grid Produk (Murni Tipografi Ritel, Tanpa Tag Gambar)
                       {
                         padding: { left: 14, right: 14, bottom: 12 },
                         view: "dataview",
@@ -1084,17 +1314,17 @@
                         select: false,
                         type: {
                           width: 176,
-                          height: 114,
+                          height: 86,
                           template: function(obj) {
+                            const barcodeText = obj.barcode ? obj.barcode : (obj.id || "");
+                            const stockCount = obj.stock !== undefined ? obj.stock : (obj.stock_qty !== undefined ? obj.stock_qty : 0);
                             return `
                               <div class="product-card-item">
-                                <div>
-                                  <div class="prod-category">${obj.category || 'Umum'}</div>
-                                  <div class="prod-title">${obj.name}</div>
-                                </div>
-                                <div class="prod-bottom-row">
-                                  <span class="prod-stock-lbl">Stok: ${obj.stock}</span>
-                                  <span class="prod-price-red">${formatRupiah(obj.price)}</span>
+                                <div style="font-size:10px;font-weight:600;color:#9CA3AF;font-family:monospace;letter-spacing:0.3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${barcodeText}</div>
+                                <div class="prod-title" style="font-size:12px;font-weight:700;color:#111827;line-height:1.2;margin:2px 0 3px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" title="${escapeHtml(obj.name)}">${escapeHtml(obj.name)}</div>
+                                <div class="prod-bottom-row" style="margin-top:2px;padding-top:4px;">
+                                  <span class="prod-stock-lbl" style="font-size:11px;color:#6B7280;">Stok: ${stockCount}</span>
+                                  <span class="prod-price-red" style="font-size:13px;font-weight:800;color:#D32F2F;font-family:monospace;">${formatRupiah(obj.price)}</span>
                                 </div>
                               </div>
                             `;
@@ -1156,12 +1386,16 @@
                           {
                             id: "qty",
                             header: { text: "QTY", css: { "text-align": "center" } },
-                            width: 95,
+                            width: 105,
                             template: function(obj) {
                               return `
                                 <div class="cart-qty-ctrl">
                                   <button class="btn-qty btn-qty-minus">-</button>
-                                  <span style="font-weight:700;font-size:13px;">${obj.qty}</span>
+                                  <input type="number" min="1" class="cart-qty-input" value="${obj.qty}"
+                                         onclick="event.stopPropagation();"
+                                         onfocus="this.select();"
+                                         onchange="setCartQtyDirect('${obj.id}', this.value)"
+                                         onkeydown="if(event.key==='Enter'){this.blur();}">
                                   <button class="btn-qty btn-qty-plus">+</button>
                                 </div>
                               `;

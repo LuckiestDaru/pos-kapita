@@ -25,7 +25,7 @@ def clean_text(value):
 def parse_iso_datetime(dt_str):
     """
     Helper untuk memvalidasi dan memparsing ISO 8601 datetime string.
-    Mengembalikan datetime object jika valid, atau None jika format salah.
+    Mengembalikan datetime object timezone-aware (UTC) jika valid, atau None jika format salah.
     """
     if not isinstance(dt_str, str):
         return None
@@ -33,7 +33,12 @@ def parse_iso_datetime(dt_str):
     try:
         if cleaned.endswith("Z"):
             cleaned = cleaned[:-1] + "+00:00"
-        return datetime.fromisoformat(cleaned)
+        dt = datetime.fromisoformat(cleaned)
+        if dt.tzinfo is None:
+            dt = dt.replace(tzinfo=timezone.utc)
+        else:
+            dt = dt.astimezone(timezone.utc)
+        return dt
     except (ValueError, TypeError):
         return None
 
@@ -168,7 +173,7 @@ def apply_promotions_waterfall(item_map, now_dt):
         tier = promo.get("priority_tier", 3)
         reward = promo.get("reward", {})
         reward_type = reward.get("reward_type")
-        discount_value = float(reward.get("discount_value", 0.0))
+        discount_value = float(reward.get("discount_value") or reward.get("discount_amount") or 0.0)
         free_items = reward.get("free_items", [])
         applies_to_multiply = reward.get("applies_to_multiply", True)
 
@@ -220,7 +225,7 @@ def apply_promotions_waterfall(item_map, now_dt):
                 for cond in promo.get("conditions", [])
             )
             package_discount = (base_sum * (discount_value / 100.0)) * multiplier
-        elif reward_type == "NOMINAL_OFF":
+        elif reward_type in ["NOMINAL_OFF", "DISCOUNT_AMOUNT"]:
             package_discount = discount_value * multiplier
         elif reward_type == "FIXED_PRICE":
             base_sum = sum(
@@ -313,6 +318,10 @@ def calculate_cart(store_id, raw_items, voucher_code=None, now_dt=None):
     """
     if now_dt is None:
         now_dt = datetime.now(timezone.utc)
+    elif now_dt.tzinfo is None:
+        now_dt = now_dt.replace(tzinfo=timezone.utc)
+    else:
+        now_dt = now_dt.astimezone(timezone.utc)
 
     # 1. Validasi format input
     clean_store, consolidated_items, err = validate_cart_input(store_id, raw_items)

@@ -19,11 +19,11 @@ class PosCatalogResource(Resource):
     Controller Katalog POS Kasir:
     - GET /api/pos/products
     Menyediakan daftar produk aktif dan stok fisik cabang untuk tampilan layar kasir.
-    Dapat diakses oleh CASHIER, KASIR, MANAGER, ADMIN_HQ.
+    Dapat diakses oleh KASIR, MANAGER, ADMIN_PRODUK.
     """
 
     def get(self):
-        cek_user = guard_role(["CASHIER", "MANAGER", "ADMIN_HQ"])
+        cek_user = guard_role(["KASIR", "CASHIER", "MANAGER", "ADMIN_PRODUK"])
         if cek_user is not None:
             return cek_user
 
@@ -41,11 +41,11 @@ class PosCalculateResource(Resource):
     """
     Controller Real-Time Cart Calculator:
     - POST /api/pos/calculate
-    Dapat diakses oleh CASHIER, MANAGER, atau ADMIN_HQ.
+    Dapat diakses oleh KASIR, MANAGER, atau ADMIN_PRODUK.
     """
 
     def post(self):
-        cek_user = guard_role(["CASHIER", "MANAGER", "ADMIN_HQ"])
+        cek_user = guard_role(["KASIR", "CASHIER", "MANAGER", "ADMIN_PRODUK"])
         if cek_user is not None:
             return cek_user
 
@@ -79,7 +79,7 @@ class PosCheckoutResource(Resource):
     """
 
     def post(self):
-        cek_user = guard_role(["CASHIER", "MANAGER", "ADMIN_HQ"])
+        cek_user = guard_role(["KASIR", "CASHIER", "MANAGER", "ADMIN_PRODUK"])
         if cek_user is not None:
             return cek_user
 
@@ -117,28 +117,30 @@ class PosVoidResource(Resource):
     """
     Controller Pembatalan Struk (Transaction Void):
     - POST /api/pos/transactions/<transaction_id>/void
-    HANYA dapat diakses oleh MANAGER dan ADMIN_HQ.
+    HANYA dapat diakses oleh role MANAGER di cabang yang bersangkutan.
     Tanpa fitur karantina (reversal stok langsung ke stock_qty normal).
     """
 
     def post(self, transaction_id):
-        cek_user = guard_role(["MANAGER", "ADMIN_HQ"])
+        cek_user = guard_role(["MANAGER"])
         if cek_user is not None:
             return cek_user
 
+        claims = get_jwt()
+        manager_store_id = claims.get("store_id")
+        manager_id = claims.get("username") or get_jwt_identity()
+
         data = request.get_json() or {}
         void_reason = data.get("void_reason")
-        manager_id = get_jwt_identity()
 
-        updated_trx, error_msg = execute_void_transaction(
+        updated_trx, error_msg, status_code = execute_void_transaction(
             transaction_id=transaction_id,
             voided_by=manager_id,
-            void_reason=void_reason
+            void_reason=void_reason,
+            manager_store_id=manager_store_id
         )
         if error_msg:
-            if "tidak ditemukan" in error_msg:
-                return {"error": error_msg}, 404
-            return {"error": error_msg}, 400
+            return {"error": error_msg}, status_code
 
         return {
             "status": "success",
@@ -157,7 +159,7 @@ class PosTodayTransactionsResource(Resource):
     """
 
     def get(self):
-        cek_user = guard_role(["CASHIER", "MANAGER", "ADMIN_HQ"])
+        cek_user = guard_role(["KASIR", "CASHIER", "MANAGER", "ADMIN_PRODUK"])
         if cek_user is not None:
             return cek_user
 
@@ -187,7 +189,7 @@ class PettyCashListResource(Resource):
     """
 
     def post(self):
-        cek_user = guard_role(["CASHIER", "MANAGER", "ADMIN_HQ"])
+        cek_user = guard_role(["KASIR", "CASHIER", "MANAGER", "ADMIN_PRODUK"])
         if cek_user is not None:
             return cek_user
 
@@ -228,7 +230,7 @@ class PettyCashTodayResource(Resource):
     """
 
     def get(self):
-        cek_user = guard_role(["CASHIER", "MANAGER", "ADMIN_HQ"])
+        cek_user = guard_role(["KASIR", "CASHIER", "MANAGER", "ADMIN_PRODUK"])
         if cek_user is not None:
             return cek_user
 
@@ -254,12 +256,12 @@ class PosReceiptResource(Resource):
     """
     Controller Cetak & Download Struk Kasir Thermal:
     - GET /api/pos/transactions/<transaction_id>/receipt
-    Dapat diakses oleh CASHIER, MANAGER, atau ADMIN_HQ.
+    Dapat diakses oleh KASIR, MANAGER, atau ADMIN_PRODUK.
     Mendukung download teks struk (?format=download) atau preview JSON/Text.
     """
 
     def get(self, transaction_id):
-        cek_user = guard_role(["CASHIER", "MANAGER", "ADMIN_HQ"])
+        cek_user = guard_role(["KASIR", "CASHIER", "MANAGER", "ADMIN_PRODUK"])
         if cek_user is not None:
             return cek_user
 

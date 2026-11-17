@@ -420,5 +420,10 @@ def manager_headers(client):
 
 
 @pytest.fixture
+def manager_sby_headers(client):
+    return generate_test_header(client, "USR-8003", "MANAGER", "STR-SBY-001")
+
+
+@pytest.fixture
 def cashier_headers(client):
     return generate_test_header(client, "USR-1002", "CASHIER", "STR-JKT-001")

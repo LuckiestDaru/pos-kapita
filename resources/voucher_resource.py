@@ -13,12 +13,12 @@ from services.voucher_service import (
 class VoucherListResource(Resource):
     """
     Controller untuk endpoint voucher:
-    - GET  /api/vouchers : Daftar seluruh voucher (ADMIN_HQ)
-    - POST /api/vouchers : Membuat 1 voucher global spesifik (ADMIN_HQ)
+    - GET  /api/vouchers : Daftar seluruh voucher (ADMIN_PRODUK)
+    - POST /api/vouchers : Membuat 1 voucher global spesifik (ADMIN_PRODUK)
     """
 
     def get(self):
-        cek_user = guard_role(["ADMIN_HQ"])
+        cek_user = guard_role(["ADMIN_PRODUK"])
         if cek_user is not None:
             return cek_user
 
@@ -36,7 +36,7 @@ class VoucherListResource(Resource):
         }, 200
 
     def post(self):
-        cek_user = guard_role(["ADMIN_HQ"])
+        cek_user = guard_role(["ADMIN_PRODUK"])
         if cek_user is not None:
             return cek_user
 
@@ -58,11 +58,11 @@ class VoucherListResource(Resource):
 class VoucherBulkGenerateResource(Resource):
     """
     Controller untuk pembuatan massal kode voucher unik sekali pakai:
-    - POST /api/vouchers/bulk-generate (ADMIN_HQ)
+    - POST /api/vouchers/bulk-generate (ADMIN_PRODUK)
     """
 
     def post(self):
-        cek_user = guard_role(["ADMIN_HQ"])
+        cek_user = guard_role(["ADMIN_PRODUK"])
         if cek_user is not None:
             return cek_user
 
@@ -89,7 +89,7 @@ class VoucherDetailResource(Resource):
     """
 
     def get(self, voucher_code):
-        cek_user = guard_role(["ADMIN_HQ"])
+        cek_user = guard_role(["ADMIN_PRODUK"])
         if cek_user is not None:
             return cek_user
 
@@ -103,7 +103,7 @@ class VoucherDetailResource(Resource):
         }, 200
 
     def delete(self, voucher_code):
-        cek_user = guard_role(["ADMIN_HQ"])
+        cek_user = guard_role(["ADMIN_PRODUK"])
         if cek_user is not None:
             return cek_user
 

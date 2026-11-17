@@ -289,15 +289,49 @@ def test_void_tanpa_karantina_stok_selalu_kembali_ke_stock_qty(client, cashier_h
     assert inv_after_void["stock_qty"] == 40
 
 
-def test_void_ditolak_jika_dilakukan_oleh_role_cashier(client, cashier_headers):
+def test_void_ditolak_jika_dilakukan_oleh_role_cashier_atau_admin_hq(client, cashier_headers, admin_hq_headers):
     """
-    Guardrail RBAC: Kasir DILARANG melakukan void (HANYA MANAGER dan ADMIN_HQ).
+    Guardrail RBAC Baru:
+    Endpoint void SEKARANG HANYA BOLEH diakses oleh role MANAGER cabang.
+    Role CASHIER dan ADMIN_HQ DITOLAK dengan status 403 Forbidden.
     """
-    res = client.post("/api/pos/transactions/TRX-DUMMY/void", json={
+    # 1. CASHIER ditolak
+    res_csh = client.post("/api/pos/transactions/TRX-DUMMY/void", json={
         "void_reason": "Coba void sendiri"
     }, headers=cashier_headers)
-    assert res.status_code == 403
-    assert "Akses Ditolak" in res.get_json()["message"]
+    assert res_csh.status_code == 403
+    assert "Akses Ditolak" in res_csh.get_json()["message"]
+
+    # 2. ADMIN_HQ juga DITOLAK (hanya MANAGER cabang yang boleh)
+    res_hq = client.post("/api/pos/transactions/TRX-DUMMY/void", json={
+        "void_reason": "Admin HQ coba void"
+    }, headers=admin_hq_headers)
+    assert res_hq.status_code == 403
+    assert "Akses Ditolak" in res_hq.get_json()["message"]
+
+
+def test_void_ditolak_jika_manager_cabang_lain_mencoba_void_transaksi_toko_berbeda(client, cashier_headers, manager_sby_headers):
+    """
+    Strict Store Manager Isolation:
+    Manager cabang Surabaya (STR-SBY-001) DILARANG mem-void transaksi cabang Jakarta (STR-JKT-001).
+    Wajib ditolak dengan HTTP 403: 'Akses ditolak: Anda hanya dapat membatalkan transaksi di cabang Anda sendiri.'
+    """
+    # 1. Checkout transaksi di Jakarta (STR-JKT-001)
+    res_chk = client.post("/api/pos/checkout", json={
+        "store_id": "STR-JKT-001",
+        "items": [{"product_id": "PROD-KOP-001", "qty": 1}],
+        "payment_method": "CASH"
+    }, headers=cashier_headers)
+    assert res_chk.status_code == 201
+    trx_id = res_chk.get_json()["data"]["_id"]
+
+    # 2. Manager Surabaya (STR-SBY-001) mencoba void transaksi toko Jakarta
+    res_void = client.post(f"/api/pos/transactions/{trx_id}/void", json={
+        "void_reason": "Manager Surabaya iseng void toko Jakarta"
+    }, headers=manager_sby_headers)
+
+    assert res_void.status_code == 403
+    assert res_void.get_json()["error"] == "Akses ditolak: Anda hanya dapat membatalkan transaksi di cabang Anda sendiri."
 
 
 # =========================================================================
