@@ -3,6 +3,7 @@ from copy import deepcopy
 from bson import ObjectId
 from database import db
 from services.cart_service import clean_text
+from services.midtrans_service import cancel_or_refund_midtrans_transaction
 
 transactions = db["transactions"]
 register_sessions = db["register_sessions"]
@@ -282,10 +283,15 @@ def get_manager_transactions(store_id, date_str=None):
 
 def void_transaction_by_manager(store_id, transaction_id, manager_username):
     """
-    Mengeksekusi pembatalan transaksi (VOID) oleh Manager:
-    - Memverifikasi transaksi ada dan berada di cabang manajer yang sama.
-    - Mengembalikan (menambah ulang) qty barang ke stock_qty di store_inventory cabang.
-    - Mengubah status transaksi menjadi 'VOID', mencatat voided_by dan voided_at.
+    Mengeksekusi pembatalan transaksi (VOID) oleh Manager dengan Logika Fail-Safe Berurutan:
+    1. Cari dokumen transaksi di MongoDB. Pastikan statusnya 'SUCCESS'.
+    2. Pengecekan Midtrans: Jika payment_type / payment_method = 'midtrans' atau 'online':
+       a. Panggil cancel_or_refund_midtrans_transaction ke Midtrans Sandbox API.
+       b. FAIL-SAFE: Jika response Midtrans BUKAN 200, kembalikan error ke frontend (Refund/Cancel gagal).
+          JANGAN ubah apapun di database.
+    3. Restock: Jika bayar cash ATAU refund/cancel Midtrans sukses (200), loop array items dan
+       update (increment) stok produk terkait di MongoDB.
+    4. Update Transaksi: Ubah status transaksi jadi 'VOID', catat void_by (ID manager) dan void_at.
     """
     clean_store = clean_text(store_id)
     clean_trx_id = clean_text(transaction_id)
@@ -294,6 +300,7 @@ def void_transaction_by_manager(store_id, transaction_id, manager_username):
     if not clean_store:
         return None, "Store ID manajer tidak valid.", 403
 
+    # 1. Cari dokumen transaksi di MongoDB. Pastikan statusnya 'SUCCESS'.
     trx = transactions.find_one({"_id": clean_trx_id})
     if not trx:
         trx = transactions.find_one({"transaction_id": clean_trx_id})
@@ -305,10 +312,23 @@ def void_transaction_by_manager(store_id, transaction_id, manager_username):
         return None, "Akses ditolak: Anda hanya dapat membatalkan transaksi pada cabang toko Anda sendiri.", 403
 
     current_status = trx.get("status", "").upper()
-    if current_status in ["VOID", "VOIDED"]:
-        return None, f"Transaksi '{clean_trx_id}' sudah pernah dibatalkan (VOID)!", 400
+    if current_status != "SUCCESS":
+        return None, f"Hanya transaksi berstatus 'SUCCESS' yang dapat dibatalkan (Status saat ini: {current_status}).", 400
 
-    # 1. Kembalikan (tambahkan ulang) stok barang ke store_inventory
+    # 2. Pengecekan Midtrans: Jika payment_type / payment_method = 'midtrans' atau 'online'
+    pay_type = (trx.get("payment_type") or trx.get("payment_method") or "").strip().lower()
+    if pay_type in ["midtrans", "online"] or "midtrans" in pay_type:
+        amount = float(trx.get("grand_total", 0.0))
+        success, refund_res, status_code = cancel_or_refund_midtrans_transaction(
+            trx["_id"],
+            amount=amount,
+            reason="Void oleh Manager"
+        )
+        if not success:
+            # FAIL-SAFE: Jika response Midtrans BUKAN 200, kembalikan error ke frontend. JANGAN ubah database.
+            return None, f"Refund/Cancel Midtrans gagal: {refund_res}", 400
+
+    # 3. Restock: Jika bayar cash ATAU refund/cancel Midtrans sukses (200), loop array items dan update stok
     for it in trx.get("items", []):
         pid = it.get("product_id")
         qty = int(it.get("qty", 0))
@@ -318,21 +338,25 @@ def void_transaction_by_manager(store_id, transaction_id, manager_username):
                 {"$inc": {"stock_qty": qty}}
             )
 
-    # 2. Update status transaksi menjadi VOID
+    # 4. Update Transaksi: Ubah status transaksi jadi 'VOID', catat void_by (ID manager) dan void_at
     now_str = datetime.now().isoformat()
     transactions.update_one(
         {"_id": trx["_id"]},
         {
             "$set": {
                 "status": "VOID",
+                "void_by": clean_manager,
                 "voided_by": clean_manager,
+                "void_at": now_str,
                 "voided_at": now_str
             }
         }
     )
 
     trx["status"] = "VOID"
+    trx["void_by"] = clean_manager
     trx["voided_by"] = clean_manager
+    trx["void_at"] = now_str
     trx["voided_at"] = now_str
 
     return trx, None, 200

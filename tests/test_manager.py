@@ -184,3 +184,160 @@ def test_manager_products_catalog(client, manager_headers):
         assert "sku" in p
         assert "price" in p
         assert "stock" in p
+
+
+def test_manager_void_midtrans_fail_safe(client, manager_headers, fake_transactions, fake_inventory, monkeypatch):
+    import services.manager_service as mgr_svc
+
+    # 1. Setup transaksi Midtrans SUCCESS di cabang STR-JKT-001
+    fake_transactions.insert_one({
+        "_id": "TRX-MTR-FAIL-01",
+        "transaction_id": "TRX-MTR-FAIL-01",
+        "store_id": "STR-JKT-001",
+        "cashier_id": "kasir_jkt",
+        "created_at": datetime.now().isoformat(),
+        "grand_total": 75000.0,
+        "payment_method": "MIDTRANS",
+        "payment_type": "midtrans",
+        "status": "SUCCESS",
+        "items": [
+            {"product_id": "PROD-KOP-001", "product_name": "Kopi Susu", "qty": 2, "base_price": 20000.0}
+        ]
+    })
+
+    inv_before = fake_inventory.find_one({"store_id": "STR-JKT-001", "product_id": "PROD-KOP-001"})
+    stock_before = inv_before["stock_qty"]
+
+    # Simulasikan Midtrans menolak refund/cancel (Misal status 400 atau response bukan 200)
+    monkeypatch.setattr(
+        mgr_svc,
+        "cancel_or_refund_midtrans_transaction",
+        lambda order_id, amount=None, reason=None: (False, "Midtrans reject mock error", 400)
+    )
+
+    # Eksekusi Void oleh Manager
+    resp = client.post("/api/pos/manager/void/TRX-MTR-FAIL-01", headers=manager_headers)
+    assert resp.status_code == 400
+    assert "Refund/Cancel Midtrans gagal" in resp.get_json()["message"]
+
+    # FAIL-SAFE: Dokumen di database TIDAK BOLEH berubah, status tetap SUCCESS, stok tidak berubah
+    trx_after = fake_transactions.find_one({"_id": "TRX-MTR-FAIL-01"})
+    assert trx_after["status"] == "SUCCESS"
+
+    inv_after = fake_inventory.find_one({"store_id": "STR-JKT-001", "product_id": "PROD-KOP-001"})
+    assert inv_after["stock_qty"] == stock_before
+
+
+def test_manager_void_midtrans_success(client, manager_headers, fake_transactions, fake_inventory, monkeypatch):
+    import services.manager_service as mgr_svc
+
+    # Setup transaksi Midtrans SUCCESS
+    fake_transactions.insert_one({
+        "_id": "TRX-MTR-SUCC-01",
+        "transaction_id": "TRX-MTR-SUCC-01",
+        "store_id": "STR-JKT-001",
+        "cashier_id": "kasir_jkt",
+        "created_at": datetime.now().isoformat(),
+        "grand_total": 60000.0,
+        "payment_method": "MIDTRANS",
+        "payment_type": "midtrans",
+        "status": "SUCCESS",
+        "items": [
+            {"product_id": "PROD-KOP-001", "product_name": "Kopi Susu", "qty": 2, "base_price": 30000.0}
+        ]
+    })
+
+    inv_before = fake_inventory.find_one({"store_id": "STR-JKT-001", "product_id": "PROD-KOP-001"})
+    stock_before = inv_before["stock_qty"]
+
+    # Simulasikan Midtrans berhasil 200
+    monkeypatch.setattr(
+        mgr_svc,
+        "cancel_or_refund_midtrans_transaction",
+        lambda order_id, amount=None, reason=None: (True, {"status_code": "200", "status_message": "Success"}, 200)
+    )
+
+    # Eksekusi Void oleh Manager
+    resp = client.post("/api/pos/manager/void/TRX-MTR-SUCC-01", headers=manager_headers)
+    assert resp.status_code == 200
+    assert resp.get_json()["status"] == "success"
+
+    # Status berubah menjadi VOID
+    trx_after = fake_transactions.find_one({"_id": "TRX-MTR-SUCC-01"})
+    assert trx_after["status"] == "VOID"
+
+    # Stok bertambah kembali (+2)
+    inv_after = fake_inventory.find_one({"store_id": "STR-JKT-001", "product_id": "PROD-KOP-001"})
+    assert inv_after["stock_qty"] == stock_before + 2
+
+
+def test_cashier_midtrans_checkout_flow(client, cashier_headers, fake_register_sessions, fake_inventory, monkeypatch):
+    import services.pos_transaction_service as pos_svc
+
+    # 1. Pastikan ada sesi kasir OPEN untuk cashier yang login
+    fake_register_sessions.insert_one({
+        "_id": "SESS-MTR-01",
+        "session_id": "SESS-MTR-01",
+        "cashier_id": "user_kasir",
+        "store_id": "STR-JKT-001",
+        "status": "OPEN",
+        "start_time": datetime.now()
+    })
+
+    inv = fake_inventory.find_one({"store_id": "STR-JKT-001", "product_id": "PROD-KOP-001"})
+    stock_initial = inv["stock_qty"]
+
+    # Mock create_snap_transaction
+    monkeypatch.setattr(
+        pos_svc,
+        "create_snap_transaction",
+        lambda order_id, gross_amount, items, customer_details: ("mock-token-xyz", "https://redirect.url", None)
+    )
+
+    # 2. Kasir meminta Snap Token untuk keranjang belanja
+    cart_payload = {
+        "store_id": "STR-JKT-001",
+        "items": [
+            {"product_id": "PROD-KOP-001", "qty": 1}
+        ]
+    }
+    resp_token = client.post("/api/pos/checkout/midtrans-token", json=cart_payload, headers=cashier_headers)
+    assert resp_token.status_code == 200
+    token_data = resp_token.get_json()["data"]
+    order_id = token_data["order_id"]
+    assert token_data["token"] == "mock-token-xyz"
+
+    # 3. Coba finish saat status Midtrans masih PENDING -> Harus Ditolak 400 (Wajib nunggu response valid)
+    monkeypatch.setattr(
+        pos_svc,
+        "check_midtrans_status",
+        lambda oid: (200, {"transaction_status": "pending", "fraud_status": "accept"}, None)
+    )
+    resp_pending = client.post("/api/pos/checkout/midtrans-finish", json={
+        "store_id": "STR-JKT-001",
+        "order_id": order_id,
+        "items": cart_payload["items"]
+    }, headers=cashier_headers)
+    assert resp_pending.status_code == 400
+    assert "PENDING" in resp_pending.get_json()["error"]
+
+    # 4. Pelanggan selesai bayar -> Status Midtrans menjadi SETTLEMENT -> Transaksi Valid 201
+    monkeypatch.setattr(
+        pos_svc,
+        "check_midtrans_status",
+        lambda oid: (200, {"transaction_status": "settlement", "fraud_status": "accept", "payment_type": "qris"}, None)
+    )
+    resp_success = client.post("/api/pos/checkout/midtrans-finish", json={
+        "store_id": "STR-JKT-001",
+        "order_id": order_id,
+        "items": cart_payload["items"]
+    }, headers=cashier_headers)
+    assert resp_success.status_code == 201
+    trx_saved = resp_success.get_json()["data"]
+    assert trx_saved["status"] == "SUCCESS"
+    assert trx_saved["payment_method"] == "MIDTRANS"
+
+    # Stok berkurang 1
+    inv_final = fake_inventory.find_one({"store_id": "STR-JKT-001", "product_id": "PROD-KOP-001"})
+    assert inv_final["stock_qty"] == stock_initial - 1
+

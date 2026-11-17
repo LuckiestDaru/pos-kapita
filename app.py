@@ -21,6 +21,9 @@ from resources.pos_transaction_resource import (
     PosCatalogResource,
     PosCalculateResource,
     PosCheckoutResource,
+    PosMidtransTokenResource,
+    PosMidtransFinishResource,
+    PosMidtransStatusResource,
     PosVoidResource,
     PosReceiptResource,
     PosTodayTransactionsResource,
@@ -92,6 +95,9 @@ def create_app():
     api.add_resource(PosCatalogResource, "/api/pos/products")
     api.add_resource(PosCalculateResource, "/api/pos/calculate")
     api.add_resource(PosCheckoutResource, "/api/pos/checkout", "/api/pos/transactions")
+    api.add_resource(PosMidtransTokenResource, "/api/pos/checkout/midtrans-token")
+    api.add_resource(PosMidtransFinishResource, "/api/pos/checkout/midtrans-finish")
+    api.add_resource(PosMidtransStatusResource, "/api/pos/checkout/midtrans-status/<string:order_id>")
     api.add_resource(PosVoidResource, "/api/pos/transactions/<string:transaction_id>/void")
     api.add_resource(PosReceiptResource, "/api/pos/transactions/<string:transaction_id>/receipt")
     api.add_resource(PosTodayTransactionsResource, "/api/pos/transactions/today")

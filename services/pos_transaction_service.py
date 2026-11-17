@@ -3,6 +3,12 @@ import uuid
 from bson import ObjectId
 from database import db
 from services.cart_service import calculate_cart, clean_text
+from services.midtrans_service import (
+    create_snap_transaction,
+    check_midtrans_status,
+    cancel_or_refund_midtrans_transaction,
+    get_midtrans_client_key
+)
 
 master_stores = db["master_stores"]
 master_products = db["master_products"]
@@ -177,6 +183,178 @@ def execute_checkout(store_id, cashier_id, raw_items, voucher_code=None, payment
 
 
 # =========================================================================
+# 1B. MIDTRANS PAYMENT GATEWAY INTEGRATION (AMAN & WAJIB VERIFIKASI)
+# =========================================================================
+
+def initiate_midtrans_checkout(store_id, cashier_id, raw_items, voucher_code=None):
+    """
+    Inisialisasi Transaksi Pembayaran Online via Midtrans Snap:
+    1. Validasi sesi kasir aktif (OPEN).
+    2. Hitung ulang total belanja secara aman dengan calculate_cart.
+    3. Generate Order ID unik (TRX-{store_id}-{YYMMDD}-{SUFFIX}).
+    4. Minta Snap Token ke API Midtrans Sandbox.
+    5. Mengembalikan snap_token, order_id, grand_total, dan client_key untuk membuka panel Midtrans di kasir.
+    """
+    clean_cashier = clean_text(cashier_id) or "SYSTEM"
+    active_session = register_sessions.find_one({"cashier_id": clean_cashier, "status": "OPEN"})
+    if not active_session:
+        return None, "Buka sesi kasir terlebih dahulu sebelum memulai transaksi."
+
+    calc, err = calculate_cart(store_id, raw_items, voucher_code=voucher_code)
+    if err:
+        return None, err
+
+    clean_store = calc["store_id"]
+    grand_total = calc["grand_total"]
+
+    if grand_total <= 0:
+        return None, "Total belanja harus lebih besar dari Rp 0 untuk pembayaran Midtrans."
+
+    now_dt = datetime.now()
+    unique_suffix = uuid.uuid4().hex[:6].upper()
+    order_id = f"TRX-{clean_store}-{now_dt.strftime('%y%m%d')}-{unique_suffix}"
+
+    customer_details = {
+        "first_name": f"Kasir {clean_cashier}",
+        "email": f"{clean_cashier}@pos-kapita.local"
+    }
+
+    token, redirect_url, midtrans_err = create_snap_transaction(
+        order_id=order_id,
+        gross_amount=grand_total,
+        items=calc["items"],
+        customer_details=customer_details
+    )
+
+    if midtrans_err or not token:
+        return None, midtrans_err or "Gagal membuat Snap token Midtrans."
+
+    return {
+        "order_id": order_id,
+        "token": token,
+        "redirect_url": redirect_url,
+        "grand_total": grand_total,
+        "client_key": get_midtrans_client_key(),
+        "store_id": clean_store
+    }, None
+
+
+def verify_and_finish_midtrans_checkout(store_id, cashier_id, order_id, raw_items, voucher_code=None, payment_result=None):
+    """
+    Verifikasi Server-to-Server dan Finalisasi Transaksi Midtrans:
+    AMAN: Sistem tidak langsung percaya pada frontend, melainkan wajib mengecek status
+    resmi langsung ke API Midtrans (GET /v2/{order_id}/status).
+    
+    Hanya jika status Midtrans bernilai 'settlement' atau 'capture' (dengan fraud_status 'accept'),
+    maka stok fisik dipotong secara atomic, kuota voucher dikurangi, dan transaksi disimpan.
+    """
+    clean_cashier = clean_text(cashier_id) or "SYSTEM"
+    clean_order_id = clean_text(order_id)
+    if not clean_order_id:
+        return None, "Parameter 'order_id' wajib disertakan.", 400
+
+    active_session = register_sessions.find_one({"cashier_id": clean_cashier, "status": "OPEN"})
+    if not active_session:
+        return None, "Buka sesi kasir terlebih dahulu.", 400
+
+    # Cek apakah transaksi sudah pernah tersimpan sebelumnya
+    existing_trx = transactions.find_one({"_id": clean_order_id})
+    if existing_trx and existing_trx.get("status") == "SUCCESS":
+        return existing_trx, None, 200
+
+    # 1. Pengecekan Status Riil Langsung ke Midtrans Server (Server-to-Server Verification)
+    status_code, status_data, err_msg = check_midtrans_status(clean_order_id)
+    if status_code != 200 or not status_data:
+        # Jika Midtrans mengembalikan status error / not found
+        return None, f"Verifikasi Midtrans gagal: {err_msg or 'Transaksi tidak ditemukan di server Midtrans'}.", 400
+
+    trx_status = (status_data.get("transaction_status") or "").lower()
+    fraud_status = (status_data.get("fraud_status") or "accept").lower()
+
+    # Validasi Status Pembayaran
+    if trx_status not in ["settlement", "capture"] or fraud_status not in ["accept", ""]:
+        if trx_status == "pending":
+            return None, "Pembayaran masih berstatus PENDING di Midtrans. Pelanggan belum menyelesaikan pembayaran.", 400
+        return None, f"Pembayaran Midtrans tidak valid atau gagal (Status: {trx_status}, Fraud: {fraud_status}). Transaksi tidak dapat disimpan.", 400
+
+    # 2. Kalkulasi Ulang Resmi di Backend
+    calc, err = calculate_cart(store_id, raw_items, voucher_code=voucher_code)
+    if err:
+        return None, err, 400
+
+    clean_store = calc["store_id"]
+    grand_total = calc["grand_total"]
+    items_to_deduct = calc["items"]
+
+    # 3. Potong Stok Fisik Cabang Secara Atomic dengan Reversal Rollback
+    deducted_so_far = []
+    for it in items_to_deduct:
+        pid = it["product_id"]
+        qty = it["qty"]
+
+        update_res = store_inventory.update_one(
+            {
+                "store_id": clean_store,
+                "product_id": pid,
+                "stock_qty": {"$gte": qty}
+            },
+            {"$inc": {"stock_qty": -qty}}
+        )
+
+        if not update_res:
+            for rb_pid, rb_qty in deducted_so_far:
+                store_inventory.update_one(
+                    {"store_id": clean_store, "product_id": rb_pid},
+                    {"$inc": {"stock_qty": rb_qty}}
+                )
+            return None, f"Stok barang '{it['product_name']}' tidak mencukupi saat proses finalisasi!", 400
+
+        deducted_so_far.append((pid, qty))
+
+    # 4. Potong Kuota Voucher jika Digunakan
+    if calc["voucher_code"]:
+        vouchers.update_one(
+            {"_id": calc["voucher_code"], "is_active": True},
+            {"$inc": {"used_count": 1}}
+        )
+
+    # 5. Susun Dokumen Transaksi Midtrans Lengkap
+    now_dt = datetime.now()
+    now_str = now_dt.isoformat()
+    pay_type_detail = status_data.get("payment_type") or "midtrans"
+
+    trx_doc = {
+        "_id": clean_order_id,
+        "transaction_id": clean_order_id,
+        "session_id": str(active_session.get("session_id", active_session.get("_id"))),
+        "store_id": clean_store,
+        "cashier_id": clean_cashier,
+        "items": calc["items"],
+        "gross_subtotal": calc["gross_subtotal"],
+        "total_promo_discount": calc["total_promo_discount"],
+        "applied_promos": calc["applied_promos"],
+        "voucher_code": calc["voucher_code"],
+        "voucher_discount": calc["voucher_discount"],
+        "grand_total": grand_total,
+        "total_cogs": calc["total_cogs"],
+        "gross_profit": calc["gross_profit"],
+        "payment_method": "MIDTRANS",
+        "payment_type": pay_type_detail,
+        "cash_tendered": grand_total,
+        "change_amount": 0.0,
+        "status": "SUCCESS",
+        "created_at": now_str,
+        "voided_by": None,
+        "void_reason": None,
+        "voided_at": None,
+        "midtrans_data": status_data
+    }
+
+    transactions.insert_one(trx_doc)
+    return trx_doc, None, 201
+
+
+# =========================================================================
 # 2. PEMBATALAN STRUK (TRANSACTION VOID & REVERSAL - TANPA KARANTINA)
 # =========================================================================
 
@@ -213,6 +391,20 @@ def execute_void_transaction(transaction_id, voided_by, void_reason, manager_sto
     # Validasi isolasi cabang: Manajer hanya boleh membatalkan transaksi di cabangnya sendiri
     if clean_manager_store and store_id != clean_manager_store:
         return None, "Akses ditolak: Anda hanya dapat membatalkan transaksi di cabang Anda sendiri.", 403
+
+    # Pengecekan Midtrans Fail-Safe: Jika payment_method / payment_type adalah Midtrans atau Online
+    pay_type = (trx.get("payment_type") or trx.get("payment_method") or "").strip().lower()
+    if pay_type in ["midtrans", "online"] or "midtrans" in pay_type:
+        amount = float(trx.get("grand_total", 0.0))
+        success, refund_res, status_code = cancel_or_refund_midtrans_transaction(
+            clean_trx_id,
+            amount=amount,
+            reason=f"Void oleh {clean_manager}: {clean_reason}"
+        )
+        if not success:
+            # FAIL-SAFE: Jika response Midtrans BUKAN 200, kembalikan error ke frontend (Refund/Cancel gagal).
+            # JANGAN ubah apapun di database.
+            return None, f"Refund/Cancel Midtrans gagal: {refund_res}", 400
 
     # 1. Reversal Stok Fisik Cabang Langsung ke stock_qty Normal
     for it in trx.get("items", []):

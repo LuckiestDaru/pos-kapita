@@ -6,6 +6,8 @@ from services.cart_service import calculate_cart
 from services.pos_transaction_service import (
     get_pos_catalog,
     execute_checkout,
+    initiate_midtrans_checkout,
+    verify_and_finish_midtrans_checkout,
     execute_void_transaction,
     generate_receipt_text,
     get_today_transactions_summary,
@@ -13,6 +15,7 @@ from services.pos_transaction_service import (
     open_cashier_session,
     close_cashier_session
 )
+from services.midtrans_service import check_midtrans_status
 
 
 class PosCatalogResource(Resource):
@@ -112,6 +115,106 @@ class PosCheckoutResource(Resource):
             "message": "Transaksi checkout berhasil disimpan",
             "data": trx_doc
         }, 201
+
+
+class PosMidtransTokenResource(Resource):
+    """
+    Controller Inisialisasi Midtrans Snap Token:
+    - POST /api/pos/checkout/midtrans-token
+    Menghitung total tagihan kasir dan meminta Snap token ke Midtrans API.
+    Dapat diakses oleh KASIR, MANAGER, ADMIN_PRODUK.
+    """
+
+    def post(self):
+        cek_user = guard_role(["KASIR", "MANAGER", "ADMIN_PRODUK"])
+        if cek_user is not None:
+            return cek_user
+
+        data = request.get_json() or {}
+        claims = get_jwt()
+        cashier_id = claims.get("username") or get_jwt_identity()
+        store_id = data.get("store_id") or claims.get("store_id")
+        items = data.get("items")
+        voucher_code = data.get("voucher_code")
+
+        result, error_msg = initiate_midtrans_checkout(
+            store_id=store_id,
+            cashier_id=cashier_id,
+            raw_items=items,
+            voucher_code=voucher_code
+        )
+
+        if error_msg:
+            return {"error": error_msg}, 400
+
+        return {
+            "status": "success",
+            "message": "Snap token berhasil dibuat",
+            "data": result
+        }, 200
+
+
+class PosMidtransFinishResource(Resource):
+    """
+    Controller Verifikasi & Finalisasi Checkout Midtrans:
+    - POST /api/pos/checkout/midtrans-finish
+    AMAN: Wajib memverifikasi status pembayaran langsung ke server Midtrans
+    sebelum memotong stok dan mencatat transaksi di database.
+    """
+
+    def post(self):
+        cek_user = guard_role(["KASIR", "MANAGER", "ADMIN_PRODUK"])
+        if cek_user is not None:
+            return cek_user
+
+        data = request.get_json() or {}
+        claims = get_jwt()
+        cashier_id = claims.get("username") or get_jwt_identity()
+        store_id = data.get("store_id") or claims.get("store_id")
+        order_id = data.get("order_id")
+        items = data.get("items")
+        voucher_code = data.get("voucher_code")
+        payment_result = data.get("payment_result")
+
+        trx_doc, error_msg, status_code = verify_and_finish_midtrans_checkout(
+            store_id=store_id,
+            cashier_id=cashier_id,
+            order_id=order_id,
+            raw_items=items,
+            voucher_code=voucher_code,
+            payment_result=payment_result
+        )
+
+        if error_msg:
+            return {"error": error_msg}, status_code
+
+        return {
+            "status": "success",
+            "message": "Pembayaran Midtrans valid dan transaksi berhasil difinalisasi",
+            "data": trx_doc
+        }, status_code
+
+
+class PosMidtransStatusResource(Resource):
+    """
+    Controller Cek Status Pembayaran Midtrans:
+    - GET /api/pos/checkout/midtrans-status/<string:order_id>
+    Untuk pengecekan status transaksi yang berstatus pending/menunggu pembayaran.
+    """
+
+    def get(self, order_id):
+        cek_user = guard_role(["KASIR", "MANAGER", "ADMIN_PRODUK"])
+        if cek_user is not None:
+            return cek_user
+
+        status_code, status_data, error_msg = check_midtrans_status(order_id)
+        if status_code != 200 or not status_data:
+            return {"error": error_msg or "Status tidak ditemukan di Midtrans"}, status_code
+
+        return {
+            "status": "success",
+            "data": status_data
+        }, 200
 
 
 class PosVoidResource(Resource):

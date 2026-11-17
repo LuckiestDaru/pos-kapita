@@ -9,6 +9,9 @@
   <link rel="stylesheet" href="https://cdn.webix.com/edge/webix.css" type="text/css">
   <script src="https://cdn.webix.com/edge/webix.js" type="text/javascript"></script>
 
+  <!-- Midtrans Snap JS (Sandbox) -->
+  <script type="text/javascript" src="https://app.sandbox.midtrans.com/snap/snap.js" data-client-key="Mid-client-rjempkIuoogrj67S"></script>
+
   <!-- Script Auth Guard untuk Sesi Kasir -->
   <script>
     (function checkAuthGuard() {
@@ -826,21 +829,22 @@
         webix.ui({
           view: "window",
           id: "win_checkout_modal",
-          head: "PEMBAYARAN TRANSAKSI (CASH)",
+          head: "PEMBAYARAN TRANSAKSI POS",
           modal: true,
           close: true,
           position: "center",
-          width: 440,
+          width: 480,
           body: {
             padding: 16,
             rows: [
+              // Display Total yang Harus Dibayar
               {
                 id: "disp_checkout_total",
                 template: function(obj) {
                   return `
-                    <div style="background:#FEF2F2;border:1px solid #FCA5A5;padding:12px;border-radius:4px;text-align:center;">
-                      <div style="font-size:12px;font-weight:700;color:#991B1B;">TOTAL YANG HARUS DIBAYAR</div>
-                      <div style="font-size:30px;font-weight:900;color:#D32F2F;font-family:monospace;">${formatRupiah(obj.amount || 0)}</div>
+                    <div style="background:#FEF2F2;border:1px solid #FCA5A5;padding:12px;border-radius:6px;text-align:center;">
+                      <div style="font-size:12px;font-weight:700;color:#991B1B;letter-spacing:0.5px;">TOTAL YANG HARUS DIBAYAR</div>
+                      <div style="font-size:32px;font-weight:900;color:#D32F2F;font-family:monospace;letter-spacing:-0.5px;">${formatRupiah(obj.amount || 0)}</div>
                     </div>
                   `;
                 },
@@ -848,77 +852,172 @@
                 data: { amount: grandTotal }
               },
               { height: 12 },
+
+              // Pilihan Metode Pembayaran (TUNAI vs MIDTRANS)
               {
-                view: "text",
-                id: "txt_cash_tendered",
-                label: "Uang Tunai Kasir (Rp)",
-                labelPosition: "top",
-                value: grandTotal,
-                height: 44,
+                view: "segmented",
+                id: "seg_payment_type",
+                value: "cash",
+                options: [
+                  { id: "cash", value: "💵 TUNAI (CASH)" },
+                  { id: "midtrans", value: "💳 MIDTRANS (ONLINE / QRIS)" }
+                ],
                 on: {
-                  onTimedKeyPress: function() {
-                    calculatePaymentChange();
-                  },
-                  onEnter: function() {
-                    executeCheckoutPayment();
+                  onChange: function(val) {
+                    if (val === "cash") {
+                      $$("section_payment_cash").show();
+                      $$("section_payment_midtrans").hide();
+                      setTimeout(() => {
+                        calculatePaymentChange();
+                        if ($$("txt_cash_tendered")) $$("txt_cash_tendered").focus();
+                      }, 50);
+                    } else {
+                      $$("section_payment_cash").hide();
+                      $$("section_payment_midtrans").show();
+                    }
                   }
                 }
               },
-              { height: 6 },
-              // Shortcut Tombol Uang Pas / Nominal
+              { height: 12 },
+
+              // SECTION 1: PEMBAYARAN TUNAI (CASH)
               {
-                cols: [
+                id: "section_payment_cash",
+                rows: [
                   {
-                    view: "button",
-                    value: "UANG PAS",
-                    height: 32,
-                    click: function() {
-                      if (currentCalculation) {
-                        $$("txt_cash_tendered").setValue(currentCalculation.grand_total);
+                    view: "text",
+                    id: "txt_cash_tendered",
+                    label: "Uang Tunai Kasir (Rp)",
+                    labelPosition: "top",
+                    value: grandTotal,
+                    height: 44,
+                    on: {
+                      onTimedKeyPress: function() {
                         calculatePaymentChange();
+                      },
+                      onEnter: function() {
+                        executeCheckoutPayment();
                       }
                     }
                   },
-                  { width: 6 },
+                  { height: 6 },
+                  // Shortcut Tombol Uang Pas / Nominal
                   {
-                    view: "button",
-                    value: "50.000",
-                    height: 32,
-                    click: function() {
-                      $$("txt_cash_tendered").setValue(50000);
-                      calculatePaymentChange();
-                    }
+                    cols: [
+                      {
+                        view: "button",
+                        value: "UANG PAS",
+                        height: 32,
+                        click: function() {
+                          if (currentCalculation) {
+                            $$("txt_cash_tendered").setValue(currentCalculation.grand_total);
+                            calculatePaymentChange();
+                          }
+                        }
+                      },
+                      { width: 6 },
+                      {
+                        view: "button",
+                        value: "50.000",
+                        height: 32,
+                        click: function() {
+                          $$("txt_cash_tendered").setValue(50000);
+                          calculatePaymentChange();
+                        }
+                      },
+                      { width: 6 },
+                      {
+                        view: "button",
+                        value: "100.000",
+                        height: 32,
+                        click: function() {
+                          $$("txt_cash_tendered").setValue(100000);
+                          calculatePaymentChange();
+                        }
+                      }
+                    ]
                   },
-                  { width: 6 },
+                  { height: 10 },
+                  {
+                    id: "disp_change_box",
+                    template: `
+                      <div style="background:#F0FDF4;border:1px solid #BBF7D0;padding:10px 14px;border-radius:4px;display:flex;justify-content:space-between;align-items:center;">
+                        <span style="font-size:12px;font-weight:700;color:#166534;">KEMBALIAN:</span>
+                        <span id="disp-change-val" style="font-size:18px;font-weight:800;color:#15803D;font-family:monospace;">Rp 0</span>
+                      </div>
+                    `,
+                    autoheight: true
+                  },
+                  { height: 14 },
                   {
                     view: "button",
-                    value: "100.000",
-                    height: 32,
-                    click: function() {
-                      $$("txt_cash_tendered").setValue(100000);
-                      calculatePaymentChange();
-                    }
+                    value: "PROSES TRANSAKSI TUNAI (ENTER)",
+                    height: 48,
+                    css: "btn-pay-now",
+                    click: executeCheckoutPayment
                   }
                 ]
               },
-              { height: 10 },
+
+              // SECTION 2: PEMBAYARAN MIDTRANS (ONLINE / QRIS)
               {
-                id: "disp_change_box",
-                template: `
-                  <div style="background:#F0FDF4;border:1px solid #BBF7D0;padding:10px 14px;border-radius:4px;display:flex;justify-content:space-between;align-items:center;">
-                    <span style="font-size:12px;font-weight:700;color:#166534;">KEMBALIAN:</span>
-                    <span id="disp-change-val" style="font-size:18px;font-weight:800;color:#15803D;font-family:monospace;">Rp 0</span>
-                  </div>
-                `,
-                autoheight: true
-              },
-              { height: 14 },
-              {
-                view: "button",
-                value: "PROSES TRANSAKSI (ENTER)",
-                height: 48,
-                css: "btn-pay-now",
-                click: executeCheckoutPayment
+                id: "section_payment_midtrans",
+                hidden: true,
+                rows: [
+                  {
+                    id: "disp_midtrans_status",
+                    view: "template",
+                    borderless: true,
+                    data: {
+                      order_id: "-",
+                      status: "SIAP",
+                      sub: "Klik tombol di bawah untuk memanggil panel pembayaran Midtrans (QRIS / GoPay / E-Wallet / Card)."
+                    },
+                    template: function(obj) {
+                      return `
+                        <div style="background:#EFF6FF;border:1px solid #BFDBFE;padding:14px;border-radius:6px;">
+                          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+                            <span style="font-size:12px;font-weight:800;color:#1D4ED8;letter-spacing:0.4px;">MIDTRANS PAYMENT GATEWAY</span>
+                            <span style="font-size:10px;background:#DBEAFE;color:#1E40AF;padding:2px 6px;border-radius:3px;font-weight:700;">SANDBOX</span>
+                          </div>
+                          <div style="font-size:11px;color:#475569;margin-bottom:6px;">
+                            Mendukung QRIS (GoPay, OVO, Dana, ShopeePay), Transfer Bank (BCA, BNI, BRI, Mandiri), dan Kartu Debit/Kredit.
+                          </div>
+                          <div style="font-size:11px;color:#1E293B;background:#FFFFFF;border:1px solid #E2E8F0;padding:8px 10px;border-radius:4px;margin-top:6px;">
+                            <div>ID Pesanan: <strong style="font-family:monospace;color:#2563EB;">${obj.order_id || "-"}</strong></div>
+                            <div style="margin-top:2px;">Status: <strong style="color:#D32F2F;">${obj.status || "SIAP"}</strong></div>
+                            <div style="font-size:10px;color:#64748B;margin-top:2px;">${obj.sub || ""}</div>
+                          </div>
+                        </div>
+                      `;
+                    },
+                    autoheight: true
+                  },
+                  { height: 12 },
+                  {
+                    view: "button",
+                    id: "btn_open_midtrans_panel",
+                    value: "🚀 BUKA PANEL PEMBAYARAN MIDTRANS (POPUP)",
+                    height: 48,
+                    css: "btn-pay-now",
+                    click: startMidtransPayment
+                  },
+                  { height: 8 },
+                  {
+                    view: "button",
+                    id: "btn_check_midtrans_status",
+                    value: "🔄 CEK STATUS VERIFIKASI PEMBAYARAN",
+                    height: 38,
+                    hidden: true,
+                    click: function() {
+                      if (currentMidtransOrderId) {
+                        finishMidtransCheckout(currentMidtransOrderId);
+                      } else {
+                        webix.message({ type: "info", text: "Silakan buka panel Midtrans terlebih dahulu." });
+                      }
+                    }
+                  }
+                ]
               }
             ]
           }
@@ -927,6 +1026,19 @@
 
       $$("disp_checkout_total").setValues({ amount: grandTotal });
       $$("txt_cash_tendered").setValue(grandTotal);
+      $$("seg_payment_type").setValue("cash");
+      $$("section_payment_cash").show();
+      $$("section_payment_midtrans").hide();
+      if ($$("btn_check_midtrans_status")) $$("btn_check_midtrans_status").hide();
+
+      if ($$("disp_midtrans_status")) {
+        $$("disp_midtrans_status").setValues({
+          order_id: "-",
+          status: "SIAP",
+          sub: "Klik tombol di bawah untuk memanggil panel pembayaran Midtrans (QRIS / GoPay / E-Wallet / Card)."
+        });
+      }
+
       $$("win_checkout_modal").show();
 
       setTimeout(() => {
@@ -952,7 +1064,7 @@
       }
     }
 
-    // I. Eksekusi Pembayaran ke POST /api/pos/checkout
+    // I. Eksekusi Pembayaran Tunai (CASH)
     async function executeCheckoutPayment() {
       if (!currentCalculation) return;
 
@@ -1013,6 +1125,169 @@
       loadCatalogProducts();
 
       // Refresh status dan agregasi sesi kasir setelah transaksi
+      checkSessionStatus();
+    }
+
+    // =========================================================================
+    // I2. EKSEKUSI PEMBAYARAN MIDTRANS (ONLINE / QRIS) - AMAN & WAJIB PANEL
+    // =========================================================================
+    let currentMidtransOrderId = null;
+
+    async function startMidtransPayment() {
+      if (!currentCalculation) return;
+
+      const cartTable = $$("cart_grid");
+      const rows = cartTable.serialize();
+      if (rows.length === 0) {
+        webix.alert({ title: "Keranjang Kosong", text: "Keranjang belanja masih kosong.", type: "alert-warning" });
+        return;
+      }
+
+      const items = [];
+      for (let i = 0; i < rows.length; i++) {
+        items.push({
+          product_id: rows[i].id,
+          qty: Number(rows[i].qty)
+        });
+      }
+
+      const payload = {
+        store_id: currentStoreId,
+        items: items,
+        voucher_code: currentVoucherCode || null
+      };
+
+      webix.message({ text: "Menghubungi Midtrans Snap Gateway...", expire: 2000 });
+      const res = await apiCall("/api/pos/checkout/midtrans-token", "POST", payload);
+      if (!res || !res.ok) {
+        const msg = (res && res.data && res.data.error) ? res.data.error : "Gagal meminta token Midtrans.";
+        webix.alert({ title: "Gagal Membuka Midtrans", text: msg, type: "alert-warning" });
+        return;
+      }
+
+      const tokenData = res.data.data || {};
+      const snapToken = tokenData.token;
+      currentMidtransOrderId = tokenData.order_id;
+
+      if ($$("disp_midtrans_status")) {
+        $$("disp_midtrans_status").setValues({
+          order_id: currentMidtransOrderId,
+          status: "PANEL TERBUKA",
+          sub: "Silakan selesaikan pembayaran pada panel pop-up Midtrans yang muncul."
+        });
+      }
+
+      if (typeof window.snap === "undefined" || !window.snap.pay) {
+        webix.alert({
+          title: "Library Snap Tidak Tersedia",
+          text: "Gagal memuat library Midtrans Snap. Periksa koneksi internet atau refresh browser.",
+          type: "alert-error"
+        });
+        return;
+      }
+
+      // WAJIB MEMANGGIL PANEL MIDTRANS (SNAP POP-UP)
+      window.snap.pay(snapToken, {
+        onSuccess: async function(result) {
+          webix.message({ type: "info", text: "Notifikasi pembayaran diterima! Memvalidasi ke server Midtrans...", expire: 4000 });
+          await finishMidtransCheckout(currentMidtransOrderId, result);
+        },
+        onPending: function(result) {
+          webix.message({
+            type: "info",
+            text: "Pembayaran berstatus PENDING (Menunggu Pelanggan). Anda dapat menekan tombol 'CEK STATUS' bila sudah transfer.",
+            expire: 6000
+          });
+          if ($$("disp_midtrans_status")) {
+            $$("disp_midtrans_status").setValues({
+              order_id: currentMidtransOrderId,
+              status: "PENDING (MENUNGGU)",
+              sub: "Pelanggan belum menyelesaikan pembayaran. Silakan klik tombol 'CEK STATUS' di bawah setelah transfer."
+            });
+          }
+          if ($$("btn_check_midtrans_status")) $$("btn_check_midtrans_status").show();
+        },
+        onError: function(result) {
+          webix.alert({
+            title: "Pembayaran Ditolak",
+            text: "Midtrans melaporkan pembayaran gagal atau ditolak: " + ((result && result.status_message) || "Error"),
+            type: "alert-error"
+          });
+          if ($$("disp_midtrans_status")) {
+            $$("disp_midtrans_status").setValues({
+              order_id: currentMidtransOrderId,
+              status: "GAGAL",
+              sub: "Pembayaran ditolak atau dibatalkan oleh pelanggan."
+            });
+          }
+        },
+        onClose: function() {
+          webix.message({ text: "Panel Midtrans ditutup. Transaksi belum difinalisasi.", type: "debug" });
+          if ($$("btn_check_midtrans_status") && currentMidtransOrderId) {
+            $$("btn_check_midtrans_status").show();
+          }
+        }
+      });
+    }
+
+    async function finishMidtransCheckout(orderId, paymentResult = null) {
+      if (!orderId) {
+        webix.alert({ title: "Error", text: "ID Pesanan Midtrans tidak ditemukan.", type: "alert-warning" });
+        return;
+      }
+
+      const cartTable = $$("cart_grid");
+      const rows = cartTable.serialize();
+      const items = [];
+      for (let i = 0; i < rows.length; i++) {
+        items.push({
+          product_id: rows[i].id,
+          qty: Number(rows[i].qty)
+        });
+      }
+
+      const payload = {
+        store_id: currentStoreId,
+        order_id: orderId,
+        items: items,
+        voucher_code: currentVoucherCode || null,
+        payment_result: paymentResult
+      };
+
+      webix.message({ text: "Memvalidasi status resmi ke server Midtrans...", expire: 3000 });
+      const res = await apiCall("/api/pos/checkout/midtrans-finish", "POST", payload);
+
+      if (!res || !res.ok) {
+        const msg = (res && res.data && res.data.error) ? res.data.error : "Verifikasi pembayaran Midtrans belum valid.";
+        webix.alert({
+          title: "Pembayaran Belum Valid",
+          text: msg,
+          type: "alert-warning"
+        });
+        return;
+      }
+
+      const trxDoc = res.data.data;
+      webix.message({ type: "success", text: "Pembayaran Midtrans Sukses & Transaksi Berhasil Disimpan!" });
+
+      if ($$("win_checkout_modal")) {
+        $$("win_checkout_modal").hide();
+      }
+
+      currentMidtransOrderId = null;
+
+      // Ambil struk resmi dari backend
+      loadAndShowReceiptModal(trxDoc._id);
+
+      // Bersihkan keranjang belanja
+      cartTable.clearAll();
+      currentVoucherCode = "";
+      if ($$("txt_voucher")) $$("txt_voucher").setValue("");
+      currentCalculation = null;
+      syncCartWithBackend();
+
+      // Refresh stok katalog produk & sesi kasir
+      loadCatalogProducts();
       checkSessionStatus();
     }
 

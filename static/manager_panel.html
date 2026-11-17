@@ -424,8 +424,8 @@
 
     // Loader 1: Laporan Penjualan (Dashboard: Total Pendapatan, Cash vs Digital)
     async function loadSalesReport() {
-      if (!$$("datatable_sales_detail")) return;
-      const quickVal = $$("filter_laporan_quick") ? $$("filter_laporan_quick").getValue() : "all";
+      if (!$$("card_rev_box")) return;
+      const quickVal = $$("filter_laporan_quick") ? $$("filter_laporan_quick").getValue() : "today";
       let url = "/api/pos/manager/sales_report?";
 
       if (quickVal === "custom") {
@@ -454,36 +454,19 @@
       const report = res.data.data || {};
       const metrics = report.metrics || {};
 
-      // 4 Metric Cards: Total Omzet, Total Cash, Total Digital, Total Transaksi
+      // 3 Metric Cards Utama Merah Alfa: Total Omzet, Total Transaksi, Total Item Terjual
       const revText = formatRupiah(metrics.total_revenue || 0);
+      const trxText = (metrics.total_transactions || 0).toLocaleString("id-ID") + " Transaksi";
+      const itemsText = (metrics.total_items_sold || 0).toLocaleString("id-ID") + " Item";
       const cashText = formatRupiah(metrics.total_cash || 0);
       const digitalText = formatRupiah(metrics.total_digital || 0);
-      const trxText = (metrics.total_transactions || 0).toLocaleString("id-ID") + " Struk";
 
       if ($$("card_rev_box") && $$("card_rev_box").setValues) {
         $$("card_rev_box").setValues({
           title: "TOTAL PENDAPATAN (OMZET)",
           value: revText,
-          sub: "Seluruh transaksi sah (SUCCESS)",
+          sub: `Cash: ${cashText} | Digital: ${digitalText}`,
           color: "#ED1C24"
-        });
-      }
-
-      if ($$("card_cash_box") && $$("card_cash_box").setValues) {
-        $$("card_cash_box").setValues({
-          title: "PEMBAYARAN TUNAI (CASH)",
-          value: cashText,
-          sub: "Penerimaan fisik uang tunai",
-          color: "#166534"
-        });
-      }
-
-      if ($$("card_digital_box") && $$("card_digital_box").setValues) {
-        $$("card_digital_box").setValues({
-          title: "PEMBAYARAN DIGITAL",
-          value: digitalText,
-          sub: "Non-Tunai, QRIS & Midtrans",
-          color: "#2563EB"
         });
       }
 
@@ -491,15 +474,33 @@
         $$("card_trx_box").setValues({
           title: "TOTAL TRANSAKSI",
           value: trxText,
-          sub: "Total struk belanja berhasil",
-          color: "#1E293B"
+          sub: "Struk belanja sah (SUCCESS)",
+          color: "#ED1C24"
         });
+      }
+
+      if ($$("card_items_box") && $$("card_items_box").setValues) {
+        $$("card_items_box").setValues({
+          title: "TOTAL ITEM TERJUAL",
+          value: itemsText,
+          sub: "Kuantitas produk yang terjual",
+          color: "#ED1C24"
+        });
+      }
+
+      // Update Datatable Top 10 Produk Terlaris
+      const topProducts = report.top_products || [];
+      if ($$("datatable_top_products")) {
+        $$("datatable_top_products").clearAll();
+        $$("datatable_top_products").parse(topProducts);
       }
 
       // Update Datatable Rincian Transaksi & Metode Pembayaran (Cash vs Digital)
       const details = report.transactions_detail || [];
-      $$("datatable_sales_detail").clearAll();
-      $$("datatable_sales_detail").parse(details);
+      if ($$("datatable_sales_detail")) {
+        $$("datatable_sales_detail").clearAll();
+        $$("datatable_sales_detail").parse(details);
+      }
     }
 
     // Loader 2: Pantauan Sesi Kasir
@@ -668,7 +669,7 @@
                 css: "webix_light",
                 width: 230,
                 data: [
-                  { id: "menu_dashboard", value: "Dashboard", icon: "wxi-columns" },
+                  { id: "menu_laporan", value: "Laporan Penjualan", icon: "wxi-columns" },
                   { id: "menu_sesi", value: "Pantauan Sesi Kasir", icon: "wxi-clock" },
                   { id: "menu_trx", value: "Riwayat Transaksi & Void", icon: "wxi-document" },
                   { id: "menu_produk", value: "Katalog & Stok Produk", icon: "wxi-folder" }
@@ -676,7 +677,7 @@
                 on: {
                   onAfterSelect: function(id) {
                     $$(id).show();
-                    if (id === "menu_dashboard") loadSalesReport();
+                    if (id === "menu_laporan") loadSalesReport();
                     else if (id === "menu_sesi") loadCashierSessions();
                     else if (id === "menu_trx") loadTransactions();
                     else if (id === "menu_produk") loadProductsCatalog();
@@ -690,10 +691,10 @@
                 id: "manager_multiview",
                 cells: [
                   // ==========================================
-                  // MENU 1: DASHBOARD CABANG
+                  // MENU 1: LAPORAN PENJUALAN / DASHBOARD CABANG
                   // ==========================================
                   {
-                    id: "menu_dashboard",
+                    id: "menu_laporan",
                     css: "bg-white-panel",
                     padding: 20,
                     rows: [
@@ -704,7 +705,7 @@
                           {
                             template: `
                               <div style="display:flex;align-items:center;height:100%;">
-                                <span style="font-size:16px;font-weight:800;color:#0F172A;letter-spacing:0.3px;">📊 DASHBOARD PENJUALAN CABANG</span>
+                                <span style="font-size:16px;font-weight:800;color:#0F172A;letter-spacing:0.3px;">📊 LAPORAN PENJUALAN / DASHBOARD CABANG</span>
                               </div>
                             `,
                             borderless: true
@@ -712,12 +713,12 @@
                           {
                             view: "richselect",
                             id: "filter_laporan_quick",
-                            value: "all",
+                            value: "today",
                             width: 170,
                             options: [
-                              { id: "all", value: "Semua Tanggal" },
                               { id: "today", value: "Hari Ini" },
                               { id: "month", value: "Bulan Ini" },
+                              { id: "all", value: "Semua Tanggal" },
                               { id: "custom", value: "Pilih Tanggal..." }
                             ],
                             on: {
@@ -757,68 +758,52 @@
                       },
                       { height: 14 },
 
-                      // UI Tengah: 4 Kotak Angka Besar (Omzet, Cash, Digital, Trx)
+                      // UI Tengah: 3 Kotak Angka Besar Tebal Merah Alfa (#ED1C24)
                       {
-                        height: 105,
+                        height: 110,
                         cols: [
                           {
                             id: "card_rev_box",
                             view: "template",
                             borderless: true,
-                            data: { title: "TOTAL PENDAPATAN (OMZET)", value: "Rp 0", sub: "Seluruh transaksi sah (SUCCESS)", color: "#ED1C24" },
+                            data: { title: "TOTAL PENDAPATAN (RP)", value: "Rp 0", sub: "Seluruh transaksi sah (SUCCESS)", color: "#ED1C24" },
                             template: function(obj) {
                               return `
                                 <div class="metric-card">
                                   <div class="metric-card-title">${obj.title || ""}</div>
-                                  <div class="metric-card-value" style="color:${obj.color || '#ED1C24'};">${obj.value || "Rp 0"}</div>
+                                  <div class="metric-card-value" style="color:#ED1C24;">${obj.value || "Rp 0"}</div>
                                   <div class="metric-card-sub">${obj.sub || ""}</div>
                                 </div>
                               `;
                             }
                           },
-                          { width: 12 },
-                          {
-                            id: "card_cash_box",
-                            view: "template",
-                            borderless: true,
-                            data: { title: "PEMBAYARAN TUNAI (CASH)", value: "Rp 0", sub: "Penerimaan fisik uang tunai", color: "#166534" },
-                            template: function(obj) {
-                              return `
-                                <div class="metric-card">
-                                  <div class="metric-card-title">${obj.title || ""}</div>
-                                  <div class="metric-card-value" style="color:${obj.color || '#166534'};">${obj.value || "Rp 0"}</div>
-                                  <div class="metric-card-sub">${obj.sub || ""}</div>
-                                </div>
-                              `;
-                            }
-                          },
-                          { width: 12 },
-                          {
-                            id: "card_digital_box",
-                            view: "template",
-                            borderless: true,
-                            data: { title: "PEMBAYARAN DIGITAL", value: "Rp 0", sub: "Non-Tunai, QRIS & Midtrans", color: "#2563EB" },
-                            template: function(obj) {
-                              return `
-                                <div class="metric-card">
-                                  <div class="metric-card-title">${obj.title || ""}</div>
-                                  <div class="metric-card-value" style="color:${obj.color || '#2563EB'};">${obj.value || "Rp 0"}</div>
-                                  <div class="metric-card-sub">${obj.sub || ""}</div>
-                                </div>
-                              `;
-                            }
-                          },
-                          { width: 12 },
+                          { width: 14 },
                           {
                             id: "card_trx_box",
                             view: "template",
                             borderless: true,
-                            data: { title: "TOTAL TRANSAKSI", value: "0 Struk", sub: "Total struk belanja berhasil", color: "#1E293B" },
+                            data: { title: "TOTAL TRANSAKSI", value: "0 Transaksi", sub: "Total struk belanja berhasil", color: "#ED1C24" },
                             template: function(obj) {
                               return `
                                 <div class="metric-card">
                                   <div class="metric-card-title">${obj.title || ""}</div>
-                                  <div class="metric-card-value" style="color:${obj.color || '#1E293B'};">${obj.value || "0 Struk"}</div>
+                                  <div class="metric-card-value" style="color:#ED1C24;">${obj.value || "0 Transaksi"}</div>
+                                  <div class="metric-card-sub">${obj.sub || ""}</div>
+                                </div>
+                              `;
+                            }
+                          },
+                          { width: 14 },
+                          {
+                            id: "card_items_box",
+                            view: "template",
+                            borderless: true,
+                            data: { title: "TOTAL ITEM TERJUAL", value: "0 Item", sub: "Total kuantitas barang terjual", color: "#ED1C24" },
+                            template: function(obj) {
+                              return `
+                                <div class="metric-card">
+                                  <div class="metric-card-title">${obj.title || ""}</div>
+                                  <div class="metric-card-value" style="color:#ED1C24;">${obj.value || "0 Item"}</div>
                                   <div class="metric-card-sub">${obj.sub || ""}</div>
                                 </div>
                               `;
@@ -826,62 +811,114 @@
                           }
                         ]
                       },
-                      { height: 20 },
+                      { height: 16 },
 
-                      // UI Bawah: Rincian Transaksi & Metode Pembayaran (Cash vs Digital)
+                      // UI Bawah: Tabview / Segmented (Top 10 Produk Terlaris & Rincian Pembayaran Cash vs Digital)
                       {
-                        template: `
-                          <div style="display:flex;align-items:center;height:100%;">
-                            <span style="font-size:14px;font-weight:800;color:#1E293B;letter-spacing:0.3px;">💳 RINCIAN TRANSAKSI & PEMBAYARAN (CASH VS DIGITAL)</span>
-                          </div>
-                        `,
-                        height: 32,
-                        borderless: true
-                      },
-                      {
-                        view: "datatable",
-                        id: "datatable_sales_detail",
-                        borderless: true,
-                        select: "row",
-                        rowHeight: 46,
-                        headerRowHeight: 40,
-                        columns: [
-                          { id: "transaction_id", header: "ID Transaksi (Struk)", width: 250, css: { "font-weight": "600", "color": "#334155" } },
-                          { id: "time_display", header: "Waktu Transaksi", width: 170 },
-                          { id: "cashier_id", header: "Kasir", width: 140 },
-                          {
-                            id: "payment_method",
-                            header: "Tipe Pembayaran",
-                            width: 150,
-                            css: { "text-align": "center" },
-                            template: function(obj) {
-                              const pm = (obj.payment_method || "CASH").toUpperCase();
-                              if (pm === "CASH") {
-                                return `<span class="status-badge status-open">TUNAI (CASH)</span>`;
-                              }
-                              return `<span class="status-badge" style="background:#E0E7FF;color:#3730A3;">${pm} (DIGITAL)</span>`;
+                        view: "segmented",
+                        id: "tab_laporan_view",
+                        value: "view_top_products",
+                        options: [
+                          { id: "view_top_products", value: "🏆 TOP 10 PRODUK TERLARIS" },
+                          { id: "view_sales_detail", value: "💳 RINCIAN TRANSAKSI & METODE PEMBAYARAN" }
+                        ],
+                        on: {
+                          onChange: function(val) {
+                            if (val === "view_top_products") {
+                              $$("panel_top_products").show();
+                              $$("panel_sales_detail").hide();
+                            } else {
+                              $$("panel_top_products").hide();
+                              $$("panel_sales_detail").show();
                             }
-                          },
+                          }
+                        }
+                      },
+                      { height: 10 },
+
+                      // Panel 1: Top 10 Produk Terlaris (Borderless Datatable)
+                      {
+                        id: "panel_top_products",
+                        rows: [
                           {
-                            id: "cash_amount",
-                            header: "Nominal Tunai (Cash)",
-                            fillspace: 1.5,
-                            css: { "text-align": "right", "font-weight": "700", "color": "#166534" },
-                            template: function(obj) { return obj.cash_amount > 0 ? formatRupiah(obj.cash_amount) : "-"; }
-                          },
+                            view: "datatable",
+                            id: "datatable_top_products",
+                            borderless: true,
+                            select: "row",
+                            rowHeight: 46,
+                            headerRowHeight: 40,
+                            columns: [
+                              { id: "product_name", header: "Nama Produk", fillspace: 3, css: { "font-weight": "700", "color": "#0F172A" } },
+                              {
+                                id: "total_sold",
+                                header: "Total Terjual",
+                                width: 180,
+                                css: { "text-align": "center", "font-weight": "800", "color": "#1E293B" },
+                                template: function(obj) { return (Number(obj.total_sold) || 0).toLocaleString("id-ID") + " unit"; }
+                              },
+                              {
+                                id: "total_sales",
+                                header: "Total Omzet",
+                                width: 220,
+                                css: { "text-align": "right", "font-weight": "900", "color": "#ED1C24" },
+                                template: function(obj) { return formatRupiah(obj.total_sales); }
+                              }
+                            ]
+                          }
+                        ]
+                      },
+
+                      // Panel 2: Rincian Transaksi & Metode Pembayaran (Cash vs Digital)
+                      {
+                        id: "panel_sales_detail",
+                        hidden: true,
+                        rows: [
                           {
-                            id: "digital_amount",
-                            header: "Nominal Digital",
-                            fillspace: 1.5,
-                            css: { "text-align": "right", "font-weight": "700", "color": "#2563EB" },
-                            template: function(obj) { return obj.digital_amount > 0 ? formatRupiah(obj.digital_amount) : "-"; }
-                          },
-                          {
-                            id: "total_amount",
-                            header: "Total Omzet",
-                            fillspace: 2,
-                            css: { "text-align": "right", "font-weight": "800", "color": "#ED1C24" },
-                            template: function(obj) { return formatRupiah(obj.total_amount); }
+                            view: "datatable",
+                            id: "datatable_sales_detail",
+                            borderless: true,
+                            select: "row",
+                            rowHeight: 46,
+                            headerRowHeight: 40,
+                            columns: [
+                              { id: "transaction_id", header: "ID Transaksi (Struk)", width: 240, css: { "font-weight": "600", "color": "#334155" } },
+                              { id: "time_display", header: "Waktu Transaksi", width: 170 },
+                              { id: "cashier_id", header: "Kasir", width: 130 },
+                              {
+                                id: "payment_method",
+                                header: "Tipe Pembayaran",
+                                width: 160,
+                                css: { "text-align": "center" },
+                                template: function(obj) {
+                                  const pm = (obj.payment_method || "CASH").toUpperCase();
+                                  if (pm === "CASH") {
+                                    return `<span class="status-badge status-open">TUNAI (CASH)</span>`;
+                                  }
+                                  return `<span class="status-badge" style="background:#E0E7FF;color:#3730A3;">${pm} (MIDTRANS)</span>`;
+                                }
+                              },
+                              {
+                                id: "cash_amount",
+                                header: "Nominal Tunai",
+                                fillspace: 1.5,
+                                css: { "text-align": "right", "font-weight": "700", "color": "#166534" },
+                                template: function(obj) { return obj.cash_amount > 0 ? formatRupiah(obj.cash_amount) : "-"; }
+                              },
+                              {
+                                id: "digital_amount",
+                                header: "Nominal Midtrans / Digital",
+                                fillspace: 1.5,
+                                css: { "text-align": "right", "font-weight": "700", "color": "#2563EB" },
+                                template: function(obj) { return obj.digital_amount > 0 ? formatRupiah(obj.digital_amount) : "-"; }
+                              },
+                              {
+                                id: "total_amount",
+                                header: "Total Omzet",
+                                fillspace: 2,
+                                css: { "text-align": "right", "font-weight": "800", "color": "#ED1C24" },
+                                template: function(obj) { return formatRupiah(obj.total_amount); }
+                              }
+                            ]
                           }
                         ]
                       }
@@ -1127,7 +1164,7 @@
                               <div style="display:flex;align-items:center;height:100%;">
                                 <span style="font-size:16px;font-weight:800;color:#0F172A;letter-spacing:0.3px;">📦 KATALOG & STOK PRODUK</span>
                                 <span style="font-size:11px;color:#ED1C24;font-weight:700;margin-left:14px;background:#FEF2F2;padding:3px 8px;border-radius:4px;border:1px solid #FECACA;">
-                                  ⚠️ Merah Tebal = Stok Kritis (&le; 10 unit)
+                                  ⚠️ Merah Tebal = Stok Kritis (&le; 5 unit)
                                 </span>
                               </div>
                             `,
@@ -1169,7 +1206,7 @@
                         headerRowHeight: 40,
                         scheme: {
                           $change: function(item) {
-                            if (Number(item.stock_qty) <= 10) {
+                            if (Number(item.stock_qty) <= 5) {
                               item.$css = "row-low-stock";
                             }
                           }
@@ -1191,7 +1228,7 @@
                             css: { "text-align": "center" },
                             template: function(obj) {
                               const s = Number(obj.stock_qty) || 0;
-                              if (s <= 10) {
+                              if (s <= 5) {
                                 return `<span style="color:#ED1C24;font-weight:900;">${s} (Kritis)</span>`;
                               }
                               return `<span style="font-weight:700;color:#1E293B;">${s}</span>`;
@@ -1208,8 +1245,8 @@
         ]
       });
 
-      // Default pilih menu pertama (Dashboard)
-      $$("manager_sidebar").select("menu_dashboard");
+      // Default pilih menu pertama (Laporan Penjualan)
+      $$("manager_sidebar").select("menu_laporan");
 
       // Load seluruh data secara bersamaan agar langsung tersedia saat membuka menu apapun
       loadSalesReport();
