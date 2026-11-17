@@ -1,12 +1,11 @@
 from werkzeug.security import generate_password_hash
 from database import db
 
-# Mengakses koleksi MongoDB
 master_users = db["master_users"]
 master_stores = db["master_stores"]
 
 # Daftar 4 Role Resmi sesuai Blueprint Bagian 2 (didukung alias kompatibel)
-ALLOWED_ROLES = ["SYS_ADMIN", "ADMIN_PRODUK", "ADMIN_HQ", "MANAGER", "KASIR", "CASHIER"]
+ALLOWED_ROLES = ["SYS_ADMIN", "ADMIN_PRODUK", "MANAGER", "KASIR"]
 
 
 def clean_text(value):
@@ -96,7 +95,7 @@ def create_user(data):
     # 3. Validasi Store ID berdasarkan Role (Blueprint Bagian 2 & 3.2)
     raw_store_id = data.get("store_id")
 
-    if role in ["SYS_ADMIN", "ADMIN_PRODUK", "ADMIN_HQ"]:
+    if role in ["SYS_ADMIN", "ADMIN_PRODUK"]:
         if raw_store_id is not None and raw_store_id != "":
             return {
                 "error": f"Role '{role}' adalah akun tingkat pusat, store_id wajib null/kosong"
@@ -190,7 +189,7 @@ def update_user(user_id, data):
     if "store_id" in data or "role" in data:
         store_target = data.get("store_id") if "store_id" in data else user.get("store_id")
 
-        if role_target in ["SYS_ADMIN", "ADMIN_PRODUK", "ADMIN_HQ"]:
+        if role_target in ["SYS_ADMIN", "ADMIN_PRODUK"]:
             if store_target is not None and store_target != "":
                 return {
                     "error": f"Role '{role_target}' tingkat pusat, store_id wajib null"

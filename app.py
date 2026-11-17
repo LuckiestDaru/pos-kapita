@@ -24,8 +24,9 @@ from resources.pos_transaction_resource import (
     PosVoidResource,
     PosReceiptResource,
     PosTodayTransactionsResource,
-    PettyCashListResource,
-    PettyCashTodayResource
+    PosSessionStatusResource,
+    PosSessionOpenResource,
+    PosSessionCloseResource
 )
 
 
@@ -83,14 +84,15 @@ def create_app():
     # 9. Endpoint POS Cashier & Transaction Engine
     api.add_resource(PosCatalogResource, "/api/pos/products")
     api.add_resource(PosCalculateResource, "/api/pos/calculate")
-    api.add_resource(PosCheckoutResource, "/api/pos/checkout")
+    api.add_resource(PosCheckoutResource, "/api/pos/checkout", "/api/pos/transactions")
     api.add_resource(PosVoidResource, "/api/pos/transactions/<string:transaction_id>/void")
     api.add_resource(PosReceiptResource, "/api/pos/transactions/<string:transaction_id>/receipt")
     api.add_resource(PosTodayTransactionsResource, "/api/pos/transactions/today")
 
-    # 10. Endpoint Petty Cash (Kas Laci Kasir)
-    api.add_resource(PettyCashListResource, "/api/pos/petty-cash")
-    api.add_resource(PettyCashTodayResource, "/api/pos/petty-cash/today")
+    # 10. Endpoint Register Sessions (Buka / Tutup Sesi Kasir)
+    api.add_resource(PosSessionStatusResource, "/api/pos/session/status")
+    api.add_resource(PosSessionOpenResource, "/api/pos/session/open")
+    api.add_resource(PosSessionCloseResource, "/api/pos/session/close")
 
     @app.after_request
     def add_cors_headers(response):

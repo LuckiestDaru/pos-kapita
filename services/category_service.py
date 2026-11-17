@@ -37,7 +37,7 @@ def get_category_by_id(category_id):
 def create_category(data):
     """
     Membuat kategori baru di master_categories.
-    Hanya untuk ADMIN_HQ.
+    Hanya untuk ADMIN_PRODUK.
     """
     raw_name = data.get("category_name")
     if not isinstance(raw_name, str) or not raw_name.strip():

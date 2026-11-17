@@ -62,7 +62,7 @@ def test_sysadmin_sukses_membuat_user_pusat_admin_hq(client, sysadmin_headers):
         "username": "admin_audit",
         "password": "password123",
         "full_name": "Auditor Pusat",
-        "role": "ADMIN_HQ",
+        "role": "ADMIN_PRODUK",
         "store_id": None
     }
     response = client.post("/api/users", json=payload, headers=sysadmin_headers)
@@ -70,7 +70,7 @@ def test_sysadmin_sukses_membuat_user_pusat_admin_hq(client, sysadmin_headers):
 
     data = response.get_json()["data"]
     assert data["username"] == "admin_audit"
-    assert data["role"] == "ADMIN_HQ"
+    assert data["role"] == "ADMIN_PRODUK"
     assert data["store_id"] is None
     assert "password_hash" not in data
 
@@ -103,7 +103,7 @@ def test_gagal_buat_user_pusat_jika_diberi_store_id(client, sysadmin_headers):
     payload = {
         "username": "hq_nyasar",
         "password": "password123",
-        "role": "ADMIN_HQ",
+        "role": "ADMIN_PRODUK",
         "store_id": "STR-JKT-001"  # Ini melanggar aturan blueprint!
     }
     response = client.post("/api/users", json=payload, headers=sysadmin_headers)
@@ -120,7 +120,7 @@ def test_sysadmin_sukses_membuat_user_kasir_cabang(client, sysadmin_headers):
         "username": "kasir_siti",
         "password": "kasir123password",
         "full_name": "Siti Aminah",
-        "role": "CASHIER",
+        "role": "KASIR",
         "store_id": "STR-JKT-001"
     }
     response = client.post("/api/users", json=payload, headers=sysadmin_headers)
@@ -142,7 +142,7 @@ def test_gagal_buat_user_kasir_tanpa_store_id(client, sysadmin_headers):
     payload = {
         "username": "kasir_tanpa_toko",
         "password": "password123",
-        "role": "CASHIER",
+        "role": "KASIR",
         "store_id": None
     }
     response = client.post("/api/users", json=payload, headers=sysadmin_headers)
@@ -155,7 +155,7 @@ def test_gagal_buat_user_kasir_dengan_store_id_fiktif(client, sysadmin_headers):
     payload = {
         "username": "kasir_hantu",
         "password": "password123",
-        "role": "CASHIER",
+        "role": "KASIR",
         "store_id": "STR-GHO-999"  # Toko fiktif
     }
     response = client.post("/api/users", json=payload, headers=sysadmin_headers)
@@ -168,7 +168,7 @@ def test_gagal_buat_user_dengan_username_duplikat(client, sysadmin_headers):
     payload = {
         "username": "kasir",  # Sudah ada di fixture
         "password": "password123",
-        "role": "CASHIER",
+        "role": "KASIR",
         "store_id": "STR-JKT-001"
     }
     response = client.post("/api/users", json=payload, headers=sysadmin_headers)
@@ -261,7 +261,7 @@ def test_user_kebal_nosql_injection(client, sysadmin_headers):
     payload = {
         "username": {"$gt": ""},
         "password": "password123",
-        "role": "ADMIN_HQ"
+        "role": "ADMIN_PRODUK"
     }
     response = client.post("/api/users", json=payload, headers=sysadmin_headers)
     assert response.status_code == 400
@@ -276,7 +276,7 @@ def test_user_menyimpan_data_raw_asli_tanpa_rusak_html(client, sysadmin_headers)
         "username": "user_raw_test",
         "password": "password123",
         "full_name": "Budi & Rekan (O'Connor) <Senior>",
-        "role": "ADMIN_HQ"
+        "role": "ADMIN_PRODUK"
     }
     response = client.post("/api/users", json=payload, headers=sysadmin_headers)
     assert response.status_code == 201

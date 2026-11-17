@@ -370,7 +370,7 @@
     const token = localStorage.getItem("pos_token");
     const currentUsername = localStorage.getItem("pos_username") || "kasir";
     const currentStoreId = localStorage.getItem("pos_store_id") || "STR-JKT-001";
-    const currentRole = localStorage.getItem("pos_role") || "CASHIER";
+    const currentRole = localStorage.getItem("pos_role") || "KASIR";
 
     document.getElementById("disp-user").textContent = currentUsername;
     document.getElementById("disp-store").textContent = "CABANG: " + currentStoreId;
@@ -525,6 +525,16 @@
     // B. Tambah Produk ke Keranjang Belanja
     function addProductToCart(item) {
       if (!item) return;
+
+      if (!activeSession) {
+        webix.alert({
+          title: "Sesi Belum Dibuka",
+          text: "Silakan Buka Sesi di Tab Manajemen Sesi untuk mulai berjualan.",
+          type: "alert-warning"
+        });
+        return;
+      }
+
       const itemId = item.id || item._id;
       const targetProd = catalogCache.find(p => (p.id === itemId || p._id === itemId)) || item;
       const prodName = targetProd.name || targetProd.product_name || "Produk";
@@ -771,6 +781,15 @@
 
     // H. Buka Modal Pembayaran (Checkout)
     async function openPaymentDialog() {
+      if (!activeSession) {
+        webix.alert({
+          title: "Sesi Belum Dibuka",
+          text: "Silakan Buka Sesi di Tab Manajemen Sesi untuk mulai berjualan.",
+          type: "alert-warning"
+        });
+        return;
+      }
+
       const cartTable = $$("cart_grid");
       if (!cartTable || cartTable.count() === 0) {
         webix.alert({ title: "Perhatian", text: "Keranjang belanja masih kosong! Silakan klik produk di sebelah kiri terlebih dahulu.", type: "alert-warning" });
@@ -788,114 +807,122 @@
 
       const grandTotal = currentCalculation.grand_total;
 
-      if ($$("win_checkout_modal")) {
-        $$("win_checkout_modal").destructor();
+      if (!$$("win_checkout_modal")) {
+        webix.ui({
+          view: "window",
+          id: "win_checkout_modal",
+          head: "PEMBAYARAN TRANSAKSI (CASH)",
+          modal: true,
+          close: true,
+          position: "center",
+          width: 440,
+          body: {
+            padding: 16,
+            rows: [
+              {
+                id: "disp_checkout_total",
+                template: function(obj) {
+                  return `
+                    <div style="background:#FEF2F2;border:1px solid #FCA5A5;padding:12px;border-radius:4px;text-align:center;">
+                      <div style="font-size:12px;font-weight:700;color:#991B1B;">TOTAL YANG HARUS DIBAYAR</div>
+                      <div style="font-size:30px;font-weight:900;color:#D32F2F;font-family:monospace;">${formatRupiah(obj.amount || 0)}</div>
+                    </div>
+                  `;
+                },
+                autoheight: true,
+                data: { amount: grandTotal }
+              },
+              { height: 12 },
+              {
+                view: "text",
+                id: "txt_cash_tendered",
+                label: "Uang Tunai Kasir (Rp)",
+                labelPosition: "top",
+                value: grandTotal,
+                height: 44,
+                on: {
+                  onTimedKeyPress: function() {
+                    calculatePaymentChange();
+                  },
+                  onEnter: function() {
+                    executeCheckoutPayment();
+                  }
+                }
+              },
+              { height: 6 },
+              // Shortcut Tombol Uang Pas / Nominal
+              {
+                cols: [
+                  {
+                    view: "button",
+                    value: "UANG PAS",
+                    height: 32,
+                    click: function() {
+                      if (currentCalculation) {
+                        $$("txt_cash_tendered").setValue(currentCalculation.grand_total);
+                        calculatePaymentChange();
+                      }
+                    }
+                  },
+                  { width: 6 },
+                  {
+                    view: "button",
+                    value: "50.000",
+                    height: 32,
+                    click: function() {
+                      $$("txt_cash_tendered").setValue(50000);
+                      calculatePaymentChange();
+                    }
+                  },
+                  { width: 6 },
+                  {
+                    view: "button",
+                    value: "100.000",
+                    height: 32,
+                    click: function() {
+                      $$("txt_cash_tendered").setValue(100000);
+                      calculatePaymentChange();
+                    }
+                  }
+                ]
+              },
+              { height: 10 },
+              {
+                id: "disp_change_box",
+                template: `
+                  <div style="background:#F0FDF4;border:1px solid #BBF7D0;padding:10px 14px;border-radius:4px;display:flex;justify-content:space-between;align-items:center;">
+                    <span style="font-size:12px;font-weight:700;color:#166534;">KEMBALIAN:</span>
+                    <span id="disp-change-val" style="font-size:18px;font-weight:800;color:#15803D;font-family:monospace;">Rp 0</span>
+                  </div>
+                `,
+                autoheight: true
+              },
+              { height: 14 },
+              {
+                view: "button",
+                value: "PROSES TRANSAKSI (ENTER)",
+                height: 48,
+                css: "btn-pay-now",
+                click: executeCheckoutPayment
+              }
+            ]
+          }
+        });
       }
 
-      webix.ui({
-        view: "window",
-        id: "win_checkout_modal",
-        head: "PEMBAYARAN TRANSAKSI (CASH)",
-        modal: true,
-        close: true,
-        position: "center",
-        width: 440,
-        on: {
-          onHide: function() {
-            this.destructor();
-          }
-        },
-        body: {
-          padding: 16,
-          rows: [
-            {
-              template: `
-                <div style="background:#FEF2F2;border:1px solid #FCA5A5;padding:12px;border-radius:4px;text-align:center;">
-                  <div style="font-size:12px;font-weight:700;color:#991B1B;">TOTAL YANG HARUS DIBAYAR</div>
-                  <div style="font-size:30px;font-weight:900;color:#D32F2F;font-family:monospace;">${formatRupiah(grandTotal)}</div>
-                </div>
-              `,
-              autoheight: true
-            },
-            { height: 12 },
-            {
-              view: "text",
-              id: "txt_cash_tendered",
-              label: "Uang Tunai Kasir (Rp)",
-              labelPosition: "top",
-              value: grandTotal,
-              height: 44,
-              on: {
-                onTimedKeyPress: function() {
-                  calculatePaymentChange(grandTotal);
-                }
-              }
-            },
-            { height: 6 },
-            // Shortcut Tombol Uang Pas / Nominal
-            {
-              cols: [
-                {
-                  view: "button",
-                  value: "UANG PAS",
-                  height: 32,
-                  click: function() {
-                    $$("txt_cash_tendered").setValue(grandTotal);
-                    calculatePaymentChange(grandTotal);
-                  }
-                },
-                { width: 6 },
-                {
-                  view: "button",
-                  value: "50.000",
-                  height: 32,
-                  click: function() {
-                    $$("txt_cash_tendered").setValue(50000);
-                    calculatePaymentChange(grandTotal);
-                  }
-                },
-                { width: 6 },
-                {
-                  view: "button",
-                  value: "100.000",
-                  height: 32,
-                  click: function() {
-                    $$("txt_cash_tendered").setValue(100000);
-                    calculatePaymentChange(grandTotal);
-                  }
-                }
-              ]
-            },
-            { height: 10 },
-            {
-              id: "disp_change_box",
-              template: `
-                <div style="background:#F0FDF4;border:1px solid #BBF7D0;padding:10px 14px;border-radius:4px;display:flex;justify-content:space-between;align-items:center;">
-                  <span style="font-size:12px;font-weight:700;color:#166534;">KEMBALIAN:</span>
-                  <span id="disp-change-val" style="font-size:18px;font-weight:800;color:#15803D;font-family:monospace;">Rp 0</span>
-                </div>
-              `,
-              autoheight: true
-            },
-            { height: 14 },
-            {
-              view: "button",
-              value: "PROSES TRANSAKSI (ENTER)",
-              height: 48,
-              css: "btn-pay-now",
-              click: executeCheckoutPayment
-            }
-          ]
-        }
-      }).show();
+      $$("disp_checkout_total").setValues({ amount: grandTotal });
+      $$("txt_cash_tendered").setValue(grandTotal);
+      $$("win_checkout_modal").show();
 
       setTimeout(() => {
-        calculatePaymentChange(grandTotal);
+        calculatePaymentChange();
         if ($$("txt_cash_tendered")) $$("txt_cash_tendered").focus();
       }, 100);
     }
 
-    function calculatePaymentChange(grandTotal) {
+    function calculatePaymentChange() {
+      if (!currentCalculation || !$$("txt_cash_tendered")) return;
+      const grandTotal = currentCalculation.grand_total;
       const inputVal = Number($$("txt_cash_tendered").getValue()) || 0;
       const change = inputVal - grandTotal;
       const elChange = document.getElementById("disp-change-val");
@@ -954,7 +981,7 @@
 
       const trxDoc = res.data.data;
       if ($$("win_checkout_modal")) {
-        $$("win_checkout_modal").destructor();
+        $$("win_checkout_modal").hide();
       }
 
       // Ambil struk resmi dari backend
@@ -969,6 +996,9 @@
 
       // Refresh stok katalog produk
       loadCatalogProducts();
+
+      // Refresh status dan agregasi sesi kasir setelah transaksi
+      checkSessionStatus();
     }
 
     // Helper sanitasi teks untuk template HTML Webix
@@ -1052,6 +1082,8 @@
     }
 
     // K. Modal Cetak Struk Kasir
+    let currentReceiptContent = "";
+
     async function loadAndShowReceiptModal(trxId) {
       const res = await apiCall(`/api/pos/transactions/${trxId}/receipt`, "GET");
       let receiptText = "";
@@ -1060,71 +1092,81 @@
       } else {
         receiptText = `[STRUK TRANSAKSI ${trxId}]\nBerhasil dicatat di sistem POS.`;
       }
+      currentReceiptContent = receiptText;
 
-      if ($$("win_struk_modal")) {
-        $$("win_struk_modal").destructor();
+      if (!$$("win_struk_modal")) {
+        webix.ui({
+          view: "window",
+          id: "win_struk_modal",
+          head: "STRUK PENJUALAN KASIR",
+          modal: true,
+          close: true,
+          position: "center",
+          width: 440,
+          body: {
+            padding: 12,
+            rows: [
+              {
+                id: "disp_receipt_box",
+                template: function(obj) {
+                  return `<div class="receipt-print-box">${escapeHtml(obj.text || "")}</div>`;
+                },
+                autoheight: true,
+                data: { text: receiptText }
+              },
+              { height: 10 },
+              {
+                cols: [
+                  {
+                    view: "button",
+                    value: "TUTUP",
+                    height: 40,
+                    click: function() {
+                      $$("win_struk_modal").hide();
+                    }
+                  },
+                  { width: 8 },
+                  {
+                    view: "button",
+                    value: "🖨️ CETAK STRUK",
+                    height: 40,
+                    css: "btn-pay-now",
+                    click: function() {
+                      printReceiptDocument(currentReceiptContent);
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        });
       }
 
-      webix.ui({
-        view: "window",
-        id: "win_struk_modal",
-        head: "STRUK PENJUALAN KASIR",
-        modal: true,
-        close: true,
-        position: "center",
-        width: 440,
-        on: {
-          onHide: function() {
-            this.destructor();
-          }
-        },
-        body: {
-          padding: 12,
-          rows: [
-            {
-              template: `<div class="receipt-print-box">${escapeHtml(receiptText)}</div>`,
-              autoheight: true
-            },
-            { height: 10 },
-            {
-              cols: [
-                {
-                  view: "button",
-                  value: "TUTUP",
-                  height: 40,
-                  click: function() {
-                    $$("win_struk_modal").close();
-                  }
-                },
-                { width: 8 },
-                {
-                  view: "button",
-                  value: "🖨️ CETAK STRUK",
-                  height: 40,
-                  css: "btn-pay-now",
-                  click: function() {
-                    printReceiptDocument(receiptText);
-                  }
-                }
-              ]
-            }
-          ]
-        }
-      }).show();
+      $$("disp_receipt_box").setValues({ text: receiptText });
+      $$("win_struk_modal").show();
     }
 
     // ==========================================
-    // 5. TAB 2: RIWAYAT TRANSAKSI HARIAN
+    // 5. TAB 2: RIWAYAT TRANSAKSI (SESI INI)
     // ==========================================
+    let transactionCache = {};
+    let currentDetailTrxId = null;
+
     async function loadTodayTransactions() {
       const res = await apiCall("/api/pos/transactions/today", "GET");
       if (!res || !res.ok) {
-        webix.message({ type: "error", text: "Gagal memuat riwayat transaksi hari ini." });
+        webix.message({ type: "error", text: "Gagal memuat riwayat transaksi sesi ini." });
         return;
       }
 
       const trxList = res.data.data || [];
       const summary = res.data.summary || { total_transactions: 0, total_revenue: 0 };
+
+      // Simpan riwayat transaksi ke memori untuk popup detail
+      transactionCache = {};
+      trxList.forEach(t => {
+        transactionCache[t._id] = t;
+      });
 
       // Update ringkasan teks tebal di atas tabel
       const elCount = document.getElementById("hist-total-trx");
@@ -1150,85 +1192,277 @@
         $$("history_grid").clearAll();
         $$("history_grid").parse(formatted);
       }
+      if ($$("session_trx_grid")) {
+        $$("session_trx_grid").clearAll();
+        $$("session_trx_grid").parse(formatted);
+      }
     }
 
-    // ==========================================
-    // 6. TAB 3: KAS KASIR (PETTY CASH)
-    // ==========================================
-    async function loadTodayPettyCash() {
-      const res = await apiCall("/api/pos/petty-cash/today", "GET");
-      if (!res || !res.ok) {
-        webix.message({ type: "error", text: "Gagal memuat mutasi kas laci kasir." });
+    // Modal Detail Transaksi (Barang yang Dibeli, Total Diskon & Tombol Cetak Struk)
+    function showTransactionDetailModal(trxId) {
+      if (!trxId) return;
+      const trx = transactionCache[trxId];
+      if (!trx) {
+        webix.message({ type: "error", text: "Detail data transaksi tidak ditemukan di memori." });
         return;
       }
 
-      const logs = res.data.data || [];
-      const summary = res.data.summary || { total_in: 0, total_out: 0, net_balance: 0 };
+      currentDetailTrxId = trxId;
 
-      // Update ringkasan kas laci
-      const elIn = document.getElementById("petty-total-in");
-      const elOut = document.getElementById("petty-total-out");
-      const elNet = document.getElementById("petty-net-balance");
+      const items = trx.items || [];
+      const promoDisc = Number(trx.total_promo_discount) || 0;
+      const voucherDisc = Number(trx.voucher_discount) || 0;
+      const totalDisc = promoDisc + voucherDisc;
+      const grossSub = Number(trx.gross_subtotal) || (Number(trx.grand_total) + totalDisc);
+      const grandTotal = Number(trx.grand_total) || 0;
+      const statusBadge = (trx.status === "VOIDED" || trx.status === "Void")
+        ? `<span style="color:#DC2626;font-weight:700;background:#FEE2E2;padding:2px 8px;border-radius:3px;font-size:12px;">VOID / DIBATALKAN</span>`
+        : `<span style="color:#16A34A;font-weight:700;background:#DCFCE7;padding:2px 8px;border-radius:3px;font-size:12px;">SUCCESS / LUNAS</span>`;
 
-      if (elIn) elIn.textContent = formatRupiah(summary.total_in);
-      if (elOut) elOut.textContent = formatRupiah(summary.total_out);
-      if (elNet) elNet.textContent = formatRupiah(summary.net_balance);
+      const timeFormatted = trx.created_at ? trx.created_at.replace("T", " ").slice(0, 19) : "-";
 
-      // Format data untuk Datatable
-      const formatted = logs.map(l => {
-        const timePart = l.created_at ? l.created_at.split("T")[1]?.slice(0, 5) : "-";
-        const typeLabel = l.type === "IN" ? "Kas Masuk" : "Kas Keluar";
-        return {
-          id: l._id,
-          time: timePart,
-          type: typeLabel,
-          amount: l.amount,
-          note: l.description || "-"
-        };
+      let itemsRowsHtml = "";
+      items.forEach((it, idx) => {
+        const pName = escapeHtml(it.product_name || it.product_id || "Produk");
+        const qty = it.qty || 1;
+        const price = formatRupiah(it.base_price || (it.line_gross ? Math.round(it.line_gross / qty) : 0));
+        const subtotal = formatRupiah(it.line_gross || ((it.base_price || 0) * qty));
+        itemsRowsHtml += `
+          <tr>
+            <td style="padding:6px 8px;border-bottom:1px solid #F3F4F6;text-align:center;color:#6B7280;font-size:12px;">${idx + 1}</td>
+            <td style="padding:6px 8px;border-bottom:1px solid #F3F4F6;font-weight:600;color:#1F2937;font-size:13px;">${pName}</td>
+            <td style="padding:6px 8px;border-bottom:1px solid #F3F4F6;text-align:center;font-weight:700;color:#111827;font-size:13px;">${qty}</td>
+            <td style="padding:6px 8px;border-bottom:1px solid #F3F4F6;text-align:right;color:#4B5563;font-size:13px;font-family:monospace;">${price}</td>
+            <td style="padding:6px 8px;border-bottom:1px solid #F3F4F6;text-align:right;font-weight:700;color:#111827;font-size:13px;font-family:monospace;">${subtotal}</td>
+          </tr>
+        `;
       });
 
-      if ($$("cash_log_grid")) {
-        $$("cash_log_grid").clearAll();
-        $$("cash_log_grid").parse(formatted);
+      if (items.length === 0) {
+        itemsRowsHtml = `<tr><td colspan="5" style="padding:12px;text-align:center;color:#9CA3AF;">Tidak ada daftar item.</td></tr>`;
+      }
+
+      let discountDetailsHtml = "";
+      if (totalDisc > 0) {
+        discountDetailsHtml = `
+          <div style="background:#FEF2F2;border:1px dashed #FCA5A5;border-radius:6px;padding:8px 12px;margin-top:10px;font-size:12px;">
+            <div style="display:flex;justify-content:space-between;color:#991B1B;font-weight:700;">
+              <span>TOTAL DISKON:</span>
+              <span style="font-family:monospace;font-size:14px;">-${formatRupiah(totalDisc)}</span>
+            </div>
+            ${promoDisc > 0 ? `<div style="display:flex;justify-content:space-between;color:#B91C1C;margin-top:4px;"><span>• Diskon Promo (Tier 1/2/3):</span><span style="font-family:monospace;">-${formatRupiah(promoDisc)}</span></div>` : ""}
+            ${voucherDisc > 0 ? `<div style="display:flex;justify-content:space-between;color:#B91C1C;margin-top:2px;"><span>• Kupon / Voucher (${escapeHtml(trx.voucher_code || "VOUCHER")}):</span><span style="font-family:monospace;">-${formatRupiah(voucherDisc)}</span></div>` : ""}
+          </div>
+        `;
+      } else {
+        discountDetailsHtml = `
+          <div style="background:#F9FAFB;border:1px solid #E5E7EB;border-radius:6px;padding:6px 12px;margin-top:10px;display:flex;justify-content:space-between;font-size:12px;color:#6B7280;">
+            <span>Total Diskon:</span>
+            <span style="font-family:monospace;">Rp 0</span>
+          </div>
+        `;
+      }
+
+      const modalHtml = `
+        <div style="font-family:sans-serif;padding:4px;">
+          <!-- Header Info Transaksi -->
+          <div style="background:#F9FAFB;border:1px solid #E5E7EB;border-radius:6px;padding:12px 14px;margin-bottom:12px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+              <span style="font-size:14px;font-weight:800;color:#111827;font-family:monospace;">${escapeHtml(trx._id)}</span>
+              ${statusBadge}
+            </div>
+            <div style="display:flex;justify-content:space-between;font-size:12px;color:#6B7280;">
+              <span>Waktu: <strong style="color:#374151;">${timeFormatted}</strong></span>
+              <span>Metode: <strong style="color:#374151;">${escapeHtml(trx.payment_method || "CASH")}</strong></span>
+            </div>
+          </div>
+
+          <!-- Tabel Barang yang Dibeli -->
+          <div style="max-height:220px;overflow-y:auto;border:1px solid #E5E7EB;border-radius:6px;">
+            <table style="width:100%;border-collapse:collapse;font-size:13px;text-align:left;">
+              <thead>
+                <tr style="background:#F3F4F6;color:#374151;font-size:11px;font-weight:700;text-transform:uppercase;">
+                  <th style="padding:6px 8px;width:30px;text-align:center;">#</th>
+                  <th style="padding:6px 8px;">Produk</th>
+                  <th style="padding:6px 8px;width:50px;text-align:center;">Qty</th>
+                  <th style="padding:6px 8px;width:95px;text-align:right;">Harga</th>
+                  <th style="padding:6px 8px;width:105px;text-align:right;">Subtotal</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${itemsRowsHtml}
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Rincian Diskon & Grand Total -->
+          ${discountDetailsHtml}
+
+          <div style="background:#F0FDF4;border:1px solid #BBF7D0;border-radius:6px;padding:10px 14px;margin-top:10px;display:flex;justify-content:space-between;align-items:center;">
+            <div>
+              <div style="font-size:11px;font-weight:700;color:#166534;text-transform:uppercase;">GRAND TOTAL</div>
+              <div style="font-size:11px;color:#15803D;">Subtotal Kotor: ${formatRupiah(grossSub)}</div>
+            </div>
+            <div style="font-size:24px;font-weight:900;color:#15803D;font-family:monospace;">${formatRupiah(grandTotal)}</div>
+          </div>
+        </div>
+      `;
+
+      if (!$$("win_detail_trx_modal")) {
+        webix.ui({
+          view: "window",
+          id: "win_detail_trx_modal",
+          head: "DETAIL TRANSAKSI",
+          modal: true,
+          close: true,
+          position: "center",
+          width: 540,
+          body: {
+            padding: 12,
+            rows: [
+              {
+                id: "disp_detail_trx_body",
+                template: function(obj) {
+                  return obj.html || "";
+                },
+                autoheight: true,
+                data: { html: modalHtml }
+              },
+              { height: 10 },
+              {
+                cols: [
+                  {
+                    view: "button",
+                    value: "TUTUP",
+                    height: 42,
+                    click: function() {
+                      $$("win_detail_trx_modal").hide();
+                    }
+                  },
+                  { width: 10 },
+                  {
+                    view: "button",
+                    value: "🖨️ CETAK STRUK",
+                    height: 42,
+                    css: "btn-pay-now",
+                    click: function() {
+                      if (currentDetailTrxId) {
+                        loadAndShowReceiptModal(currentDetailTrxId);
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        });
+      }
+
+      $$("disp_detail_trx_body").setValues({ html: modalHtml });
+      $$("win_detail_trx_modal").show();
+    }
+
+    // ==========================================
+    // 6. TAB 3: MANAJEMEN SESI (REGISTER SESSIONS)
+    // ==========================================
+    let activeSession = null;
+
+    function formatSessionTime(dtStr) {
+      if (!dtStr) return "-";
+      try {
+        const d = new Date(dtStr);
+        if (isNaN(d.getTime())) return dtStr;
+        const pad = (n) => String(n).padStart(2, "0");
+        return `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())} WIB`;
+      } catch (e) {
+        return dtStr;
       }
     }
 
-    async function submitPettyCash() {
-      const typeVal = $$("cash_type").getValue(); // "Kas Masuk" atau "Kas Keluar"
-      const amtVal = Number($$("cash_amount").getValue()) || 0;
-      const noteVal = ($$("cash_note").getValue() || "").trim();
+    function setSalesControlsEnabled(enabled) {
+      const btnPay = $$("btn_bayar_sekarang");
+      if (btnPay) {
+        if (enabled) {
+          btnPay.enable();
+          btnPay.setValue("BAYAR SEKARANG (ENTER)");
+        } else {
+          btnPay.disable();
+          btnPay.setValue("⚠️ BUKA SESI TERLEBIH DAHULU");
+        }
+      }
+      const banner = document.getElementById("session_lock_banner");
+      if (banner) {
+        banner.style.display = enabled ? "none" : "flex";
+      }
+    }
 
-      if (amtVal <= 0) {
-        webix.alert({ title: "Validasi", text: "Nominal mutasi kas harus lebih besar dari 0.", type: "alert-warning" });
-        return;
+    async function checkSessionStatus() {
+      const res = await apiCall("/api/pos/session/status", "GET");
+      if (res && res.ok && res.data && res.data.has_active_session) {
+        activeSession = res.data.session;
+        if (res.data.total_cash !== undefined) activeSession.total_cash = res.data.total_cash;
+        if (res.data.total_digital !== undefined) activeSession.total_digital = res.data.total_digital;
+        setSalesControlsEnabled(true);
+        loadTodayTransactions();
+      } else {
+        activeSession = null;
+        setSalesControlsEnabled(false);
+        if ($$("history_grid")) $$("history_grid").clearAll();
+        if ($$("session_trx_grid")) $$("session_trx_grid").clearAll();
       }
 
-      if (!noteVal) {
-        webix.alert({ title: "Validasi", text: "Keterangan mutasi kas wajib diisi.", type: "alert-warning" });
-        return;
+      if ($$("session_content_box")) {
+        $$("session_content_box").refresh();
       }
+      if ($$("session_trx_container")) {
+        if (activeSession) {
+          $$("session_trx_container").show();
+        } else {
+          $$("session_trx_container").hide();
+        }
+      }
+    }
 
-      const typeCode = typeVal === "Kas Masuk" ? "IN" : "OUT";
-      const payload = {
-        store_id: currentStoreId,
-        type: typeCode,
-        amount: amtVal,
-        description: noteVal
-      };
-
-      const res = await apiCall("/api/pos/petty-cash", "POST", payload);
+    async function openCashierSession() {
+      const res = await apiCall("/api/pos/session/open", "POST", { store_id: currentStoreId });
       if (!res || !res.ok) {
-        const msg = (res && res.data && res.data.error) ? res.data.error : "Gagal menyimpan mutasi kas.";
-        webix.alert({ title: "Gagal", text: msg, type: "alert-warning" });
+        const msg = (res && res.data && res.data.error) ? res.data.error : "Gagal membuka sesi kasir.";
+        webix.alert({ title: "Gagal Buka Sesi", text: msg, type: "alert-warning" });
         return;
       }
 
-      webix.message({ type: "success", text: "Mutasi kas berhasil disimpan!" });
-      $$("cash_amount").setValue("");
-      $$("cash_note").setValue("");
+      webix.message({ type: "success", text: "Sesi kasir berhasil dibuka!" });
+      await checkSessionStatus();
+      if ($$("pos_tabbar")) {
+        $$("pos_tabbar").setValue("tab_sales");
+      }
+    }
 
-      // Refresh tabel kas laci
-      loadTodayPettyCash();
+    function confirmCloseCashierSession() {
+      if (!activeSession) return;
+      const cashFormatted = formatRupiah(activeSession.total_cash || 0);
+      webix.confirm({
+        title: "Konfirmasi Tutup Sesi",
+        ok: "Ya, Tutup Sesi",
+        cancel: "Batal",
+        text: `Apakah Anda yakin ingin menutup sesi? Pastikan uang fisik yang terkumpul sesuai dengan Pendapatan Tunai: ${cashFormatted}. Tindakan ini tidak dapat dibatalkan.`
+      }).then(function(result) {
+        if (result) {
+          executeCloseSession();
+        }
+      });
+    }
+
+    async function executeCloseSession() {
+      const res = await apiCall("/api/pos/session/close", "POST", {});
+      if (!res || !res.ok) {
+        const msg = (res && res.data && res.data.error) ? res.data.error : "Gagal menutup sesi kasir.";
+        webix.alert({ title: "Gagal Tutup Sesi", text: msg, type: "alert-warning" });
+        return;
+      }
+
+      webix.message({ type: "success", text: "Sesi kasir berhasil ditutup." });
+      await checkSessionStatus();
     }
 
     // ==========================================
@@ -1247,15 +1481,15 @@
             height: 44,
             options: [
               { id: "tab_sales", value: "🛒 PENJUALAN (KASIR)" },
-              { id: "tab_history", value: "📋 RIWAYAT TRANSAKSI (HARI INI)" },
-              { id: "tab_cashbox", value: "💵 KAS KASIR (LACI UANG)" }
+              { id: "tab_history", value: "📋 RIWAYAT TRANSAKSI (SESI INI)" },
+              { id: "tab_session", value: "⏱️ MANAJEMEN SESI" }
             ],
             on: {
               onChange: function(newTab) {
                 if (newTab === "tab_history") {
                   loadTodayTransactions();
-                } else if (newTab === "tab_cashbox") {
-                  loadTodayPettyCash();
+                } else if (newTab === "tab_session") {
+                  checkSessionStatus();
                 }
               }
             }
@@ -1278,6 +1512,17 @@
                       {
                         padding: { top: 10, left: 14, right: 14, bottom: 8 },
                         rows: [
+                          {
+                            id: "session_banner_view",
+                            borderless: true,
+                            autoheight: true,
+                            template: `
+                              <div id="session_lock_banner" style="display:none;background:#FEF2F2;border:1px solid #FCA5A5;color:#991B1B;padding:8px 12px;border-radius:4px;margin-bottom:8px;font-size:12px;font-weight:700;align-items:center;justify-content:space-between;">
+                                <span>⚠️ Sesi kasir belum dibuka. Buka sesi terlebih dahulu untuk mulai melayani transaksi.</span>
+                                <a href="javascript:void(0)" onclick="$$('pos_tabbar').setValue('tab_session')" style="color:#DC2626;font-weight:800;text-decoration:underline;margin-left:8px;">Buka Sesi</a>
+                              </div>
+                            `
+                          },
                           {
                             view: "text",
                             id: "catalog_search",
@@ -1447,7 +1692,10 @@
                                 view: "text",
                                 id: "txt_voucher",
                                 placeholder: "Kode voucher (misal: HEMAT10)...",
-                                height: 36
+                                height: 36,
+                                on: {
+                                  onEnter: applyVoucher
+                                }
                               },
                               {
                                 view: "button",
@@ -1493,11 +1741,10 @@
                           {
                             view: "button",
                             id: "btn_bayar_sekarang",
-                            value: "BAYAR SEKARANG (ENTER)",
+                            value: "BAYAR SEKARANG",
                             height: 52,
                             css: "btn-pay-now",
-                            click: openPaymentDialog,
-                            hotkey: "enter"
+                            click: openPaymentDialog
                           }
                         ]
                       }
@@ -1507,13 +1754,13 @@
               },
 
               // ==========================================
-              // TAB 2: RIWAYAT TRANSAKSI (HARI INI)
+              // TAB 2: RIWAYAT TRANSAKSI (SESI INI)
               // ==========================================
               {
                 id: "tab_history",
                 padding: 16,
                 rows: [
-                  // Header Rangkuman Transaksi Hari Ini
+                  // Header Rangkuman Transaksi Sesi Ini
                   {
                     id: "history_summary_box",
                     height: 44,
@@ -1521,10 +1768,10 @@
                     template: `
                       <div style="background:#F9FAFB;border:1px solid #E5E7EB;border-radius:4px;padding:10px 16px;display:flex;align-items:center;justify-content:space-between;">
                         <span style="font-size:13px;color:#374151;">
-                          Total Transaksi Hari Ini: <strong id="hist-total-trx" style="color:#D32F2F;font-size:16px;">0</strong>
+                          Total Transaksi Sesi Ini: <strong id="hist-total-trx" style="color:#D32F2F;font-size:16px;">0</strong>
                         </span>
                         <span style="font-size:13px;color:#374151;">
-                          Total Pendapatan: <strong id="hist-total-rev" style="color:#15803D;font-size:17px;font-family:monospace;">Rp 0</strong>
+                          Total Pendapatan Sesi Ini: <strong id="hist-total-rev" style="color:#15803D;font-size:17px;font-family:monospace;">Rp 0</strong>
                         </span>
                       </div>
                     `
@@ -1588,111 +1835,132 @@
                         }
                       }
                     ],
+                    on: {
+                      onItemDblClick: function(id) {
+                        const row = this.getItem(id);
+                        if (row && row.id) {
+                          showTransactionDetailModal(row.id);
+                        }
+                      }
+                    },
                     data: []
                   }
                 ]
               },
 
               // ==========================================
-              // TAB 3: KAS KASIR (LACI UANG / PETTY CASH)
+              // TAB 3: MANAJEMEN SESI (REGISTER SESSIONS)
               // ==========================================
               {
-                id: "tab_cashbox",
-                padding: 20,
+                id: "tab_session",
+                padding: 16,
                 rows: [
                   {
-                    cols: [
-                      // Sisi Kiri: Form Input Mutasi Kas
+                    id: "session_content_box",
+                    borderless: true,
+                    autoheight: true,
+                    template: function() {
+                      if (!activeSession) {
+                        return `
+                          <div style="max-width:520px;margin:30px auto;background:#FFFFFF;border:1px solid #E5E7EB;border-radius:12px;padding:36px 28px;text-align:center;box-shadow:0 4px 6px -1px rgba(0,0,0,0.05);">
+                            <div style="font-size:48px;margin-bottom:12px;">🔒</div>
+                            <div style="font-size:20px;font-weight:800;color:#111827;margin-bottom:8px;">SESI KASIR BELUM DIBUKA</div>
+                            <div style="font-size:13px;color:#6B7280;line-height:1.5;margin-bottom:24px;">
+                              Anda belum dapat melakukan transaksi penjualan. Silakan buka sesi kasir untuk mulai melayani pelanggan.
+                            </div>
+                            <button type="button" class="btn-pay-now" style="width:100%;height:52px;font-size:16px;font-weight:800;border-radius:8px;border:none;cursor:pointer;letter-spacing:0.5px;" onclick="openCashierSession()">
+                              🚀 BUKA SESI
+                            </button>
+                          </div>
+                        `;
+                      }
+
+                      const startTimeFormatted = formatSessionTime(activeSession.start_time);
+                      const cashFormatted = formatRupiah(activeSession.total_cash || 0);
+                      const digitalFormatted = formatRupiah(activeSession.total_digital || 0);
+
+                      return `
+                        <div style="background:#FFFFFF;border:1px solid #E5E7EB;border-radius:10px;padding:16px 20px;margin-bottom:8px;box-shadow:0 1px 3px rgba(0,0,0,0.05);">
+                          <div style="display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #F3F4F6;padding-bottom:10px;margin-bottom:12px;">
+                            <div style="display:flex;align-items:center;gap:12px;">
+                              <span style="font-size:11px;font-weight:700;color:#15803D;background:#DCFCE7;padding:3px 10px;border-radius:4px;letter-spacing:0.5px;">SESI AKTIF (OPEN)</span>
+                              <span style="font-size:15px;font-weight:800;color:#111827;">Ringkasan Sesi Kasir</span>
+                            </div>
+                            <div style="display:flex;gap:10px;">
+                              <button type="button" onclick="checkSessionStatus()" style="background:#F3F4F6;border:1px solid #D1D5DB;border-radius:6px;padding:6px 14px;cursor:pointer;font-size:12px;font-weight:600;color:#374151;">
+                                🔄 Refresh
+                              </button>
+                              <button type="button" style="background:#DC2626;color:#FFFFFF;border:none;border-radius:6px;padding:6px 18px;cursor:pointer;font-size:12px;font-weight:800;letter-spacing:0.3px;" onclick="confirmCloseCashierSession()">
+                                🛑 TUTUP SESI
+                              </button>
+                            </div>
+                          </div>
+
+                          <div style="display:flex;gap:16px;justify-content:space-between;flex-wrap:wrap;">
+                            <div style="flex:1;min-width:180px;background:#F9FAFB;border:1px solid #E5E7EB;border-radius:6px;padding:10px 14px;">
+                              <div style="font-size:11px;color:#6B7280;font-weight:600;text-transform:uppercase;">Waktu Mulai:</div>
+                              <div style="font-size:15px;color:#111827;font-family:monospace;font-weight:700;margin-top:2px;">${startTimeFormatted}</div>
+                            </div>
+                            <div style="flex:1;min-width:180px;background:#F0FDF4;border:1px solid #BBF7D0;border-radius:6px;padding:10px 14px;">
+                              <div style="font-size:11px;color:#166534;font-weight:600;text-transform:uppercase;">Pendapatan Tunai:</div>
+                              <div style="font-size:16px;color:#15803D;font-family:monospace;font-weight:800;margin-top:2px;">${cashFormatted}</div>
+                            </div>
+                            <div style="flex:1;min-width:180px;background:#EFF6FF;border:1px solid #BFDBFE;border-radius:6px;padding:10px 14px;">
+                              <div style="font-size:11px;color:#1E40AF;font-weight:600;text-transform:uppercase;">Pendapatan Non-Tunai (Digital):</div>
+                              <div style="font-size:16px;color:#2563EB;font-family:monospace;font-weight:800;margin-top:2px;">${digitalFormatted}</div>
+                            </div>
+                          </div>
+                        </div>
+                      `;
+                    }
+                  },
+                  // Riwayat Transaksi Sesi Ini di Tab 3
+                  {
+                    id: "session_trx_container",
+                    rows: [
                       {
-                        width: 400,
-                        rows: [
-                          { template: "<div style='font-size:14px;font-weight:800;color:#111827;margin-bottom:6px;'>INPUT MUTASI LACI KASIR</div>", borderless: true, height: 30 },
-                          {
-                            view: "form",
-                            id: "form_cashbox",
-                            elements: [
-                              {
-                                view: "combo",
-                                id: "cash_type",
-                                label: "Tipe Mutasi",
-                                labelPosition: "top",
-                                value: "Kas Masuk",
-                                options: ["Kas Masuk", "Kas Keluar"]
-                              },
-                              {
-                                view: "text",
-                                id: "cash_amount",
-                                label: "Nominal (Rp)",
-                                labelPosition: "top",
-                                placeholder: "Contoh: 100000"
-                              },
-                              {
-                                view: "textarea",
-                                id: "cash_note",
-                                label: "Keterangan",
-                                labelPosition: "top",
-                                height: 85,
-                                placeholder: "Keterangan mutasi kas..."
-                              },
-                              {
-                                view: "button",
-                                value: "SIMPAN MUTASI KAS",
-                                height: 46,
-                                css: "btn-pay-now",
-                                click: submitPettyCash
-                              }
-                            ]
-                          }
-                        ]
+                        height: 36,
+                        template: "<div style='font-size:14px;font-weight:800;color:#111827;padding:8px 2px;'>📋 RIWAYAT TRANSAKSI SESI INI</div>",
+                        borderless: true
                       },
-
-                      { width: 24 },
-
-                      // Sisi Kanan: Tabel Riwayat Mutasi Hari Ini
                       {
-                        rows: [
+                        view: "datatable",
+                        id: "session_trx_grid",
+                        select: "row",
+                        headerRowHeight: 34,
+                        rowHeight: 38,
+                        columns: [
+                          { id: "id", header: "ID TRANSAKSI", width: 220 },
+                          { id: "time", header: "JAM", width: 90 },
                           {
-                            id: "petty_summary_box",
-                            height: 44,
-                            borderless: true,
-                            template: `
-                              <div style="background:#F9FAFB;border:1px solid #E5E7EB;border-radius:4px;padding:10px 14px;display:flex;align-items:center;justify-content:space-between;font-size:12px;">
-                                <span>Kas Masuk: <strong id="petty-total-in" style="color:#15803D;font-family:monospace;">Rp 0</strong></span>
-                                <span>Kas Keluar: <strong id="petty-total-out" style="color:#DC2626;font-family:monospace;">Rp 0</strong></span>
-                                <span>Saldo Laci Kasir: <strong id="petty-net-balance" style="color:#1E40AF;font-family:monospace;font-size:13px;">Rp 0</strong></span>
-                              </div>
-                            `
+                            id: "total",
+                            header: "TOTAL",
+                            width: 140,
+                            template: function(obj) { return formatRupiah(obj.total); }
                           },
-                          { height: 8 },
+                          { id: "items_count", header: "QTY ITEM", width: 95 },
+                          { id: "payment", header: "METODE", width: 100 },
                           {
-                            view: "datatable",
-                            id: "cash_log_grid",
-                            headerRowHeight: 34,
-                            rowHeight: 38,
-                            columns: [
-                              { id: "time", header: "JAM", width: 80 },
-                              {
-                                id: "type",
-                                header: "TIPE",
-                                width: 120,
-                                template: function(obj) {
-                                  if (obj.type === "Kas Masuk") {
-                                    return `<span style="color:#16A34A;font-weight:700;">+ ${obj.type}</span>`;
-                                  }
-                                  return `<span style="color:#DC2626;font-weight:700;">- ${obj.type}</span>`;
-                                }
-                              },
-                              {
-                                id: "amount",
-                                header: "NOMINAL",
-                                width: 140,
-                                template: function(obj) { return formatRupiah(obj.amount); }
-                              },
-                              { id: "note", header: "KETERANGAN", fillspace: true }
-                            ],
-                            data: []
+                            id: "status",
+                            header: "STATUS",
+                            fillspace: true,
+                            template: function(obj) {
+                              if (obj.status === "VOIDED" || obj.status === "Void") {
+                                return `<span style="color:#DC2626;font-weight:700;background:#FEE2E2;padding:2px 8px;border-radius:3px;">VOID / DIBATALKAN</span>`;
+                              }
+                              return `<span style="color:#16A34A;font-weight:700;background:#DCFCE7;padding:2px 8px;border-radius:3px;">SUCCESS / LUNAS</span>`;
+                            }
                           }
-                        ]
+                        ],
+                        on: {
+                          onItemDblClick: function(id) {
+                            const row = this.getItem(id);
+                            if (row && row.id) {
+                              showTransactionDetailModal(row.id);
+                            }
+                          }
+                        },
+                        data: []
                       }
                     ]
                   }
@@ -1702,6 +1970,9 @@
           }
         ]
       });
+
+      // Cek status sesi kasir saat awal dibuka
+      checkSessionStatus();
 
       // Muat data awal katalog produk cabang
       loadCatalogProducts();

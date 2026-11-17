@@ -197,10 +197,10 @@ def mock_users_data():
         },
         {
             "_id": "USR-8000",
-            "username": "admin_hq",
-            "password_hash": generate_password_hash("adminhq123"),
-            "full_name": "Admin Pusat (HQ)",
-            "role": "ADMIN_HQ",
+            "username": "adminproduk",
+            "password_hash": generate_password_hash("adminproduk123"),
+            "full_name": "Admin Produk",
+            "role": "ADMIN_PRODUK",
             "store_id": None,
             "is_active": True
         },
@@ -218,7 +218,7 @@ def mock_users_data():
             "username": "kasir",
             "password_hash": generate_password_hash("kasir123"),
             "full_name": "Budi Santoso",
-            "role": "CASHIER",
+            "role": "KASIR",
             "store_id": "STR-JKT-001",
             "is_active": True
         }
@@ -345,12 +345,12 @@ def fake_transactions():
 
 
 @pytest.fixture
-def fake_petty_cash():
+def fake_register_sessions():
     return MockMongoCollection([])
 
 
 @pytest.fixture
-def client(monkeypatch, fake_stores, fake_users, fake_categories, fake_products, fake_inventory, fake_promotions, fake_vouchers, fake_transactions, fake_petty_cash):
+def client(monkeypatch, fake_stores, fake_users, fake_categories, fake_products, fake_inventory, fake_promotions, fake_vouchers, fake_transactions, fake_register_sessions):
     # Patch database di seluruh service terpusat
     monkeypatch.setattr(store_service, "master_stores", fake_stores)
     monkeypatch.setattr(user_service, "master_stores", fake_stores)
@@ -374,14 +374,14 @@ def client(monkeypatch, fake_stores, fake_users, fake_categories, fake_products,
     monkeypatch.setattr(cart_service, "promotions", fake_promotions)
     monkeypatch.setattr(cart_service, "vouchers", fake_vouchers)
 
-    # Patch modul transaksi POS & Petty Cash
+    # Patch modul transaksi POS & Register Sessions
     monkeypatch.setattr(pos_transaction_service, "master_stores", fake_stores)
     monkeypatch.setattr(pos_transaction_service, "master_products", fake_products)
     monkeypatch.setattr(pos_transaction_service, "master_categories", fake_categories)
     monkeypatch.setattr(pos_transaction_service, "store_inventory", fake_inventory)
     monkeypatch.setattr(pos_transaction_service, "vouchers", fake_vouchers)
     monkeypatch.setattr(pos_transaction_service, "transactions", fake_transactions)
-    monkeypatch.setattr(pos_transaction_service, "petty_cash", fake_petty_cash)
+    monkeypatch.setattr(pos_transaction_service, "register_sessions", fake_register_sessions)
 
     flask_app = create_app()
     flask_app.config["TESTING"] = True
@@ -411,7 +411,7 @@ def sysadmin_headers(client):
 
 @pytest.fixture
 def admin_hq_headers(client):
-    return generate_test_header(client, "USR-8000", "ADMIN_HQ", None)
+    return generate_test_header(client, "USR-8000", "ADMIN_PRODUK", None)
 
 
 @pytest.fixture
@@ -426,4 +426,4 @@ def manager_sby_headers(client):
 
 @pytest.fixture
 def cashier_headers(client):
-    return generate_test_header(client, "USR-1002", "CASHIER", "STR-JKT-001")
+    return generate_test_header(client, "USR-1002", "KASIR", "STR-JKT-001")

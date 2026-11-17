@@ -12,7 +12,7 @@ class InventoryListResource(Resource):
     """
 
     def get(self):
-        cek_user = guard_role(["ADMIN_PRODUK", "MANAGER", "KASIR", "CASHIER"])
+        cek_user = guard_role(["ADMIN_PRODUK", "MANAGER", "KASIR"])
         if cek_user is not None:
             return cek_user
 
@@ -35,7 +35,7 @@ class InventoryDetailResource(Resource):
     """
 
     def get(self, inventory_id):
-        cek_user = guard_role(["ADMIN_PRODUK", "MANAGER", "KASIR", "CASHIER"])
+        cek_user = guard_role(["ADMIN_PRODUK", "MANAGER", "KASIR"])
         if cek_user is not None:
             return cek_user
 

@@ -2,6 +2,13 @@ import pytest
 from datetime import datetime, timezone
 
 
+@pytest.fixture(autouse=True)
+def open_default_cashier_session(client, cashier_headers):
+    """Pastikan sesi kasir terbuka secara default untuk test checkout standar"""
+    client.post("/api/pos/session/open", json={"store_id": "STR-JKT-001"}, headers=cashier_headers)
+    yield
+
+
 # =========================================================================
 # 1. TEST 4-TIER WATERFALL CART CALCULATOR (NON-STACKING QUANTITY LOCK)
 # =========================================================================
@@ -463,111 +470,169 @@ def test_get_today_transactions_manager_dapat_melihat_seluruh_kasir(client, mana
 
 
 # =========================================================================
-# 6. TEST KAS KASIR / PETTY CASH (TAB 3)
+# 6. TEST REGISTER SESSIONS (BUKA / TUTUP SESI KASIR)
 # =========================================================================
 
-def test_petty_cash_simpan_kas_masuk_dan_keluar(client, cashier_headers):
+def test_session_status_saat_belum_ada_sesi(client, cashier_headers):
     """
-    Pencatatan kas masuk (modal awal laci) dan kas keluar (beli perlengkapan).
+    Ketika kasir belum membuka sesi (atau sudah ditutup), GET /api/pos/session/status
+    mengembalikan has_active_session: False dan session: None.
     """
-    # 1. Kas Masuk
-    payload_in = {
-        "store_id": "STR-JKT-001",
-        "type": "IN",
-        "amount": 500000.0,
-        "description": "Modal awal kasir shift pagi"
-    }
-    res_in = client.post("/api/pos/petty-cash", json=payload_in, headers=cashier_headers)
-    assert res_in.status_code == 201
-    doc_in = res_in.get_json()["data"]
-    assert doc_in["type"] == "IN"
-    assert doc_in["amount"] == 500000.0
-    assert doc_in["description"] == "Modal awal kasir shift pagi"
+    # Tutup sesi default terlebih dahulu
+    client.post("/api/pos/session/close", headers=cashier_headers)
 
-    # 2. Kas Keluar
-    payload_out = {
-        "store_id": "STR-JKT-001",
-        "type": "OUT",
-        "amount": 35000.0,
-        "description": "Beli lakban dan kantong plastik"
-    }
-    res_out = client.post("/api/pos/petty-cash", json=payload_out, headers=cashier_headers)
-    assert res_out.status_code == 201
-    doc_out = res_out.get_json()["data"]
-    assert doc_out["type"] == "OUT"
-    assert doc_out["amount"] == 35000.0
-
-
-def test_petty_cash_today_filter_kasir_dan_summary_net_balance(client, cashier_headers):
-    """
-    Memastikan kasir dapat mengambil catatan petty cash hari ini
-    beserta rangkuman total_in, total_out, dan saldo bersih (net_balance).
-    """
-    # 1. Simpan 2 data petty cash terlebih dahulu
-    client.post("/api/pos/petty-cash", json={
-        "store_id": "STR-JKT-001",
-        "type": "IN",
-        "amount": 500000.0,
-        "description": "Modal awal kasir"
-    }, headers=cashier_headers)
-
-    client.post("/api/pos/petty-cash", json={
-        "store_id": "STR-JKT-001",
-        "type": "OUT",
-        "amount": 50000.0,
-        "description": "Beli kertas thermal struk"
-    }, headers=cashier_headers)
-
-    # 2. Tarik data hari ini
-    res = client.get("/api/pos/petty-cash/today", headers=cashier_headers)
+    res = client.get("/api/pos/session/status", headers=cashier_headers)
     assert res.status_code == 200
     body = res.get_json()
     assert body["status"] == "success"
-    data = body["data"]
-    summary = body["summary"]
-
-    assert len(data) == 2
-    assert summary["total_in"] == 500000.0
-    assert summary["total_out"] == 50000.0
-    assert summary["net_balance"] == 450000.0
+    assert body["has_active_session"] is False
+    assert body["session"] is None
+    assert body["total_cash"] == 0
+    assert body["total_digital"] == 0
 
 
-def test_petty_cash_validasi_input_invalid(client, cashier_headers):
+def test_buka_sesi_kasir_sukses_dan_gagal_jika_sudah_open(client, cashier_headers):
     """
-    Validasi data input petty cash:
-    - Type bukan IN atau OUT ditolak 400.
-    - Amount <= 0 atau bukan angka ditolak 400.
-    - Description kosong ditolak 400.
+    1. Membuka sesi baru dengan status OPEN.
+    2. Menolak pembukaan sesi kedua jika sesi pertama belum ditutup.
     """
-    # Type tidak valid
-    res1 = client.post("/api/pos/petty-cash", json={
-        "store_id": "STR-JKT-001",
-        "type": "TRANSFER",
-        "amount": 50000.0,
-        "description": "Uji invalid type"
-    }, headers=cashier_headers)
-    assert res1.status_code == 400
-    assert "hanya boleh 'IN'" in res1.get_json()["error"]
+    # Tutup sesi default dulu
+    client.post("/api/pos/session/close", headers=cashier_headers)
 
-    # Amount negatif
-    res2 = client.post("/api/pos/petty-cash", json={
-        "store_id": "STR-JKT-001",
-        "type": "IN",
-        "amount": -10000.0,
-        "description": "Uji amount negatif"
-    }, headers=cashier_headers)
-    assert res2.status_code == 400
-    assert "lebih besar dari 0" in res2.get_json()["error"]
+    # 1. Buka sesi baru
+    res_open = client.post("/api/pos/session/open", json={"store_id": "STR-JKT-001"}, headers=cashier_headers)
+    assert res_open.status_code == 201
+    body_open = res_open.get_json()
+    assert body_open["status"] == "success"
+    assert body_open["session"]["status"] == "OPEN"
+    assert body_open["session"]["session_id"] is not None
 
-    # Description kosong
-    res3 = client.post("/api/pos/petty-cash", json={
+    # 2. Coba buka lagi saat masih OPEN -> Ditolak 400
+    res_double = client.post("/api/pos/session/open", json={"store_id": "STR-JKT-001"}, headers=cashier_headers)
+    assert res_double.status_code == 400
+    assert "masih memiliki sesi aktif" in res_double.get_json()["error"]
+
+
+def test_transaksi_gagal_jika_kasir_belum_buka_sesi(client, cashier_headers):
+    """
+    Transaksi POS WAJIB ditolak 400 dengan pesan 'Buka sesi kasir terlebih dahulu'
+    jika kasir belum memiliki sesi yang berstatus OPEN.
+    """
+    # Tutup sesi kasir terlebih dahulu
+    client.post("/api/pos/session/close", headers=cashier_headers)
+
+    payload = {
         "store_id": "STR-JKT-001",
-        "type": "OUT",
-        "amount": 10000.0,
-        "description": "   "
+        "items": [{"product_id": "PROD-KOP-001", "qty": 1}],
+        "payment_method": "CASH",
+        "cash_tendered": 50000.0
+    }
+    res = client.post("/api/pos/transactions", json=payload, headers=cashier_headers)
+    assert res.status_code == 400
+    assert res.get_json()["error"] == "Buka sesi kasir terlebih dahulu"
+
+
+def test_transaksi_sukses_menyisipkan_session_id_aktif(client, cashier_headers):
+    """
+    Transaksi yang berhasil wajib menyisipkan session_id kasir aktif ke dokumen transaksi.
+    """
+    # Ambil session_id aktif
+    res_status = client.get("/api/pos/session/status", headers=cashier_headers)
+    sess_id = res_status.get_json()["session"]["session_id"]
+
+    payload = {
+        "store_id": "STR-JKT-001",
+        "items": [{"product_id": "PROD-KOP-001", "qty": 1}],
+        "payment_method": "CASH",
+        "cash_tendered": 20000.0
+    }
+    res_trx = client.post("/api/pos/transactions", json=payload, headers=cashier_headers)
+    assert res_trx.status_code == 201
+    trx_data = res_trx.get_json()["data"]
+    assert trx_data["session_id"] == sess_id
+
+
+def test_tutup_sesi_kasir_dan_kalkulasi_total_cash_total_digital(client, cashier_headers):
+    """
+    Saat sesi ditutup:
+    - Status sesi berubah jadi CLOSED dan tercatat end_time.
+    - Menghitung agregasi transaksi: total_cash untuk pembayaran CASH dan total_digital untuk non-CASH.
+    """
+    # 1. Transaksi CASH (1 Kopi Susu @ 18.000)
+    client.post("/api/pos/transactions", json={
+        "store_id": "STR-JKT-001",
+        "items": [{"product_id": "PROD-KOP-001", "qty": 1}],
+        "payment_method": "CASH",
+        "cash_tendered": 20000.0
     }, headers=cashier_headers)
-    assert res3.status_code == 400
-    assert "Keterangan mutasi kas" in res3.get_json()["error"]
+
+    # 2. Transaksi Digital / Non-Tunai (1 Roti Coklat @ 15.000)
+    client.post("/api/pos/transactions", json={
+        "store_id": "STR-JKT-001",
+        "items": [{"product_id": "PROD-ROT-001", "qty": 1}],
+        "payment_method": "QRIS"
+    }, headers=cashier_headers)
+
+    # 3. Cek status sebelum tutup (realtime aggregation)
+    res_status = client.get("/api/pos/session/status", headers=cashier_headers)
+    assert res_status.status_code == 200
+    body_status = res_status.get_json()
+    assert body_status["total_cash"] == 18000
+    assert body_status["total_digital"] == 15000
+
+    # 4. Tutup sesi
+    res_close = client.post("/api/pos/session/close", headers=cashier_headers)
+    assert res_close.status_code == 200
+    body_close = res_close.get_json()
+    closed_sess = body_close["session"]
+    assert closed_sess["status"] == "CLOSED"
+    assert closed_sess["end_time"] is not None
+    assert closed_sess["total_cash"] == 18000
+    assert closed_sess["total_digital"] == 15000
+
+
+def test_riwayat_transaksi_kasir_hanya_menampilkan_sesi_aktif(client, cashier_headers):
+    """
+    Endpoint GET /api/pos/transactions/today milik kasir HANYA menampilkan transaksi
+    dari session_id yang sedang aktif saat ini.
+    """
+    # Transaksi di Sesi 1
+    res1 = client.post("/api/pos/transactions", json={
+        "store_id": "STR-JKT-001",
+        "items": [{"product_id": "PROD-KOP-001", "qty": 1}],
+        "payment_method": "CASH",
+        "cash_tendered": 20000.0
+    }, headers=cashier_headers)
+    assert res1.status_code == 201
+
+    # Tutup Sesi 1
+    client.post("/api/pos/session/close", headers=cashier_headers)
+
+    # Saat sesi sudah ditutup, riwayat kasir kosong (karena tidak ada sesi OPEN)
+    res_today_closed = client.get("/api/pos/transactions/today", headers=cashier_headers)
+    assert res_today_closed.status_code == 200
+    assert len(res_today_closed.get_json()["data"]) == 0
+
+    # Buka Sesi 2
+    client.post("/api/pos/session/open", json={"store_id": "STR-JKT-001"}, headers=cashier_headers)
+
+    # Transaksi di Sesi 2
+    res2 = client.post("/api/pos/transactions", json={
+        "store_id": "STR-JKT-001",
+        "items": [{"product_id": "PROD-ROT-001", "qty": 1}],
+        "payment_method": "CASH",
+        "cash_tendered": 15000.0
+    }, headers=cashier_headers)
+    assert res2.status_code == 201
+
+    # Riwayat kasir HANYA memuat transaksi dari Sesi 2 (1 transaksi)
+    res_today_s2 = client.get("/api/pos/transactions/today", headers=cashier_headers)
+    assert res_today_s2.status_code == 200
+    body = res_today_s2.get_json()
+    assert len(body["data"]) == 1
+    assert body["data"][0]["_id"] == res2.get_json()["data"]["_id"]
+    assert body["summary"]["total_transactions"] == 1
+    assert body["summary"]["total_revenue"] == 15000.0
 
 
 # =========================================================================
@@ -591,6 +656,10 @@ def test_pos_products_kasir_dapat_melihat_katalog_dan_stok_cabang(client, cashie
     assert "stock" in first_item
     # Pastikan average_cost TIDAK dibocorkan ke kasir
     assert "average_cost" not in first_item
+
+
+
+
 
 
 

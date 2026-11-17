@@ -16,15 +16,15 @@ def seed_users():
         },
         {
             "_id": "USR-8000",
-            "username": "admin_hq",
-            "password_hash": generate_password_hash("adminhq123"),
-            "full_name": "Admin Pusat (HQ)",
-            "role": "ADMIN_HQ",
+            "username": "adminproduk",
+            "password_hash": generate_password_hash("adminproduk123"),
+            "full_name": "Admin Produk",
+            "role": "ADMIN_PRODUK",
             "store_id": None,
             "is_active": True
         },
         {
-            "_id": "USR-8001",
+            "_id": "USR-5001",
             "username": "manager",
             "password_hash": generate_password_hash("manager123"),
             "full_name": "Andi Manager",
@@ -37,7 +37,7 @@ def seed_users():
             "username": "kasir",
             "password_hash": generate_password_hash("kasir123"),
             "full_name": "Budi Santoso",
-            "role": "CASHIER",
+            "role": "KASIR",
             "store_id": "STR-JKT-001",
             "is_active": True
         }

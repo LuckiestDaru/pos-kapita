@@ -1,5 +1,6 @@
 from datetime import datetime, timezone
 import uuid
+from bson import ObjectId
 from database import db
 from services.cart_service import calculate_cart, clean_text
 
@@ -9,7 +10,7 @@ master_categories = db["master_categories"]
 store_inventory = db["store_inventory"]
 vouchers = db["vouchers"]
 transactions = db["transactions"]
-petty_cash = db["petty_cash"]
+register_sessions = db["register_sessions"]
 
 
 # =========================================================================
@@ -73,6 +74,11 @@ def execute_checkout(store_id, cashier_id, raw_items, voucher_code=None, payment
     clean_cashier = clean_text(cashier_id)
     if not clean_cashier:
         clean_cashier = "SYSTEM"
+
+    # Validasi Sesi Kasir: Wajib memiliki sesi berstatus OPEN
+    active_session = register_sessions.find_one({"cashier_id": clean_cashier, "status": "OPEN"})
+    if not active_session:
+        return None, "Buka sesi kasir terlebih dahulu"
 
     clean_payment = clean_text(payment_method).upper()
     if not clean_payment:
@@ -144,6 +150,7 @@ def execute_checkout(store_id, cashier_id, raw_items, voucher_code=None, payment
     trx_doc = {
         "_id": trx_id,
         "transaction_id": trx_id,
+        "session_id": str(active_session.get("session_id", active_session.get("_id"))),
         "store_id": clean_store,
         "cashier_id": clean_cashier,
         "items": calc["items"],
@@ -250,11 +257,11 @@ def execute_void_transaction(transaction_id, voided_by, void_reason, manager_sto
 # 3. RIWAYAT TRANSAKSI HARIAN KASIR & SUMMARY PENDAPATAN (ISOLASI)
 # =========================================================================
 
-def get_today_transactions_summary(cashier_id=None, store_id=None, role="CASHIER"):
+def get_today_transactions_summary(cashier_id=None, store_id=None, role="KASIR"):
     """
     Mengambil daftar transaksi hari ini (00:00:00 s/d 23:59:59) dan ringkasan pendapatan:
-    - Jika role 'KASIR' / 'CASHIER': dipaksa filter cashier_id milik kasir yang login.
-    - Jika role 'MANAGER' / 'ADMIN_HQ': menampilkan seluruh transaksi cabang terkait.
+    - Jika role 'KASIR': dipaksa filter cashier_id milik kasir yang login.
+    - Jika role 'MANAGER' / 'ADMIN_PRODUK': menampilkan seluruh transaksi cabang terkait.
     - Rangkuman summary HANYA menghitung transaksi dengan status 'SUCCESS' (mengabaikan 'VOIDED').
     
     Mengembalikan dictionary: { "data": list_transaksi, "summary": { "total_transactions": int, "total_revenue": float } }
@@ -273,10 +280,27 @@ def get_today_transactions_summary(cashier_id=None, store_id=None, role="CASHIER
         query["store_id"] = clean_store
 
     clean_role = (role or "KASIR").upper()
-    if clean_role in ["KASIR", "CASHIER"]:
+    if clean_role == "KASIR":
         clean_cashier = clean_text(cashier_id)
         if clean_cashier:
-            query["cashier_id"] = clean_cashier
+            # Filter HANYA transaksi dari session_id yang sedang aktif saat ini
+            active_session = register_sessions.find_one({"cashier_id": clean_cashier, "status": "OPEN"})
+            if active_session:
+                sess_id_raw = active_session.get("session_id", active_session.get("_id"))
+                sess_id_str = str(sess_id_raw)
+                query = {
+                    "session_id": {"$in": [sess_id_raw, sess_id_str]}
+                }
+                if clean_store:
+                    query["store_id"] = clean_store
+            else:
+                return {
+                    "data": [],
+                    "summary": {
+                        "total_transactions": 0,
+                        "total_revenue": 0.0
+                    }
+                }
 
     docs = list(transactions.find(query))
 
@@ -295,102 +319,153 @@ def get_today_transactions_summary(cashier_id=None, store_id=None, role="CASHIER
 
 
 # =========================================================================
-# 4. KAS KASIR / PETTY CASH (TAB 3)
+# 4. REGISTER SESSIONS KASIR (BUKA / TUTUP SESI KASIR)
 # =========================================================================
 
-def create_petty_cash(store_id, cashier_id, cash_type, amount, description):
+def serialize_session(doc, total_cash=None, total_digital=None):
     """
-    Menyimpan catatan kas masuk / kas keluar (petty cash) laci kasir:
-    - store_id: ID cabang toko (string, required)
-    - cashier_id: ID/username kasir yang bertugas (string, required)
-    - cash_type: Tipe mutasi wajib 'IN' atau 'OUT'
-    - amount: Nominal mutasi kas (float > 0)
-    - description: Catatan mutasi (string, required)
-    
-    Mengembalikan: (petty_cash_doc, error_message)
+    Serialisasi dokumen register session agar aman dikirim sebagai JSON.
     """
-    clean_store = clean_text(store_id)
-    if not clean_store:
-        return None, "Field 'store_id' wajib diisi!"
+    if not doc:
+        return None
+    session_id_val = doc.get("session_id") or doc.get("_id")
+    start_time_val = doc.get("start_time")
+    if hasattr(start_time_val, "isoformat"):
+        start_time_str = start_time_val.isoformat()
+    else:
+        start_time_str = str(start_time_val) if start_time_val else None
 
-    clean_cashier = clean_text(cashier_id)
-    if not clean_cashier:
-        return None, "Field 'cashier_id' wajib diisi!"
+    end_time_val = doc.get("end_time")
+    if hasattr(end_time_val, "isoformat"):
+        end_time_str = end_time_val.isoformat()
+    elif end_time_val:
+        end_time_str = str(end_time_val)
+    else:
+        end_time_str = None
 
-    clean_type = clean_text(cash_type).upper()
-    if clean_type not in ["IN", "OUT"]:
-        return None, "Tipe mutasi kas ('type') hanya boleh 'IN' (Kas Masuk) atau 'OUT' (Kas Keluar)!"
-
-    try:
-        float_amt = float(amount)
-    except (ValueError, TypeError):
-        return None, "Field 'amount' (nominal) harus berupa angka valid!"
-
-    if float_amt <= 0:
-        return None, "Nominal mutasi kas ('amount') harus lebih besar dari 0!"
-
-    clean_desc = clean_text(description)
-    if not clean_desc:
-        return None, "Keterangan mutasi kas ('description') wajib diisi!"
-
-    now_dt = datetime.now()
-    unique_id = uuid.uuid4().hex[:6].upper()
-    pc_id = f"PC-{clean_store}-{now_dt.strftime('%y%m%d%H%M%S')}-{unique_id}"
-
-    doc = {
-        "_id": pc_id,
-        "store_id": clean_store,
-        "cashier_id": clean_cashier,
-        "type": clean_type,
-        "amount": float_amt,
-        "description": clean_desc,
-        "created_at": now_dt.isoformat()
-    }
-
-    petty_cash.insert_one(doc)
-    return doc, None
-
-
-def get_today_petty_cash(cashier_id=None, store_id=None, role="CASHIER"):
-    """
-    Mengambil data mutasi kas laci kasir hari ini (00:00:00 s/d 23:59:59):
-    - Kasir hanya dapat melihat riwayat mutasi miliknya sendiri hari ini.
-    - Manager dan Admin dapat melihat seluruh mutasi kas di cabang terkait.
-    - Mengembalikan data beserta ringkasan (total_in, total_out, net_balance).
-    """
-    now_local = datetime.now()
-    today_prefix = now_local.strftime("%Y-%m-%d")
-    today_start = f"{today_prefix}T00:00:00"
-    today_end = f"{today_prefix}T23:59:59.999999"
-
-    query = {
-        "created_at": {"$gte": today_start, "$lte": today_end}
-    }
-
-    clean_store = clean_text(store_id)
-    if clean_store:
-        query["store_id"] = clean_store
-
-    clean_role = (role or "KASIR").upper()
-    if clean_role in ["KASIR", "CASHIER"]:
-        clean_cashier = clean_text(cashier_id)
-        if clean_cashier:
-            query["cashier_id"] = clean_cashier
-
-    docs = list(petty_cash.find(query))
-
-    total_in = sum([float(d.get("amount", 0.0)) for d in docs if d.get("type") == "IN"])
-    total_out = sum([float(d.get("amount", 0.0)) for d in docs if d.get("type") == "OUT"])
-    net_balance = total_in - total_out
+    tc = doc.get("total_cash", 0) if total_cash is None else total_cash
+    td = doc.get("total_digital", 0) if total_digital is None else total_digital
 
     return {
-        "data": docs,
-        "summary": {
-            "total_in": total_in,
-            "total_out": total_out,
-            "net_balance": net_balance
-        }
+        "_id": str(doc.get("_id", session_id_val)),
+        "session_id": str(session_id_val),
+        "cashier_id": doc.get("cashier_id"),
+        "store_id": doc.get("store_id"),
+        "start_time": start_time_str,
+        "end_time": end_time_str,
+        "status": doc.get("status", "OPEN"),
+        "total_cash": int(tc),
+        "total_digital": int(td)
     }
+
+
+def get_cashier_session_status(cashier_id):
+    """
+    Mengecek apakah kasir saat ini memiliki sesi berstatus OPEN:
+    - Jika ada, hitung agregasi real-time dari tabel transactions khusus sesi tersebut.
+    - Mengembalikan (serialized_session, total_cash, total_digital).
+    - Jika tidak ada, mengembalikan (None, 0, 0).
+    """
+    clean_cashier = clean_text(cashier_id)
+    if not clean_cashier:
+        return None, 0, 0
+
+    session = register_sessions.find_one({"cashier_id": clean_cashier, "status": "OPEN"})
+    if not session:
+        return None, 0, 0
+
+    sess_id_raw = session.get("session_id", session.get("_id"))
+    sess_id_str = str(sess_id_raw)
+
+    trx_list = list(transactions.find({
+        "session_id": {"$in": [sess_id_raw, sess_id_str]},
+        "status": "SUCCESS"
+    }))
+
+    total_cash = int(round(sum([float(t.get("grand_total", 0)) for t in trx_list if (t.get("payment_method") or "").upper() == "CASH"])))
+    total_digital = int(round(sum([float(t.get("grand_total", 0)) for t in trx_list if (t.get("payment_method") or "").upper() != "CASH"])))
+
+    serialized = serialize_session(session, total_cash=total_cash, total_digital=total_digital)
+    return serialized, total_cash, total_digital
+
+
+def open_cashier_session(cashier_id, store_id=None):
+    """
+    Membuka sesi kasir baru:
+    - Menolak jika kasir masih memiliki sesi berstatus OPEN.
+    - Menyimpan dokumen baru ke register_sessions dengan status OPEN.
+    """
+    clean_cashier = clean_text(cashier_id)
+    if not clean_cashier:
+        return None, "ID kasir tidak valid!"
+
+    clean_store = clean_text(store_id)
+
+    existing = register_sessions.find_one({"cashier_id": clean_cashier, "status": "OPEN"})
+    if existing:
+        return None, "Kasir masih memiliki sesi aktif yang belum ditutup."
+
+    sess_id = ObjectId()
+    now_dt = datetime.now()
+    doc = {
+        "_id": sess_id,
+        "session_id": sess_id,
+        "cashier_id": clean_cashier,
+        "store_id": clean_store,
+        "start_time": now_dt,
+        "end_time": None,
+        "status": "OPEN",
+        "total_cash": 0,
+        "total_digital": 0
+    }
+    register_sessions.insert_one(doc)
+    return serialize_session(doc), None
+
+
+def close_cashier_session(cashier_id):
+    """
+    Menutup sesi kasir yang sedang OPEN:
+    - Set status menjadi CLOSED dan set end_time.
+    - Hitung dan simpan permanen total_cash dan total_digital dari transaksi di sesi tersebut.
+    """
+    clean_cashier = clean_text(cashier_id)
+    if not clean_cashier:
+        return None, "ID kasir tidak valid!"
+
+    session = register_sessions.find_one({"cashier_id": clean_cashier, "status": "OPEN"})
+    if not session:
+        return None, "Tidak ada sesi aktif yang dapat ditutup."
+
+    sess_id_raw = session.get("session_id", session.get("_id"))
+    sess_id_str = str(sess_id_raw)
+
+    trx_list = list(transactions.find({
+        "session_id": {"$in": [sess_id_raw, sess_id_str]},
+        "status": "SUCCESS"
+    }))
+
+    final_cash = int(round(sum([float(t.get("grand_total", 0)) for t in trx_list if (t.get("payment_method") or "").upper() == "CASH"])))
+    final_digital = int(round(sum([float(t.get("grand_total", 0)) for t in trx_list if (t.get("payment_method") or "").upper() != "CASH"])))
+
+    end_dt = datetime.now()
+    register_sessions.update_one(
+        {"_id": session["_id"]},
+        {
+            "$set": {
+                "status": "CLOSED",
+                "end_time": end_dt,
+                "total_cash": final_cash,
+                "total_digital": final_digital
+            }
+        }
+    )
+
+    session["status"] = "CLOSED"
+    session["end_time"] = end_dt
+    session["total_cash"] = final_cash
+    session["total_digital"] = final_digital
+
+    return serialize_session(session), None
 
 
 # =========================================================================

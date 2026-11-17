@@ -9,8 +9,9 @@ from services.pos_transaction_service import (
     execute_void_transaction,
     generate_receipt_text,
     get_today_transactions_summary,
-    create_petty_cash,
-    get_today_petty_cash
+    get_cashier_session_status,
+    open_cashier_session,
+    close_cashier_session
 )
 
 
@@ -23,7 +24,7 @@ class PosCatalogResource(Resource):
     """
 
     def get(self):
-        cek_user = guard_role(["KASIR", "CASHIER", "MANAGER", "ADMIN_PRODUK"])
+        cek_user = guard_role(["KASIR", "MANAGER", "ADMIN_PRODUK"])
         if cek_user is not None:
             return cek_user
 
@@ -45,7 +46,7 @@ class PosCalculateResource(Resource):
     """
 
     def post(self):
-        cek_user = guard_role(["KASIR", "CASHIER", "MANAGER", "ADMIN_PRODUK"])
+        cek_user = guard_role(["KASIR", "MANAGER", "ADMIN_PRODUK"])
         if cek_user is not None:
             return cek_user
 
@@ -79,7 +80,7 @@ class PosCheckoutResource(Resource):
     """
 
     def post(self):
-        cek_user = guard_role(["KASIR", "CASHIER", "MANAGER", "ADMIN_PRODUK"])
+        cek_user = guard_role(["KASIR", "MANAGER", "ADMIN_PRODUK"])
         if cek_user is not None:
             return cek_user
 
@@ -159,12 +160,12 @@ class PosTodayTransactionsResource(Resource):
     """
 
     def get(self):
-        cek_user = guard_role(["KASIR", "CASHIER", "MANAGER", "ADMIN_PRODUK"])
+        cek_user = guard_role(["KASIR", "MANAGER", "ADMIN_PRODUK"])
         if cek_user is not None:
             return cek_user
 
         claims = get_jwt()
-        role = claims.get("role", "CASHIER")
+        role = claims.get("role", "KASIR")
         username = claims.get("username") or get_jwt_identity()
         store_id = claims.get("store_id") or request.args.get("store_id")
 
@@ -181,74 +182,93 @@ class PosTodayTransactionsResource(Resource):
         }, 200
 
 
-class PettyCashListResource(Resource):
+class PosSessionStatusResource(Resource):
     """
-    Controller Pencatatan Kas Laci Kasir (Petty Cash):
-    - POST /api/pos/petty-cash
-    Mencatat kas masuk (modal/setoran) atau kas keluar (pengeluaran kecil/operasional).
+    Controller Cek Status Sesi Kasir:
+    - GET /api/pos/session/status
+    Mengecek apakah user saat ini memiliki sesi aktif (OPEN).
+    Mengembalikan data sesi dan agregasi total_cash dan total_digital.
     """
 
-    def post(self):
-        cek_user = guard_role(["KASIR", "CASHIER", "MANAGER", "ADMIN_PRODUK"])
+    def get(self):
+        cek_user = guard_role(["KASIR", "MANAGER", "ADMIN_PRODUK"])
         if cek_user is not None:
             return cek_user
 
-        data = request.get_json()
-        if not data:
-            return {"error": "Request body tidak boleh kosong (format JSON diperlukan)"}, 400
+        claims = get_jwt()
+        cashier_id = claims.get("username") or get_jwt_identity()
+
+        session_data, total_cash, total_digital = get_cashier_session_status(cashier_id)
+        if session_data:
+            return {
+                "status": "success",
+                "has_active_session": True,
+                "session": session_data,
+                "total_cash": total_cash,
+                "total_digital": total_digital
+            }, 200
+
+        return {
+            "status": "success",
+            "has_active_session": False,
+            "session": None,
+            "total_cash": 0,
+            "total_digital": 0
+        }, 200
+
+
+class PosSessionOpenResource(Resource):
+    """
+    Controller Buka Sesi Kasir Baru:
+    - POST /api/pos/session/open
+    Membuat dokumen baru di register_sessions dengan status OPEN.
+    Menolak jika kasir masih memiliki sesi aktif.
+    """
+
+    def post(self):
+        cek_user = guard_role(["KASIR"])
+        if cek_user is not None:
+            return cek_user
 
         claims = get_jwt()
         cashier_id = claims.get("username") or get_jwt_identity()
+        data = request.get_json() or {}
         store_id = data.get("store_id") or claims.get("store_id")
-        cash_type = data.get("type")
-        amount = data.get("amount")
-        description = data.get("description")
 
-        doc, error_msg = create_petty_cash(
-            store_id=store_id,
-            cashier_id=cashier_id,
-            cash_type=cash_type,
-            amount=amount,
-            description=description
-        )
+        session_data, error_msg = open_cashier_session(cashier_id=cashier_id, store_id=store_id)
         if error_msg:
             return {"error": error_msg}, 400
 
         return {
             "status": "success",
-            "message": "Catatan kas berhasil disimpan",
-            "data": doc
+            "message": "Sesi kasir berhasil dibuka.",
+            "session": session_data
         }, 201
 
 
-class PettyCashTodayResource(Resource):
+class PosSessionCloseResource(Resource):
     """
-    Controller Riwayat Kas Laci Hari Ini:
-    - GET /api/pos/petty-cash/today
-    - Kasir hanya dapat melihat riwayat kas miliknya sendiri hari ini.
-    - Manager dan Admin dapat melihat seluruh mutasi kas di cabang terkait.
+    Controller Tutup Sesi Kasir:
+    - POST /api/pos/session/close
+    Mengubah sesi OPEN menjadi CLOSED, mencatat end_time, dan menyimpan permanen total_cash & total_digital.
     """
 
-    def get(self):
-        cek_user = guard_role(["KASIR", "CASHIER", "MANAGER", "ADMIN_PRODUK"])
+    def post(self):
+        cek_user = guard_role(["KASIR"])
         if cek_user is not None:
             return cek_user
 
         claims = get_jwt()
-        role = claims.get("role", "CASHIER")
-        username = claims.get("username") or get_jwt_identity()
-        store_id = claims.get("store_id") or request.args.get("store_id")
+        cashier_id = claims.get("username") or get_jwt_identity()
 
-        result = get_today_petty_cash(
-            cashier_id=username,
-            store_id=store_id,
-            role=role
-        )
+        session_data, error_msg = close_cashier_session(cashier_id=cashier_id)
+        if error_msg:
+            return {"error": error_msg}, 400
 
         return {
             "status": "success",
-            "data": result["data"],
-            "summary": result["summary"]
+            "message": "Sesi kasir berhasil ditutup.",
+            "session": session_data
         }, 200
 
 
@@ -261,7 +281,7 @@ class PosReceiptResource(Resource):
     """
 
     def get(self, transaction_id):
-        cek_user = guard_role(["KASIR", "CASHIER", "MANAGER", "ADMIN_PRODUK"])
+        cek_user = guard_role(["KASIR", "MANAGER", "ADMIN_PRODUK"])
         if cek_user is not None:
             return cek_user
 

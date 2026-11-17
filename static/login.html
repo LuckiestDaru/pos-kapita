@@ -234,9 +234,9 @@
         <div class="seeder-divider"></div>
         <div class="seeder-label">PENGUJIAN CEPAT (SEEDER RESMI):</div>
         <div class="seeder-buttons">
-          <button type="button" class="btn-seeder" onclick="fillSeeder('kasir1', 'kasir123')">[KASIR]</button>
-          <button type="button" class="btn-seeder" onclick="fillSeeder('manager1', 'manager123')">[MANAGER]</button>
-          <button type="button" class="btn-seeder" onclick="fillSeeder('admin1', 'admin123')">[ADMIN_PRODUK]</button>
+          <button type="button" class="btn-seeder" onclick="fillSeeder('kasir', 'kasir123')">[KASIR]</button>
+          <button type="button" class="btn-seeder" onclick="fillSeeder('manager', 'manager123')">[MANAGER]</button>
+          <button type="button" class="btn-seeder" onclick="fillSeeder('adminproduk', 'adminproduk123')">[ADMIN_PRODUK]</button>
           <button type="button" class="btn-seeder" onclick="fillSeeder('sysadmin', 'admin123')">[SYS_ADMIN]</button>
         </div>
       </div>
@@ -308,8 +308,10 @@
         const role = (user.role || '').toUpperCase();
         if (role === 'MANAGER') {
           window.location.href = 'manager_dashboard.html';
-        } else if (role === 'ADMIN_PRODUK' || role === 'ADMIN_HQ' || role === 'SYS_ADMIN') {
+        } else if (role === 'ADMIN_PRODUK' || role === 'SYS_ADMIN') {
           window.location.href = 'admin_dashboard.html';
+        } else if (role === 'KASIR') {
+          window.location.href = 'pos_cashier.html';
         } else {
           window.location.href = 'pos_cashier.html';
         }

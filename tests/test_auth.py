@@ -13,10 +13,10 @@ def test_sukses_login_sebagai_sysadmin_dan_store_id_harus_kosong(client):
     assert result["store_id"] is None
 
 
-def test_sukses_login_sebagai_admin_hq_dan_store_id_harus_kosong(client):
-    result = auth_service.authenticate_user("admin_hq", "adminhq123")
+def test_sukses_login_sebagai_admin_produk_dan_store_id_harus_kosong(client):
+    result = auth_service.authenticate_user("adminproduk", "adminproduk123")
     assert result is not None
-    assert result["role"] == "ADMIN_HQ"
+    assert result["role"] == "ADMIN_PRODUK"
     assert result["store_id"] is None
 
 
@@ -31,7 +31,7 @@ def test_sukses_login_sebagai_kasir_dan_harus_terikat_ke_cabang_jkt(client):
     result = auth_service.authenticate_user("kasir", "kasir123")
     assert result is not None
     assert result["username"] == "kasir"
-    assert result["role"] == "CASHIER"
+    assert result["role"] == "KASIR"
     assert result["store_id"] == "STR-JKT-001"
 
 
