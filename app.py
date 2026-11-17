@@ -1,3 +1,4 @@
+from datetime import timedelta
 from flask import Flask, send_from_directory
 from flask_restful import Api
 from flask_jwt_extended import JWTManager
@@ -38,6 +39,7 @@ def create_app():
     # Konfigurasi Secret Key dan JWT Secret Key
     app.config["SECRET_KEY"] = SECRET_KEY
     app.config["JWT_SECRET_KEY"] = JWT_SECRET_KEY
+    app.config["JWT_ACCESS_TOKEN_EXPIRES"] = timedelta(hours=1)  # Masa aktif token disetel 1 Jam
 
     # Inisialisasi JWT Manager (Stateless)
     JWTManager(app)
