@@ -139,6 +139,12 @@ def test_halaman_manager_dashboard_html_dapat_diakses(client):
     assert b"DASHBOARD MANAGER TOKO" in response.data
 
 
+def test_halaman_manager_panel_html_dapat_diakses(client):
+    response = client.get("/manager_panel.html")
+    assert response.status_code == 200
+    assert b"PANEL MANAGER CABANG" in response.data
+
+
 def test_halaman_sys_admin_html_dapat_diakses(client):
     response = client.get("/sys_admin.html")
     assert response.status_code == 200

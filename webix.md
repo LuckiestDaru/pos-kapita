@@ -359,8 +359,84 @@ webix.ui({
 
 ---
 
-## 9. CHECKLIST SEBELUM MERILIS HALAMAN WEBIX
+## 9. PENGISIAN KONTEN DINAMIS PADA WEBIX TEMPLATE (DILARANG `.setHTML()`)
 
+### ❌ KESALAHAN FATAL:
+Memanggil method `.setHTML(...)` pada objek `view: "template"`:
+```javascript
+// SALAH BESAR - Menyebabkan "TypeError: $$("...").setHTML is not a function"
+// Menghentikan seluruh eksekusi JavaScript berikutnya sehingga tabel/dashboard menjadi KOSONG TOTAL!
+$$("card_rev_box").setHTML(`<div>${revText}</div>`);
+```
+
+### ✅ CARA YANG BENAR (BEST PRACTICE):
+
+#### Pilihan A: Menggunakan `.setValues(data)` dengan Template Function (SANGAT DIREKOMENDASIKAN)
+Definisikan template view dengan properti `template: function(obj) { ... }` dan perbarui data dengan `.setValues(data)`:
+```javascript
+// 1. Inisialisasi komponen template
+{
+  id: "card_rev_box",
+  view: "template",
+  borderless: true,
+  data: { title: "TOTAL PENDAPATAN", value: "Rp 0", sub: "Semua transaksi sah" },
+  template: function(obj) {
+    return `
+      <div class="metric-card">
+        <div class="metric-card-title">${obj.title}</div>
+        <div class="metric-card-value">${obj.value}</div>
+        <div class="metric-card-sub">${obj.sub}</div>
+      </div>
+    `;
+  }
+}
+
+// 2. Saat data API diterima, update nilainya secara reaktif
+$$("card_rev_box").setValues({
+  title: "TOTAL PENDAPATAN",
+  value: revText,
+  sub: "Semua transaksi sah"
+});
+```
+
+#### Pilihan B: Menggunakan `.define("template", html)` dan `.refresh()`
+```javascript
+$$("card_rev_box").define("template", `
+  <div class="metric-card">
+    <div class="metric-card-title">TOTAL PENDAPATAN</div>
+    <div class="metric-card-value">${revText}</div>
+  </div>
+`);
+$$("card_rev_box").refresh();
+```
+
+---
+
+## 10. PENGGUNAAN PROGRESS BAR / LOADING INDICATOR (DILARANG `.showProgress()` TANPA EXTEND)
+
+### ❌ KESALAHAN FATAL:
+Memanggil `.showProgress()` langsung pada komponen view tanpa meng-extend `webix.ProgressBar`:
+```javascript
+// SALAH BESAR - Menyebabkan "TypeError: datatable.showProgress is not a function"
+$$("datatable_trx").showProgress({ type: "icon" });
+```
+
+### ✅ CARA YANG BENAR (BEST PRACTICE):
+Jika ingin menggunakan progress indicator, komponen WAJIB di-extend terlebih dahulu:
+```javascript
+webix.extend($$("datatable_trx"), webix.ProgressBar);
+$$("datatable_trx").showProgress({ type: "icon" });
+// Setelah data selesai dimuat:
+$$("datatable_trx").hideProgress();
+```
+Atau cukup biarkan pemuatan data asinkron berjalan langsung tanpa memanggil `showProgress` manual untuk menghindari potensi crash library.
+
+---
+
+## 11. CHECKLIST SEBELUM MERILIS HALAMAN WEBIX
+
+- [ ] Tidak ada pemanggilan `setHTML(...)` pada template. Selalu gunakan `.setValues(data)` atau `.define("template", ...); .refresh()`.
+- [ ] Tidak ada pemanggilan `.showProgress()` tanpa `webix.extend(view, webix.ProgressBar)`.
 - [ ] Tidak ada lagi pemanggilan `datatable.each(...)`. Selalu gunakan `cartTable.serialize()` atau `cartTable.data.each(...)`.
 - [ ] Tidak ada `onclick` inline di template dataview/datatable. Gunakan `onItemClick` atau properti `onClick`.
 - [ ] Tidak ada pemanggilan `window.print()` langsung pada window utama. Selalu gunakan isolasi cetak iframe.

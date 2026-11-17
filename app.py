@@ -28,6 +28,13 @@ from resources.pos_transaction_resource import (
     PosSessionOpenResource,
     PosSessionCloseResource
 )
+from resources.manager_resource import (
+    ManagerSalesReportResource,
+    ManagerSessionsResource,
+    ManagerTransactionsResource,
+    ManagerVoidResource,
+    ManagerProductsResource
+)
 
 
 def create_app():
@@ -94,6 +101,13 @@ def create_app():
     api.add_resource(PosSessionOpenResource, "/api/pos/session/open")
     api.add_resource(PosSessionCloseResource, "/api/pos/session/close")
 
+    # 11. Endpoint Manager Cabang (Strict Store Isolation)
+    api.add_resource(ManagerSalesReportResource, "/api/pos/manager/sales_report")
+    api.add_resource(ManagerSessionsResource, "/api/pos/manager/sessions")
+    api.add_resource(ManagerTransactionsResource, "/api/pos/manager/transactions")
+    api.add_resource(ManagerVoidResource, "/api/pos/manager/void/<string:trx_id>")
+    api.add_resource(ManagerProductsResource, "/api/pos/manager/products")
+
     @app.after_request
     def add_cors_headers(response):
         response.headers["Access-Control-Allow-Origin"] = "*"
@@ -127,6 +141,11 @@ def create_app():
     @app.route("/admin_dashboard.html")
     def serve_admin_dashboard():
         return send_from_directory("static", "admin_dashboard.html")
+
+    @app.route("/manager_panel")
+    @app.route("/manager_panel.html")
+    def serve_manager_panel():
+        return send_from_directory("static", "manager_panel.html")
 
     @app.route("/manager_dashboard.html")
     def serve_manager_dashboard():

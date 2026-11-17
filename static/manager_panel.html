@@ -1,0 +1,1222 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Panel Manager Cabang - POS Enterprise</title>
+
+  <!-- Webix UI Library (GPL CDN) -->
+  <link rel="stylesheet" href="https://cdn.webix.com/edge/webix.css" type="text/css">
+  <script src="https://cdn.webix.com/edge/webix.js" type="text/javascript"></script>
+
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body, html {
+      height: 100vh;
+      width: 100vw;
+      overflow: hidden;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background-color: #F8FAFC;
+      color: #1E293B;
+    }
+
+    /* ==========================================
+       1. HEADER ATAS (PUTIH BERSIH #FFFFFF ALA BANK APP)
+       ========================================== */
+    .sys-top-header {
+      background-color: #FFFFFF !important;
+      border-bottom: 1px solid #E2E8F0 !important;
+      box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.05), 0 1px 2px 0 rgba(0, 0, 0, 0.03) !important;
+      z-index: 20 !important;
+    }
+    .sys-top-header .webix_el_box,
+    .sys-top-header .webix_el_label,
+    .sys-top-header .webix_template,
+    .sys-top-header div,
+    .sys-top-header span {
+      color: #1E293B;
+    }
+    .brand-title {
+      font-size: 14px !important;
+    }
+    .sys-badge {
+      background-color: #FEE2E2 !important;
+      color: #ED1C24 !important;
+      font-size: 11px !important;
+      font-weight: 700 !important;
+      padding: 3px 8px !important;
+      border-radius: 4px !important;
+      margin-left: 10px !important;
+      display: inline-block !important;
+      letter-spacing: 0.5px !important;
+    }
+    .store-badge {
+      background-color: #F1F5F9 !important;
+      color: #475569 !important;
+      font-size: 11px !important;
+      font-weight: 700 !important;
+      padding: 3px 8px !important;
+      border-radius: 4px !important;
+      margin-left: 8px !important;
+      display: inline-block !important;
+      letter-spacing: 0.3px !important;
+    }
+    .user-info-text {
+      color: #64748B !important;
+      font-size: 12px !important;
+    }
+    .user-info-text strong {
+      color: #1E293B !important;
+      font-weight: 700 !important;
+    }
+
+    /* TOMBOL KELUAR DI HEADER PUTIH */
+    .btn-logout {
+      background-color: #FFFFFF !important;
+      border: 1px solid #E2E8F0 !important;
+      border-radius: 4px !important;
+      transition: all 0.2s ease !important;
+    }
+    .btn-logout .webix_button {
+      background-color: transparent !important;
+      color: #64748B !important;
+      font-size: 12px !important;
+      font-weight: 700 !important;
+      border: none !important;
+      letter-spacing: 0.3px !important;
+    }
+    .btn-logout:hover {
+      border-color: #FECACA !important;
+      background-color: #FEF2F2 !important;
+    }
+    .btn-logout:hover .webix_button {
+      color: #ED1C24 !important;
+    }
+
+    /* ==========================================
+       2. SIDEBAR (WEBIX_LIGHT & BANK APP STYLE)
+       ========================================== */
+    .webix_sidebar,
+    .webix_sidebar.webix_light {
+      background-color: #F8FAFC !important;
+      border-right: 1px solid #E2E8F0 !important;
+    }
+    .webix_sidebar .webix_tree_item,
+    .webix_sidebar.webix_light .webix_tree_item {
+      background-color: transparent !important;
+      color: #475569 !important;
+      font-weight: 600 !important;
+      font-size: 13px !important;
+      border-left: 4px solid transparent !important;
+      line-height: 46px !important;
+      height: 46px !important;
+      margin: 0 !important;
+      padding-left: 18px !important;
+      border-radius: 0 !important;
+      transition: all 0.15s ease !important;
+      border-top: none !important;
+      border-right: none !important;
+      border-bottom: none !important;
+    }
+    .webix_sidebar .webix_tree_item:hover,
+    .webix_sidebar.webix_light .webix_tree_item:hover {
+      background-color: #F1F5F9 !important;
+      color: #1E293B !important;
+    }
+    /* MENU AKTIF: PUTIH BERSIH, TEKS MERAH ALFA #ED1C24, BORDER KIRI TEBAL 4PX */
+    .webix_sidebar .webix_tree_item.webix_selected,
+    .webix_sidebar.webix_light .webix_tree_item.webix_selected {
+      background-color: #FFFFFF !important;
+      color: #ED1C24 !important;
+      border-left: 4px solid #ED1C24 !important;
+      font-weight: 700 !important;
+    }
+    .webix_sidebar .webix_tree_item.webix_selected .webix_icon,
+    .webix_sidebar.webix_light .webix_tree_item.webix_selected .webix_icon {
+      color: #ED1C24 !important;
+    }
+    .webix_sidebar .webix_tree_item .webix_icon,
+    .webix_sidebar.webix_light .webix_tree_item .webix_icon {
+      color: #64748B !important;
+      margin-right: 10px !important;
+      font-size: 15px !important;
+    }
+
+    /* ==========================================
+       3. WEBIX DATATABLE CLEAN & BORDERLESS
+       ========================================== */
+    .bg-white-panel {
+      background-color: #FFFFFF !important;
+    }
+    .webix_dtable {
+      border: none !important;
+      background-color: #FFFFFF !important;
+    }
+    .webix_ss_header,
+    .webix_hsht,
+    .webix_hcell {
+      background-color: #FFFFFF !important;
+      color: #475569 !important;
+      font-weight: 700 !important;
+      font-size: 11px !important;
+      text-transform: uppercase !important;
+      letter-spacing: 0.5px !important;
+      border-bottom: 1px solid #E2E8F0 !important;
+      border-top: none !important;
+      border-left: none !important;
+      border-right: none !important;
+    }
+    .webix_cell {
+      border-bottom: 1px solid #E2E8F0 !important;
+      border-top: none !important;
+      border-left: none !important;
+      border-right: none !important;
+      color: #1E293B !important;
+      font-size: 13px !important;
+      background-color: #FFFFFF !important;
+    }
+    .webix_row_select,
+    .webix_cell.webix_selected,
+    .webix_dtable .webix_cell.webix_selected {
+      background-color: #FEF2F2 !important;
+      color: #1E293B !important;
+    }
+    .webix_dtable .webix_cell:hover {
+      background-color: #F8FAFC !important;
+    }
+    .webix_ss_vscroll, .webix_ss_hscroll {
+      background-color: #FFFFFF !important;
+    }
+
+    /* LOW STOCK HIGHLIGHT (STOK <= 5 TEKS MERAH TEBAL) */
+    .row-low-stock,
+    .row-low-stock .webix_cell {
+      color: #ED1C24 !important;
+      font-weight: 800 !important;
+    }
+
+    /* ==========================================
+       4. TOMBOL UTAMA & AKSI (MERAH ALFA #ED1C24)
+       ========================================== */
+    .btn-alfa-solid {
+      background-color: #ED1C24 !important;
+      border: none !important;
+      border-radius: 4px !important;
+      transition: background-color 0.2s ease, box-shadow 0.2s ease !important;
+      box-shadow: 0 1px 2px rgba(237, 28, 36, 0.2) !important;
+    }
+    .btn-alfa-solid:hover {
+      background-color: #D0171E !important;
+    }
+    .btn-alfa-solid .webix_button {
+      background-color: transparent !important;
+      color: #FFFFFF !important;
+      font-weight: 700 !important;
+      font-size: 12px !important;
+      border: none !important;
+      letter-spacing: 0.3px !important;
+    }
+
+    /* TOMBOL REFRESH / OUTLINE NETRAL */
+    .btn-neutral-outline {
+      background-color: #FFFFFF !important;
+      border: 1px solid #E2E8F0 !important;
+      border-radius: 4px !important;
+      transition: all 0.15s ease !important;
+    }
+    .btn-neutral-outline:hover {
+      background-color: #F8FAFC !important;
+      border-color: #CBD5E1 !important;
+    }
+    .btn-neutral-outline .webix_button {
+      background-color: transparent !important;
+      color: #475569 !important;
+      font-weight: 600 !important;
+      font-size: 12px !important;
+      border: none !important;
+    }
+
+    /* TOMBOL AKSI VOID DALAM BARIS TABEL */
+    .btn-action-void {
+      background: #FFFFFF;
+      color: #ED1C24;
+      border: 1px solid #FECACA;
+      border-radius: 4px;
+      padding: 4px 14px;
+      font-size: 11px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      letter-spacing: 0.4px;
+    }
+    .btn-action-void:hover {
+      background: #ED1C24;
+      color: #FFFFFF;
+      border-color: #ED1C24;
+    }
+
+    /* STATUS BADGE */
+    .status-badge {
+      display: inline-block;
+      padding: 3px 9px;
+      border-radius: 4px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.3px;
+      line-height: 14px;
+    }
+    .status-badge.status-open,
+    .status-badge.status-success,
+    .status-badge.status-active {
+      color: #166534;
+      background-color: #DCFCE7;
+    }
+    .status-badge.status-closed {
+      color: #475569;
+      background-color: #F1F5F9;
+    }
+    .status-badge.status-void {
+      color: #991B1B;
+      background-color: #FEE2E2;
+    }
+
+    /* ==========================================
+       5. METRIC CARDS (CLEAN BANK APP & ALFA RED)
+       ========================================== */
+    .metric-card {
+      background-color: #FFFFFF;
+      border: 1px solid #E2E8F0;
+      border-radius: 8px;
+      padding: 16px 20px;
+      height: 100%;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+    .metric-card-title {
+      font-size: 12px;
+      font-weight: 700;
+      color: #64748B;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 6px;
+    }
+    .metric-card-value {
+      font-size: 26px;
+      font-weight: 900;
+      color: #ED1C24;
+      letter-spacing: -0.5px;
+    }
+    .metric-card-sub {
+      font-size: 11px;
+      color: #94A3B8;
+      margin-top: 4px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Webix Main Container -->
+  <div id="manager-panel-container" style="height: 100vh; width: 100vw;"></div>
+
+  <script>
+    // ==========================================
+    // 1. AUTH GUARD & STATE
+    // ==========================================
+    (function checkAuthGuard() {
+      const token = localStorage.getItem("pos_token");
+      const role = (localStorage.getItem("pos_role") || "").toUpperCase();
+      if (!token) {
+        window.location.replace("login.html");
+        return;
+      }
+      if (role !== "MANAGER") {
+        alert("Akses Ditolak: Halaman ini khusus untuk peran MANAGER. Anda akan dialihkan ke dashboard sesuai peran Anda.");
+        if (role === "SYS_ADMIN") {
+          window.location.replace("sys_admin.html");
+        } else if (role === "ADMIN_PRODUK") {
+          window.location.replace("admin_dashboard.html");
+        } else if (role === "KASIR") {
+          window.location.replace("pos_cashier.html");
+        } else {
+          localStorage.clear();
+          window.location.replace("login.html");
+        }
+      }
+    })();
+
+    const token = localStorage.getItem("pos_token");
+    const currentUser = localStorage.getItem("pos_username") || "manager";
+    const currentStoreId = localStorage.getItem("pos_store_id") || "STR-JKT-001";
+    const currentRole = localStorage.getItem("pos_role") || "MANAGER";
+
+    function doLogout() {
+      webix.confirm({
+        title: "Konfirmasi Keluar",
+        text: "Apakah Anda yakin ingin keluar dari Panel Manager Cabang?",
+        ok: "Ya, Keluar",
+        cancel: "Batal"
+      }).then(() => {
+        localStorage.clear();
+        window.location.href = "login.html";
+      });
+    }
+
+    // Centralized API Caller with Authorization Bearer
+    async function apiCall(endpoint, method = "GET", data = null) {
+      const activeToken = localStorage.getItem("pos_token");
+      if (!activeToken) {
+        window.location.href = "login.html";
+        return null;
+      }
+
+      const options = {
+        method: method,
+        headers: {
+          "Authorization": "Bearer " + activeToken,
+          "Content-Type": "application/json"
+        }
+      };
+
+      if (data && (method === "POST" || method === "PUT" || method === "DELETE")) {
+        options.body = JSON.stringify(data);
+      }
+
+      try {
+        const response = await fetch(endpoint, options);
+        if (response.status === 401 || response.status === 422) {
+          localStorage.clear();
+          webix.alert({
+            title: "Sesi Habis",
+            text: "Sesi otentikasi telah berakhir. Silakan masuk kembali.",
+            type: "alert-warning"
+          }).then(() => {
+            window.location.href = "login.html";
+          });
+          return null;
+        }
+
+        const json = await response.json().catch(() => ({}));
+        return { ok: response.ok, status: response.status, data: json };
+      } catch (err) {
+        console.error("API Call Error:", err);
+        webix.message({ type: "error", text: "Gagal terhubung ke server backend: " + err.message });
+        return null;
+      }
+    }
+
+    function formatRupiah(val) {
+      const num = Math.round(Number(val) || 0);
+      return "Rp " + num.toLocaleString("id-ID");
+    }
+
+    function getTodayString() {
+      const d = new Date();
+      const month = String(d.getMonth() + 1).padStart(2, "0");
+      const day = String(d.getDate()).padStart(2, "0");
+      return `${d.getFullYear()}-${month}-${day}`;
+    }
+
+    // ==========================================
+    // 2. DATA LOADERS
+    // ==========================================
+
+    // Loader 1: Laporan Penjualan (Dashboard: Total Pendapatan, Cash vs Digital)
+    async function loadSalesReport() {
+      if (!$$("datatable_sales_detail")) return;
+      const quickVal = $$("filter_laporan_quick") ? $$("filter_laporan_quick").getValue() : "all";
+      let url = "/api/pos/manager/sales_report?";
+
+      if (quickVal === "custom") {
+        let dateVal = $$("filter_laporan_date") ? $$("filter_laporan_date").getValue() : "";
+        if (dateVal instanceof Date) {
+          const m = String(dateVal.getMonth() + 1).padStart(2, "0");
+          const d = String(dateVal.getDate()).padStart(2, "0");
+          dateVal = `${dateVal.getFullYear()}-${m}-${d}`;
+        }
+        url += `date=${dateVal || getTodayString()}`;
+      } else if (quickVal === "today") {
+        url += "date=today";
+      } else if (quickVal === "month") {
+        url += "period=month";
+      } else {
+        url += "period=all";
+      }
+
+      const res = await apiCall(url);
+
+      if (!res || !res.ok) {
+        webix.message({ type: "error", text: (res && res.data && res.data.message) || "Gagal memuat laporan penjualan" });
+        return;
+      }
+
+      const report = res.data.data || {};
+      const metrics = report.metrics || {};
+
+      // 4 Metric Cards: Total Omzet, Total Cash, Total Digital, Total Transaksi
+      const revText = formatRupiah(metrics.total_revenue || 0);
+      const cashText = formatRupiah(metrics.total_cash || 0);
+      const digitalText = formatRupiah(metrics.total_digital || 0);
+      const trxText = (metrics.total_transactions || 0).toLocaleString("id-ID") + " Struk";
+
+      if ($$("card_rev_box") && $$("card_rev_box").setValues) {
+        $$("card_rev_box").setValues({
+          title: "TOTAL PENDAPATAN (OMZET)",
+          value: revText,
+          sub: "Seluruh transaksi sah (SUCCESS)",
+          color: "#ED1C24"
+        });
+      }
+
+      if ($$("card_cash_box") && $$("card_cash_box").setValues) {
+        $$("card_cash_box").setValues({
+          title: "PEMBAYARAN TUNAI (CASH)",
+          value: cashText,
+          sub: "Penerimaan fisik uang tunai",
+          color: "#166534"
+        });
+      }
+
+      if ($$("card_digital_box") && $$("card_digital_box").setValues) {
+        $$("card_digital_box").setValues({
+          title: "PEMBAYARAN DIGITAL",
+          value: digitalText,
+          sub: "Non-Tunai, QRIS & Midtrans",
+          color: "#2563EB"
+        });
+      }
+
+      if ($$("card_trx_box") && $$("card_trx_box").setValues) {
+        $$("card_trx_box").setValues({
+          title: "TOTAL TRANSAKSI",
+          value: trxText,
+          sub: "Total struk belanja berhasil",
+          color: "#1E293B"
+        });
+      }
+
+      // Update Datatable Rincian Transaksi & Metode Pembayaran (Cash vs Digital)
+      const details = report.transactions_detail || [];
+      $$("datatable_sales_detail").clearAll();
+      $$("datatable_sales_detail").parse(details);
+    }
+
+    // Loader 2: Pantauan Sesi Kasir
+    async function loadCashierSessions() {
+      if (!$$("datatable_sessions")) return;
+      const quickVal = $$("filter_sesi_quick") ? $$("filter_sesi_quick").getValue() : "all";
+      let dateParam = "all";
+
+      if (quickVal === "custom") {
+        let dateVal = $$("filter_sesi_date") ? $$("filter_sesi_date").getValue() : "";
+        if (dateVal instanceof Date) {
+          const m = String(dateVal.getMonth() + 1).padStart(2, "0");
+          const d = String(dateVal.getDate()).padStart(2, "0");
+          dateVal = `${dateVal.getFullYear()}-${m}-${d}`;
+        }
+        dateParam = dateVal || getTodayString();
+      } else if (quickVal === "today") {
+        dateParam = "today";
+      } else {
+        dateParam = "all";
+      }
+
+      const res = await apiCall(`/api/pos/manager/sessions?date=${dateParam}`);
+
+      if (!res || !res.ok) {
+        webix.message({ type: "error", text: (res && res.data && res.data.message) || "Gagal memuat sesi kasir" });
+        return;
+      }
+
+      const list = res.data.data || [];
+      $$("datatable_sessions").clearAll();
+      $$("datatable_sessions").parse(list);
+    }
+
+    // Loader 3: Riwayat Transaksi & Void
+    async function loadTransactions() {
+      if (!$$("datatable_trx")) return;
+      const quickVal = $$("filter_trx_quick") ? $$("filter_trx_quick").getValue() : "all";
+      let dateParam = "all";
+
+      if (quickVal === "custom") {
+        let dateVal = $$("filter_trx_date") ? $$("filter_trx_date").getValue() : "";
+        if (dateVal instanceof Date) {
+          const m = String(dateVal.getMonth() + 1).padStart(2, "0");
+          const d = String(dateVal.getDate()).padStart(2, "0");
+          dateVal = `${dateVal.getFullYear()}-${m}-${d}`;
+        }
+        dateParam = dateVal || getTodayString();
+      } else if (quickVal === "today") {
+        dateParam = "today";
+      } else {
+        dateParam = "all";
+      }
+
+      const res = await apiCall(`/api/pos/manager/transactions?date=${dateParam}`);
+
+      if (!res || !res.ok) {
+        webix.message({ type: "error", text: (res && res.data && res.data.message) || "Gagal memuat riwayat transaksi" });
+        return;
+      }
+
+      const list = res.data.data || [];
+      $$("datatable_trx").clearAll();
+      $$("datatable_trx").parse(list);
+    }
+
+    // Loader 4: Katalog & Stok Produk
+    async function loadProductsCatalog() {
+      if (!$$("datatable_manager_products")) return;
+
+      const res = await apiCall("/api/pos/manager/products");
+
+      if (!res || !res.ok) {
+        webix.message({ type: "error", text: (res && res.data && res.data.message) || "Gagal memuat katalog produk" });
+        return;
+      }
+
+      const list = res.data.data || [];
+      $$("datatable_manager_products").clearAll();
+      $$("datatable_manager_products").parse(list);
+    }
+
+    // Eksekusi Void Transaksi (Dapat dilakukan kapanpun tanpa harus menunggu sesi kasir ditutup)
+    function handleVoidClick(trxId) {
+      if (!trxId) return;
+
+      webix.confirm({
+        title: "Konfirmasi Pembatalan Transaksi",
+        text: "Yakin ingin membatalkan transaksi ini? Stok akan dikembalikan.",
+        ok: "Ya, Batalkan",
+        cancel: "Batal",
+        type: "confirm-error"
+      }).then(async function() {
+        webix.message({ text: "Memproses pembatalan struk...", expire: 1500 });
+        const res = await apiCall(`/api/pos/manager/void/${trxId}`, "POST");
+
+        if (res && res.ok) {
+          webix.message({ type: "success", text: "Transaksi berhasil dibatalkan (VOID) dan stok dikembalikan!" });
+          loadTransactions();
+          loadSalesReport();
+          loadCashierSessions();
+          loadProductsCatalog();
+        } else {
+          webix.alert({
+            title: "Gagal Void Transaksi",
+            text: (res && res.data && res.data.message) || "Gagal melakukan void transaksi",
+            type: "alert-error"
+          });
+        }
+      });
+    }
+
+    // ==========================================
+    // 3. WEBIX MAIN UI INITIALIZATION
+    // ==========================================
+    webix.ready(function() {
+      webix.ui({
+        container: "manager-panel-container",
+        rows: [
+          // 1. HEADER ATAS (PUTIH BERSIH #FFFFFF ALA BANK APP)
+          {
+            view: "toolbar",
+            css: "sys-top-header",
+            height: 54,
+            padding: { left: 20, right: 20 },
+            cols: [
+              {
+                view: "label",
+                label: `
+                  <div style="display:flex;align-items:center;">
+                    <span style="font-weight:900;color:#ED1C24;font-size:15px;letter-spacing:0.5px;">POS ENTERPRISE</span>
+                    <span style="color:#CBD5E1;margin:0 10px;font-size:13px;">|</span>
+                    <span style="font-weight:800;color:#1E293B;font-size:14px;letter-spacing:0.3px;">PANEL MANAGER CABANG</span>
+                    <span class="sys-badge">MANAGER</span>
+                    <span class="store-badge">CABANG: ${currentStoreId}</span>
+                  </div>
+                `,
+                css: "brand-title",
+                autowidth: true
+              },
+              {},
+              {
+                view: "label",
+                label: `<span class="user-info-text">Login sebagai: <strong>${currentUser}</strong></span>`,
+                autowidth: true
+              },
+              { width: 14 },
+              {
+                view: "button",
+                value: "KELUAR",
+                width: 90,
+                height: 32,
+                css: "btn-logout",
+                click: doLogout
+              }
+            ]
+          },
+
+          // 2. MAIN COLS: SIDEBAR (KIRI) & MULTIVIEW (KANAN)
+          {
+            cols: [
+              // KIRI: SIDEBAR MENU (WEBIX_LIGHT, SELECT MERAH ALFA #ED1C24)
+              {
+                view: "sidebar",
+                id: "manager_sidebar",
+                css: "webix_light",
+                width: 230,
+                data: [
+                  { id: "menu_dashboard", value: "Dashboard", icon: "wxi-columns" },
+                  { id: "menu_sesi", value: "Pantauan Sesi Kasir", icon: "wxi-clock" },
+                  { id: "menu_trx", value: "Riwayat Transaksi & Void", icon: "wxi-document" },
+                  { id: "menu_produk", value: "Katalog & Stok Produk", icon: "wxi-folder" }
+                ],
+                on: {
+                  onAfterSelect: function(id) {
+                    $$(id).show();
+                    if (id === "menu_dashboard") loadSalesReport();
+                    else if (id === "menu_sesi") loadCashierSessions();
+                    else if (id === "menu_trx") loadTransactions();
+                    else if (id === "menu_produk") loadProductsCatalog();
+                  }
+                }
+              },
+
+              // KANAN: MULTIVIEW CONTENT
+              {
+                view: "multiview",
+                id: "manager_multiview",
+                cells: [
+                  // ==========================================
+                  // MENU 1: DASHBOARD CABANG
+                  // ==========================================
+                  {
+                    id: "menu_dashboard",
+                    css: "bg-white-panel",
+                    padding: 20,
+                    rows: [
+                      // UI Atas: Judul & Filter Tanggal
+                      {
+                        height: 48,
+                        cols: [
+                          {
+                            template: `
+                              <div style="display:flex;align-items:center;height:100%;">
+                                <span style="font-size:16px;font-weight:800;color:#0F172A;letter-spacing:0.3px;">📊 DASHBOARD PENJUALAN CABANG</span>
+                              </div>
+                            `,
+                            borderless: true
+                          },
+                          {
+                            view: "richselect",
+                            id: "filter_laporan_quick",
+                            value: "all",
+                            width: 170,
+                            options: [
+                              { id: "all", value: "Semua Tanggal" },
+                              { id: "today", value: "Hari Ini" },
+                              { id: "month", value: "Bulan Ini" },
+                              { id: "custom", value: "Pilih Tanggal..." }
+                            ],
+                            on: {
+                              onChange: function(val) {
+                                if (val === "custom") {
+                                  $$("filter_laporan_date").show();
+                                } else {
+                                  $$("filter_laporan_date").hide();
+                                }
+                                loadSalesReport();
+                              }
+                            }
+                          },
+                          { width: 8 },
+                          {
+                            view: "datepicker",
+                            id: "filter_laporan_date",
+                            value: new Date(),
+                            width: 150,
+                            hidden: true,
+                            stringResult: true,
+                            format: "%Y-%m-%d",
+                            on: {
+                              onChange: loadSalesReport
+                            }
+                          },
+                          { width: 10 },
+                          {
+                            view: "button",
+                            value: "REFRESH DATA",
+                            width: 130,
+                            height: 36,
+                            css: "btn-neutral-outline",
+                            click: loadSalesReport
+                          }
+                        ]
+                      },
+                      { height: 14 },
+
+                      // UI Tengah: 4 Kotak Angka Besar (Omzet, Cash, Digital, Trx)
+                      {
+                        height: 105,
+                        cols: [
+                          {
+                            id: "card_rev_box",
+                            view: "template",
+                            borderless: true,
+                            data: { title: "TOTAL PENDAPATAN (OMZET)", value: "Rp 0", sub: "Seluruh transaksi sah (SUCCESS)", color: "#ED1C24" },
+                            template: function(obj) {
+                              return `
+                                <div class="metric-card">
+                                  <div class="metric-card-title">${obj.title || ""}</div>
+                                  <div class="metric-card-value" style="color:${obj.color || '#ED1C24'};">${obj.value || "Rp 0"}</div>
+                                  <div class="metric-card-sub">${obj.sub || ""}</div>
+                                </div>
+                              `;
+                            }
+                          },
+                          { width: 12 },
+                          {
+                            id: "card_cash_box",
+                            view: "template",
+                            borderless: true,
+                            data: { title: "PEMBAYARAN TUNAI (CASH)", value: "Rp 0", sub: "Penerimaan fisik uang tunai", color: "#166534" },
+                            template: function(obj) {
+                              return `
+                                <div class="metric-card">
+                                  <div class="metric-card-title">${obj.title || ""}</div>
+                                  <div class="metric-card-value" style="color:${obj.color || '#166534'};">${obj.value || "Rp 0"}</div>
+                                  <div class="metric-card-sub">${obj.sub || ""}</div>
+                                </div>
+                              `;
+                            }
+                          },
+                          { width: 12 },
+                          {
+                            id: "card_digital_box",
+                            view: "template",
+                            borderless: true,
+                            data: { title: "PEMBAYARAN DIGITAL", value: "Rp 0", sub: "Non-Tunai, QRIS & Midtrans", color: "#2563EB" },
+                            template: function(obj) {
+                              return `
+                                <div class="metric-card">
+                                  <div class="metric-card-title">${obj.title || ""}</div>
+                                  <div class="metric-card-value" style="color:${obj.color || '#2563EB'};">${obj.value || "Rp 0"}</div>
+                                  <div class="metric-card-sub">${obj.sub || ""}</div>
+                                </div>
+                              `;
+                            }
+                          },
+                          { width: 12 },
+                          {
+                            id: "card_trx_box",
+                            view: "template",
+                            borderless: true,
+                            data: { title: "TOTAL TRANSAKSI", value: "0 Struk", sub: "Total struk belanja berhasil", color: "#1E293B" },
+                            template: function(obj) {
+                              return `
+                                <div class="metric-card">
+                                  <div class="metric-card-title">${obj.title || ""}</div>
+                                  <div class="metric-card-value" style="color:${obj.color || '#1E293B'};">${obj.value || "0 Struk"}</div>
+                                  <div class="metric-card-sub">${obj.sub || ""}</div>
+                                </div>
+                              `;
+                            }
+                          }
+                        ]
+                      },
+                      { height: 20 },
+
+                      // UI Bawah: Rincian Transaksi & Metode Pembayaran (Cash vs Digital)
+                      {
+                        template: `
+                          <div style="display:flex;align-items:center;height:100%;">
+                            <span style="font-size:14px;font-weight:800;color:#1E293B;letter-spacing:0.3px;">💳 RINCIAN TRANSAKSI & PEMBAYARAN (CASH VS DIGITAL)</span>
+                          </div>
+                        `,
+                        height: 32,
+                        borderless: true
+                      },
+                      {
+                        view: "datatable",
+                        id: "datatable_sales_detail",
+                        borderless: true,
+                        select: "row",
+                        rowHeight: 46,
+                        headerRowHeight: 40,
+                        columns: [
+                          { id: "transaction_id", header: "ID Transaksi (Struk)", width: 250, css: { "font-weight": "600", "color": "#334155" } },
+                          { id: "time_display", header: "Waktu Transaksi", width: 170 },
+                          { id: "cashier_id", header: "Kasir", width: 140 },
+                          {
+                            id: "payment_method",
+                            header: "Tipe Pembayaran",
+                            width: 150,
+                            css: { "text-align": "center" },
+                            template: function(obj) {
+                              const pm = (obj.payment_method || "CASH").toUpperCase();
+                              if (pm === "CASH") {
+                                return `<span class="status-badge status-open">TUNAI (CASH)</span>`;
+                              }
+                              return `<span class="status-badge" style="background:#E0E7FF;color:#3730A3;">${pm} (DIGITAL)</span>`;
+                            }
+                          },
+                          {
+                            id: "cash_amount",
+                            header: "Nominal Tunai (Cash)",
+                            fillspace: 1.5,
+                            css: { "text-align": "right", "font-weight": "700", "color": "#166534" },
+                            template: function(obj) { return obj.cash_amount > 0 ? formatRupiah(obj.cash_amount) : "-"; }
+                          },
+                          {
+                            id: "digital_amount",
+                            header: "Nominal Digital",
+                            fillspace: 1.5,
+                            css: { "text-align": "right", "font-weight": "700", "color": "#2563EB" },
+                            template: function(obj) { return obj.digital_amount > 0 ? formatRupiah(obj.digital_amount) : "-"; }
+                          },
+                          {
+                            id: "total_amount",
+                            header: "Total Omzet",
+                            fillspace: 2,
+                            css: { "text-align": "right", "font-weight": "800", "color": "#ED1C24" },
+                            template: function(obj) { return formatRupiah(obj.total_amount); }
+                          }
+                        ]
+                      }
+                    ]
+                  },
+
+                  // ==========================================
+                  // MENU 2: PANTAUAN SESI KASIR
+                  // ==========================================
+                  {
+                    id: "menu_sesi",
+                    css: "bg-white-panel",
+                    padding: 20,
+                    rows: [
+                      {
+                        height: 48,
+                        cols: [
+                          {
+                            template: `
+                              <div style="display:flex;align-items:center;height:100%;">
+                                <span style="font-size:16px;font-weight:800;color:#0F172A;letter-spacing:0.3px;">🕒 PANTAUAN SESI KASIR</span>
+                              </div>
+                            `,
+                            borderless: true
+                          },
+                          {
+                            view: "richselect",
+                            id: "filter_sesi_quick",
+                            value: "all",
+                            width: 160,
+                            options: [
+                              { id: "all", value: "Semua Sesi" },
+                              { id: "today", value: "Hari Ini" },
+                              { id: "custom", value: "Pilih Tanggal..." }
+                            ],
+                            on: {
+                              onChange: function(val) {
+                                if (val === "custom") {
+                                  $$("filter_sesi_date").show();
+                                } else {
+                                  $$("filter_sesi_date").hide();
+                                }
+                                loadCashierSessions();
+                              }
+                            }
+                          },
+                          { width: 8 },
+                          {
+                            view: "datepicker",
+                            id: "filter_sesi_date",
+                            value: new Date(),
+                            width: 150,
+                            hidden: true,
+                            stringResult: true,
+                            format: "%Y-%m-%d",
+                            on: {
+                              onChange: loadCashierSessions
+                            }
+                          },
+                          { width: 10 },
+                          {
+                            view: "button",
+                            value: "REFRESH",
+                            width: 110,
+                            height: 36,
+                            css: "btn-neutral-outline",
+                            click: loadCashierSessions
+                          }
+                        ]
+                      },
+                      { height: 10 },
+                      {
+                        view: "datatable",
+                        id: "datatable_sessions",
+                        borderless: true,
+                        select: "row",
+                        rowHeight: 46,
+                        headerRowHeight: 40,
+                        columns: [
+                          { id: "cashier_id", header: "Kasir", width: 170, css: { "font-weight": "700", "color": "#0F172A" } },
+                          { id: "start_time", header: "Waktu Buka", fillspace: 2 },
+                          { id: "end_time", header: "Waktu Tutup", fillspace: 2 },
+                          {
+                            id: "status",
+                            header: "Status",
+                            width: 130,
+                            template: function(obj) {
+                              const s = (obj.status || "OPEN").toUpperCase();
+                              if (s === "OPEN") {
+                                return `<span class="status-badge status-open">● OPEN</span>`;
+                              }
+                              return `<span class="status-badge status-closed">CLOSED</span>`;
+                            }
+                          },
+                          {
+                            id: "total_cash",
+                            header: "Total Tunai (Expected Cash)",
+                            fillspace: 2,
+                            css: { "text-align": "right", "font-weight": "800", "color": "#1E293B" },
+                            template: function(obj) { return formatRupiah(obj.total_cash); }
+                          }
+                        ]
+                      }
+                    ]
+                  },
+
+                  // ==========================================
+                  // MENU 3: RIWAYAT TRANSAKSI & VOID
+                  // ==========================================
+                  {
+                    id: "menu_trx",
+                    css: "bg-white-panel",
+                    padding: 20,
+                    rows: [
+                      {
+                        height: 48,
+                        cols: [
+                          {
+                            template: `
+                              <div style="display:flex;align-items:center;height:100%;">
+                                <span style="font-size:16px;font-weight:800;color:#0F172A;letter-spacing:0.3px;">🧾 RIWAYAT TRANSAKSI & VOID</span>
+                              </div>
+                            `,
+                            borderless: true
+                          },
+                          {
+                            view: "richselect",
+                            id: "filter_trx_quick",
+                            value: "all",
+                            width: 170,
+                            options: [
+                              { id: "all", value: "Semua Transaksi" },
+                              { id: "today", value: "Hari Ini" },
+                              { id: "custom", value: "Pilih Tanggal..." }
+                            ],
+                            on: {
+                              onChange: function(val) {
+                                if (val === "custom") {
+                                  $$("filter_trx_date").show();
+                                } else {
+                                  $$("filter_trx_date").hide();
+                                }
+                                loadTransactions();
+                              }
+                            }
+                          },
+                          { width: 8 },
+                          {
+                            view: "datepicker",
+                            id: "filter_trx_date",
+                            value: new Date(),
+                            width: 150,
+                            hidden: true,
+                            stringResult: true,
+                            format: "%Y-%m-%d",
+                            on: {
+                              onChange: loadTransactions
+                            }
+                          },
+                          { width: 10 },
+                          {
+                            view: "button",
+                            value: "REFRESH",
+                            width: 110,
+                            height: 36,
+                            css: "btn-neutral-outline",
+                            click: loadTransactions
+                          }
+                        ]
+                      },
+                      { height: 10 },
+                      {
+                        view: "datatable",
+                        id: "datatable_trx",
+                        borderless: true,
+                        select: "row",
+                        rowHeight: 46,
+                        headerRowHeight: 40,
+                        columns: [
+                          { id: "transaction_id", header: "ID Transaksi", width: 250, css: { "font-weight": "600", "color": "#334155" } },
+                          { id: "cashier_id", header: "Kasir", width: 140 },
+                          { id: "time_display", header: "Waktu", width: 170 },
+                          {
+                            id: "grand_total",
+                            header: "Total",
+                            width: 150,
+                            css: { "text-align": "right", "font-weight": "700" },
+                            template: function(obj) { return formatRupiah(obj.grand_total); }
+                          },
+                          { id: "payment_method", header: "Tipe Pembayaran", width: 150, css: { "text-align": "center" } },
+                          {
+                            id: "status",
+                            header: "Status",
+                            width: 120,
+                            template: function(obj) {
+                              const st = (obj.status || "SUCCESS").toUpperCase();
+                              if (st === "SUCCESS") {
+                                return `<span class="status-badge status-success">SUCCESS</span>`;
+                              }
+                              return `<span class="status-badge status-void">VOID</span>`;
+                            }
+                          },
+                          {
+                            id: "aksi",
+                            header: "Aksi",
+                            width: 120,
+                            css: { "text-align": "center" },
+                            template: function(obj) {
+                              const st = (obj.status || "").toUpperCase();
+                              if (st === "SUCCESS") {
+                                return `<button class="btn-action-void">VOID</button>`;
+                              }
+                              return `<span style="color:#94A3B8;font-size:11px;font-style:italic;">Dibatalkan</span>`;
+                            }
+                          }
+                        ],
+                        onClick: {
+                          "btn-action-void": function(e, id) {
+                            const item = this.getItem(id);
+                            if (item && item.transaction_id) {
+                              handleVoidClick(item.transaction_id);
+                            }
+                            return false;
+                          }
+                        }
+                      }
+                    ]
+                  },
+
+                  // ==========================================
+                  // MENU 4: KATALOG & STOK PRODUK (READ-ONLY)
+                  // ==========================================
+                  {
+                    id: "menu_produk",
+                    css: "bg-white-panel",
+                    padding: 20,
+                    rows: [
+                      {
+                        height: 48,
+                        cols: [
+                          {
+                            template: `
+                              <div style="display:flex;align-items:center;height:100%;">
+                                <span style="font-size:16px;font-weight:800;color:#0F172A;letter-spacing:0.3px;">📦 KATALOG & STOK PRODUK</span>
+                                <span style="font-size:11px;color:#ED1C24;font-weight:700;margin-left:14px;background:#FEF2F2;padding:3px 8px;border-radius:4px;border:1px solid #FECACA;">
+                                  ⚠️ Merah Tebal = Stok Kritis (&le; 10 unit)
+                                </span>
+                              </div>
+                            `,
+                            borderless: true
+                          },
+                          {
+                            view: "search",
+                            id: "search_product_box",
+                            placeholder: "Cari produk / SKU...",
+                            width: 220,
+                            on: {
+                              onTimedKeyPress: function() {
+                                const val = this.getValue().toLowerCase();
+                                $$("datatable_manager_products").filter(function(obj) {
+                                  return (obj.product_name || "").toLowerCase().indexOf(val) !== -1 ||
+                                         (obj.sku || "").toLowerCase().indexOf(val) !== -1;
+                                });
+                              }
+                            }
+                          },
+                          { width: 10 },
+                          {
+                            view: "button",
+                            value: "REFRESH",
+                            width: 110,
+                            height: 36,
+                            css: "btn-neutral-outline",
+                            click: loadProductsCatalog
+                          }
+                        ]
+                      },
+                      { height: 10 },
+                      {
+                        view: "datatable",
+                        id: "datatable_manager_products",
+                        borderless: true,
+                        select: "row",
+                        rowHeight: 46,
+                        headerRowHeight: 40,
+                        scheme: {
+                          $change: function(item) {
+                            if (Number(item.stock_qty) <= 10) {
+                              item.$css = "row-low-stock";
+                            }
+                          }
+                        },
+                        columns: [
+                          { id: "product_name", header: "Nama Produk", fillspace: 3, css: { "font-weight": "600" } },
+                          { id: "sku", header: "SKU / Barcode", width: 180, css: { "color": "#64748B" } },
+                          {
+                            id: "price",
+                            header: "Harga",
+                            width: 170,
+                            css: { "text-align": "right", "font-weight": "700" },
+                            template: function(obj) { return formatRupiah(obj.price); }
+                          },
+                          {
+                            id: "stock_qty",
+                            header: "Stok Saat Ini",
+                            width: 160,
+                            css: { "text-align": "center" },
+                            template: function(obj) {
+                              const s = Number(obj.stock_qty) || 0;
+                              if (s <= 10) {
+                                return `<span style="color:#ED1C24;font-weight:900;">${s} (Kritis)</span>`;
+                              }
+                              return `<span style="font-weight:700;color:#1E293B;">${s}</span>`;
+                            }
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      });
+
+      // Default pilih menu pertama (Dashboard)
+      $$("manager_sidebar").select("menu_dashboard");
+
+      // Load seluruh data secara bersamaan agar langsung tersedia saat membuka menu apapun
+      loadSalesReport();
+      loadCashierSessions();
+      loadTransactions();
+      loadProductsCatalog();
+    });
+  </script>
+</body>
+</html>

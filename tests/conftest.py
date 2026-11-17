@@ -14,7 +14,8 @@ from services import (
     promotion_service,
     voucher_service,
     cart_service,
-    pos_transaction_service
+    pos_transaction_service,
+    manager_service
 )
 
 
@@ -382,6 +383,13 @@ def client(monkeypatch, fake_stores, fake_users, fake_categories, fake_products,
     monkeypatch.setattr(pos_transaction_service, "vouchers", fake_vouchers)
     monkeypatch.setattr(pos_transaction_service, "transactions", fake_transactions)
     monkeypatch.setattr(pos_transaction_service, "register_sessions", fake_register_sessions)
+
+    # Patch modul Manager Service
+    monkeypatch.setattr(manager_service, "master_stores", fake_stores)
+    monkeypatch.setattr(manager_service, "master_products", fake_products)
+    monkeypatch.setattr(manager_service, "store_inventory", fake_inventory)
+    monkeypatch.setattr(manager_service, "transactions", fake_transactions)
+    monkeypatch.setattr(manager_service, "register_sessions", fake_register_sessions)
 
     flask_app = create_app()
     flask_app.config["TESTING"] = True
