@@ -21,22 +21,22 @@ def test_sukses_login_sebagai_admin_hq_dan_store_id_harus_kosong(client):
 
 
 def test_sukses_login_sebagai_manager_dan_harus_terikat_ke_cabang_jkt(client):
-    result = auth_service.authenticate_user("manager_jkt", "manager123")
+    result = auth_service.authenticate_user("manager", "manager123")
     assert result is not None
     assert result["role"] == "MANAGER"
     assert result["store_id"] == "STR-JKT-001"
 
 
 def test_sukses_login_sebagai_kasir_dan_harus_terikat_ke_cabang_jkt(client):
-    result = auth_service.authenticate_user("kasir_budi", "kasir123")
+    result = auth_service.authenticate_user("kasir", "kasir123")
     assert result is not None
-    assert result["username"] == "kasir_budi"
+    assert result["username"] == "kasir"
     assert result["role"] == "CASHIER"
     assert result["store_id"] == "STR-JKT-001"
 
 
 def test_gagal_login_karena_input_password_salah(client):
-    result = auth_service.authenticate_user("kasir_budi", "password_salah")
+    result = auth_service.authenticate_user("kasir", "password_salah")
     assert result is None
 
 
@@ -48,11 +48,11 @@ def test_gagal_login_karena_username_tidak_ditemukan_di_database(client):
 def test_gagal_login_karena_status_akun_user_sedang_tidak_aktif(client):
     # Matikan akun kasir
     auth_service.master_users.update_one(
-        {"username": "kasir_budi"},
+        {"username": "kasir"},
         {"$set": {"is_active": False}}
     )
 
-    result = auth_service.authenticate_user("kasir_budi", "kasir123")
+    result = auth_service.authenticate_user("kasir", "kasir123")
     assert result is None
 
 
@@ -105,3 +105,36 @@ def test_api_profile_dapat_dibaca_dengan_token(client, sysadmin_headers):
     data = response.get_json()
     assert data["message"] == "Token valid"
     assert data["user"]["role"] == "SYS_ADMIN"
+
+
+# ==============================================================
+# 3. PENGUJIAN STATIC FILE & AUTH FRONTEND SERVING
+# ==============================================================
+
+def test_halaman_login_html_dapat_diakses(client):
+    response = client.get("/login.html")
+    assert response.status_code == 200
+    assert b"TERMINAL OTENTIKASI POS" in response.data
+    assert b"webix" in response.data
+    assert response.headers.get("Access-Control-Allow-Origin") == "*"
+
+
+def test_halaman_pos_cashier_html_dapat_diakses(client):
+    response = client.get("/pos_cashier.html")
+    assert response.status_code == 200
+    assert b"TERMINAL KASIR POS" in response.data
+    assert b"checkAuthGuard" in response.data
+    assert b"pos_token" in response.data
+
+
+def test_halaman_admin_dashboard_html_dapat_diakses(client):
+    response = client.get("/admin_dashboard.html")
+    assert response.status_code == 200
+    assert b"PANEL ADMINISTRATOR PUSAT POS" in response.data
+
+
+def test_halaman_manager_dashboard_html_dapat_diakses(client):
+    response = client.get("/manager_dashboard.html")
+    assert response.status_code == 200
+    assert b"DASHBOARD MANAGER TOKO" in response.data
+

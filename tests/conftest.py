@@ -206,7 +206,7 @@ def mock_users_data():
         },
         {
             "_id": "USR-8001",
-            "username": "manager_jkt",
+            "username": "manager",
             "password_hash": generate_password_hash("manager123"),
             "full_name": "Andi Manager",
             "role": "MANAGER",
@@ -215,7 +215,7 @@ def mock_users_data():
         },
         {
             "_id": "USR-1002",
-            "username": "kasir_budi",
+            "username": "kasir",
             "password_hash": generate_password_hash("kasir123"),
             "full_name": "Budi Santoso",
             "role": "CASHIER",
@@ -345,7 +345,12 @@ def fake_transactions():
 
 
 @pytest.fixture
-def client(monkeypatch, fake_stores, fake_users, fake_categories, fake_products, fake_inventory, fake_promotions, fake_vouchers, fake_transactions):
+def fake_petty_cash():
+    return MockMongoCollection([])
+
+
+@pytest.fixture
+def client(monkeypatch, fake_stores, fake_users, fake_categories, fake_products, fake_inventory, fake_promotions, fake_vouchers, fake_transactions, fake_petty_cash):
     # Patch database di seluruh service terpusat
     monkeypatch.setattr(store_service, "master_stores", fake_stores)
     monkeypatch.setattr(user_service, "master_stores", fake_stores)
@@ -369,11 +374,14 @@ def client(monkeypatch, fake_stores, fake_users, fake_categories, fake_products,
     monkeypatch.setattr(cart_service, "promotions", fake_promotions)
     monkeypatch.setattr(cart_service, "vouchers", fake_vouchers)
 
-    # Patch modul transaksi POS
+    # Patch modul transaksi POS & Petty Cash
     monkeypatch.setattr(pos_transaction_service, "master_stores", fake_stores)
+    monkeypatch.setattr(pos_transaction_service, "master_products", fake_products)
+    monkeypatch.setattr(pos_transaction_service, "master_categories", fake_categories)
     monkeypatch.setattr(pos_transaction_service, "store_inventory", fake_inventory)
     monkeypatch.setattr(pos_transaction_service, "vouchers", fake_vouchers)
     monkeypatch.setattr(pos_transaction_service, "transactions", fake_transactions)
+    monkeypatch.setattr(pos_transaction_service, "petty_cash", fake_petty_cash)
 
     flask_app = create_app()
     flask_app.config["TESTING"] = True

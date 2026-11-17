@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard Manager Cabang - POS Enterprise</title>
+
+  <!-- Webix UI Library (GPL CDN) -->
+  <link rel="stylesheet" href="https://cdn.webix.com/edge/webix.css" type="text/css">
+  <script src="https://cdn.webix.com/edge/webix.js" type="text/javascript"></script>
+
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body, html {
+      height: 100vh;
+      width: 100vw;
+      overflow: hidden;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background-color: #FFFFFF;
+      color: #111827;
+    }
+
+    /* TOP HEADER: 50px, Background Merah Ritel (#D32F2F), Teks Putih */
+    .manager-top-header {
+      background-color: #D32F2F;
+      color: #FFFFFF;
+      height: 50px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 16px;
+      border-bottom: 2px solid #B71C1C;
+    }
+    .header-brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .brand-title {
+      font-size: 15px;
+      font-weight: 800;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+    }
+    .store-badge {
+      background-color: rgba(255, 255, 255, 0.2);
+      color: #FFFFFF;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 3px;
+    }
+    .header-user {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .user-text {
+      font-size: 12px;
+      color: #FFCDD2;
+    }
+    .user-text strong {
+      color: #FFFFFF;
+    }
+    .btn-header-white {
+      background-color: #FFFFFF;
+      color: #D32F2F;
+      border: none;
+      padding: 5px 12px;
+      font-size: 12px;
+      font-weight: 700;
+      border-radius: 3px;
+      cursor: pointer;
+      transition: background-color 0.15s;
+    }
+    .btn-header-white:hover {
+      background-color: #FEE2E2;
+    }
+    .btn-pos-shortcut {
+      background-color: rgba(0, 0, 0, 0.2);
+      color: #FFFFFF;
+      border: 1px solid rgba(255, 255, 255, 0.4);
+      padding: 5px 12px;
+      font-size: 12px;
+      font-weight: 700;
+      border-radius: 3px;
+      cursor: pointer;
+    }
+    .btn-pos-shortcut:hover {
+      background-color: rgba(0, 0, 0, 0.35);
+    }
+
+    /* Metric Card Modern Flat */
+    .metric-card {
+      background: #FFFFFF;
+      border: 1px solid #E5E7EB;
+      border-radius: 4px;
+      padding: 16px;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+    .metric-label {
+      font-size: 12px;
+      font-weight: 700;
+      color: #6B7280;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    .metric-val {
+      font-family: monospace;
+      font-size: 26px;
+      font-weight: 800;
+      color: #111827;
+      margin-top: 6px;
+    }
+    .metric-val.red {
+      color: #D32F2F;
+    }
+
+    /* Tab Styling */
+    .webix_item_tab.webix_selected {
+      color: #D32F2F !important;
+      border-bottom: 3px solid #D32F2F !important;
+      background-color: #FFFFFF !important;
+    }
+    .webix_hcell {
+      background-color: #FFFFFF !important;
+      color: #111827 !important;
+      font-weight: 700 !important;
+      font-size: 11px !important;
+      text-transform: uppercase !important;
+      border-bottom: 2px solid #E5E7EB !important;
+    }
+    .webix_dtable {
+      border: 1px solid #E5E7EB !important;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Top Header Merah Ritel -->
+  <header class="manager-top-header">
+    <div class="header-brand">
+      <div class="brand-title">DASHBOARD MANAGER TOKO</div>
+      <div class="store-badge">CABANG JAKARTA SUDIRMAN (STR-JKT-001)</div>
+    </div>
+    <div class="header-user">
+      <button type="button" class="btn-pos-shortcut" onclick="window.location.href='pos_cashier.html'">🛒 BUKA TERMINAL KASIR</button>
+      <div class="user-text">Manager: <strong id="lbl-manager-user">manager</strong></div>
+      <button type="button" class="btn-header-white" onclick="logoutManager()">KELUAR</button>
+    </div>
+  </header>
+
+  <!-- Container Webix UI Manager -->
+  <div id="manager-container" style="height: calc(100vh - 50px); width: 100vw;"></div>
+
+  <script>
+    const user = localStorage.getItem("pos_username") || "manager";
+    document.getElementById("lbl-manager-user").textContent = user;
+
+    function logoutManager() {
+      localStorage.clear();
+      window.location.href = "login.html";
+    }
+
+    function formatRupiah(num) {
+      const val = Math.round(Number(num) || 0);
+      return "Rp " + val.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+    }
+
+    webix.ready(function() {
+      webix.ui({
+        container: "manager-container",
+        rows: [
+          // Tabbar Navigasi
+          {
+            view: "tabbar",
+            id: "manager_tabbar",
+            value: "tab_overview",
+            multiview: true,
+            height: 44,
+            options: [
+              { id: "tab_overview", value: "📊 RINGKASAN TOKO" },
+              { id: "tab_void", value: "⚠️ OTORISASI & APPROVAL VOID" },
+              { id: "tab_quarantine", value: "📦 KARANTINA STOK CABANG" }
+            ]
+          },
+
+          // Isi Multiview
+          {
+            cells: [
+              // ==========================================
+              // TAB 1: RINGKASAN TOKO
+              // ==========================================
+              {
+                id: "tab_overview",
+                padding: 16,
+                rows: [
+                  // 4 Kartu Metrik
+                  {
+                    height: 100,
+                    cols: [
+                      {
+                        template: `
+                          <div class="metric-card">
+                            <span class="metric-label">Penjualan Hari Ini</span>
+                            <span class="metric-val">Rp 4.850.000</span>
+                          </div>
+                        `,
+                        borderless: true
+                      },
+                      { width: 12 },
+                      {
+                        template: `
+                          <div class="metric-card">
+                            <span class="metric-label">Total Transaksi</span>
+                            <span class="metric-val">84 Struk</span>
+                          </div>
+                        `,
+                        borderless: true
+                      },
+                      { width: 12 },
+                      {
+                        template: `
+                          <div class="metric-card">
+                            <span class="metric-label">Transaksi Di-Void</span>
+                            <span class="metric-val red">2 Struk (Rp 72.000)</span>
+                          </div>
+                        `,
+                        borderless: true
+                      },
+                      { width: 12 },
+                      {
+                        template: `
+                          <div class="metric-card">
+                            <span class="metric-label">Saldo Kas di Laci</span>
+                            <span class="metric-val">Rp 1.450.000</span>
+                          </div>
+                        `,
+                        borderless: true
+                      }
+                    ]
+                  },
+                  { height: 16 },
+                  { template: "<div style='font-size:14px;font-weight:700;color:#111827;margin-bottom:6px;'>AKTIVITAS OPERASIONAL CABANG HARI INI</div>", height: 28, borderless: true },
+                  // Datatable Transaksi Cabang
+                  {
+                    view: "datatable",
+                    id: "table_manager_trx",
+                    headerRowHeight: 34,
+                    rowHeight: 38,
+                    columns: [
+                      { id: "id", header: "ID STRUK", width: 170 },
+                      { id: "time", header: "WAKTU", width: 90 },
+                      { id: "kasir", header: "KASIR", width: 110 },
+                      { id: "total", header: "TOTAL", width: 140, template: function(obj) { return formatRupiah(obj.total); } },
+                      { id: "metode", header: "METODE", width: 100 },
+                      { id: "status", header: "STATUS", fillspace: true, template: function(obj) {
+                        return obj.status === "Void" 
+                          ? `<span style="color:#DC2626;font-weight:700;">VOID</span>` 
+                          : `<span style="color:#16A34A;font-weight:700;">BERHASIL</span>`;
+                      }}
+                    ],
+                    data: [
+                      { id: "TRX-20261117-001", time: "08:15", kasir: "kasir", total: 45000, metode: "CASH", status: "Success" },
+                      { id: "TRX-20261117-002", time: "08:42", kasir: "kasir", total: 18000, metode: "QRIS", status: "Success" },
+                      { id: "TRX-20261117-003", time: "09:10", kasir: "kasir", total: 37000, metode: "CASH", status: "Void" },
+                      { id: "TRX-20261117-004", time: "09:55", kasir: "kasir", total: 54000, metode: "DEBIT", status: "Success" },
+                      { id: "TRX-20261117-005", time: "10:30", kasir: "kasir", total: 22000, metode: "CASH", status: "Success" }
+                    ]
+                  }
+                ]
+              },
+
+              // ==========================================
+              // TAB 2: APPROVAL VOID
+              // ==========================================
+              {
+                id: "tab_void",
+                padding: 16,
+                rows: [
+                  {
+                    height: 42,
+                    cols: [
+                      {
+                        view: "button",
+                        value: "✓ SETUJUI VOID TRANSAKSI",
+                        width: 220,
+                        css: "webix_danger",
+                        click: function() {
+                          const item = $$("table_void_req").getSelectedItem();
+                          if (!item) {
+                            webix.alert({ title: "Pilih Request", text: "Pilih salah satu transaksi yang meminta void.", type: "alert-warning" });
+                            return;
+                          }
+                          webix.confirm({
+                            title: "Otorisasi Manager",
+                            text: `Setujui pembatalan (VOID) transaksi ${item.id} senilai ${formatRupiah(item.total)}? Stok akan dikembalikan ke inventaris.`,
+                            ok: "Setujui Void",
+                            cancel: "Batal"
+                          }).then(function() {
+                            item.status = "Approved (Void)";
+                            $$("table_void_req").updateItem(item.id, item);
+                            webix.message({ type: "success", text: "Void transaksi " + item.id + " telah disetujui." });
+                          });
+                        }
+                      },
+                      { width: 8 },
+                      {
+                        view: "button",
+                        value: "✕ TOLAK PERMINTAAN",
+                        width: 180,
+                        click: function() {
+                          const item = $$("table_void_req").getSelectedItem();
+                          if (!item) return;
+                          item.status = "Ditolak";
+                          $$("table_void_req").updateItem(item.id, item);
+                          webix.message("Permintaan void ditolak.");
+                        }
+                      },
+                      {}
+                    ]
+                  },
+                  { height: 8 },
+                  {
+                    view: "datatable",
+                    id: "table_void_req",
+                    select: "row",
+                    headerRowHeight: 34,
+                    rowHeight: 40,
+                    columns: [
+                      { id: "id", header: "ID TRANSAKSI", width: 180 },
+                      { id: "time", header: "JAM REQUEST", width: 120 },
+                      { id: "kasir", header: "KASIR PEMINTA", width: 140 },
+                      { id: "total", header: "NOMINAL", width: 140, template: function(obj) { return formatRupiah(obj.total); } },
+                      { id: "reason", header: "ALASAN", fillspace: true },
+                      { id: "status", header: "STATUS OTORISASI", width: 160, template: function(obj) {
+                        if (obj.status.includes("Pending")) return `<span style="color:#D97706;font-weight:700;">MENUNGGU MANAGER</span>`;
+                        if (obj.status.includes("Approved")) return `<span style="color:#DC2626;font-weight:700;">DISETUJUI (VOID)</span>`;
+                        return `<span style="color:#6B7280;">DITOLAK</span>`;
+                      }}
+                    ],
+                    data: [
+                      { id: "TRX-20261117-003", time: "09:12:00", kasir: "kasir", total: 37000, reason: "Salah input barcode produk oleh pelanggan", status: "Pending Approval" },
+                      { id: "TRX-20261117-008", time: "11:05:30", kasir: "kasir", total: 35000, reason: "Uang pembeli kurang, transaksi dibatalkan", status: "Pending Approval" }
+                    ]
+                  }
+                ]
+              },
+
+              // ==========================================
+              // TAB 3: KARANTINA STOK CABANG
+              // ==========================================
+              {
+                id: "tab_quarantine",
+                padding: 16,
+                rows: [
+                  {
+                    view: "datatable",
+                    id: "table_quarantine",
+                    headerRowHeight: 34,
+                    rowHeight: 40,
+                    columns: [
+                      { id: "id", header: "KODE PRODUK", width: 150 },
+                      { id: "name", header: "NAMA PRODUK", fillspace: true },
+                      { id: "stock_good", header: "STOK SIAP JUAL", width: 130 },
+                      { id: "stock_quarantine", header: "DI KARANTINA", width: 130, template: function(obj) {
+                        return `<strong style="color:#DC2626;">${obj.stock_quarantine} pcs</strong>`;
+                      }},
+                      { id: "reason", header: "KETERANGAN KERUSAKAN", width: 250 }
+                    ],
+                    data: [
+                      { id: "PROD-004", name: "Roti Coklat Keju", stock_good: 30, stock_quarantine: 2, reason: "Kemasan sobek saat unboxing kardus" },
+                      { id: "PROD-008", name: "Jus Jeruk Segar 250ml", stock_good: 28, stock_quarantine: 1, reason: "Segel bocor" }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      });
+    });
+  </script>
+</body>
+</html>

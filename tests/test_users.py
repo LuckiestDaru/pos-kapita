@@ -145,7 +145,7 @@ def test_gagal_buat_user_kasir_dengan_store_id_fiktif(client, sysadmin_headers):
 def test_gagal_buat_user_dengan_username_duplikat(client, sysadmin_headers):
     """Username wajib unik"""
     payload = {
-        "username": "kasir_budi",  # Sudah ada di fixture
+        "username": "kasir",  # Sudah ada di fixture
         "password": "password123",
         "role": "CASHIER",
         "store_id": "STR-JKT-001"
@@ -162,7 +162,7 @@ def test_sysadmin_sukses_melihat_detail_user(client, sysadmin_headers):
 
     data = response.get_json()["data"]
     assert data["_id"] == "USR-1002"
-    assert data["username"] == "kasir_budi"
+    assert data["username"] == "kasir"
     assert "password_hash" not in data
 
 
@@ -204,10 +204,10 @@ def test_gagal_menonaktifkan_user_jika_konfirmasi_username_salah(client, sysadmi
 
 def test_sukses_menonaktifkan_user_dengan_konfirmasi_username_cocok(client, sysadmin_headers):
     """
-    Jika username konfirmasi cocok persis ('kasir_budi'),
+    Jika username konfirmasi cocok persis ('kasir'),
     akun berhasil dinonaktifkan (is_active = False).
     """
-    payload = {"username": "kasir_budi"}
+    payload = {"username": "kasir"}
     response = client.delete("/api/users/USR-1002", json=payload, headers=sysadmin_headers)
     assert response.status_code == 200
     assert "berhasil dinonaktifkan" in response.get_json()["message"]
@@ -216,7 +216,7 @@ def test_sukses_menonaktifkan_user_dengan_konfirmasi_username_cocok(client, sysa
     res_list = client.get("/api/users", headers=sysadmin_headers)
     user_budi = None
     for item in res_list.get_json()["data"]:
-        if item["username"] == "kasir_budi":
+        if item["username"] == "kasir":
             user_budi = item
             break
     assert user_budi is not None

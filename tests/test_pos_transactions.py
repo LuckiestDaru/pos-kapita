@@ -242,10 +242,9 @@ def test_void_transaksi_normal_mengembalikan_stok_dan_voucher(client, cashier_he
     # Cek used_count voucher bertambah 1
     assert fake_vouchers.find_one({"_id": "DISKON5"})["used_count"] == 1
 
-    # MANAGER melakukan VOID dengan alasan batal transaksi
+    # MANAGER melakukan VOID dengan alasan batal transaksi (tanpa karantina)
     res_void = client.post(f"/api/pos/transactions/{trx_id}/void", json={
-        "void_reason": "Pelanggan salah pesan dan membatalkan transaksi",
-        "return_to_quarantine": False
+        "void_reason": "Pelanggan salah pesan dan membatalkan transaksi"
     }, headers=manager_headers)
 
     assert res_void.status_code == 200
@@ -253,7 +252,7 @@ def test_void_transaksi_normal_mengembalikan_stok_dan_voucher(client, cashier_he
     assert data_void["status"] == "VOIDED"
     assert data_void["void_reason"] == "Pelanggan salah pesan dan membatalkan transaksi"
 
-    # Verifikasi stok kopi kembali bertambah +2
+    # Verifikasi stok kopi kembali bertambah +2 ke stock_qty reguler
     inv = fake_inventory.find_one({"store_id": "STR-JKT-001", "product_id": "PROD-KOP-001"})
     assert inv["stock_qty"] == 50  # Kembali ke 50
 
@@ -262,32 +261,32 @@ def test_void_transaksi_normal_mengembalikan_stok_dan_voucher(client, cashier_he
     assert vch["used_count"] == 0
 
 
-def test_void_transaksi_dengan_karantina_barang_cacat(client, cashier_headers, manager_headers, fake_inventory):
+def test_void_tanpa_karantina_stok_selalu_kembali_ke_stock_qty(client, cashier_headers, manager_headers, fake_inventory):
     """
-    Void Karantina (return_to_quarantine = True):
-    Barang cacat tidak dikembalikan ke stock_qty, melainkan dimasukkan ke quarantined_qty
-    dan mengaktifkan is_quarantined = True.
+    Arsitektur Terbaru: Fitur Karantina Dihapus Sepenuhnya.
+    Void SELALU mengembalikan stok barang ke stock_qty normal siap jual,
+    tanpa menyentuh field karantina apa pun.
     """
-    # Checkout 2 Roti
+    # Checkout 2 Roti (stok awal 40 -> jadi 38)
     res_chk = client.post("/api/pos/checkout", json={
         "store_id": "STR-JKT-001",
         "items": [{"product_id": "PROD-ROT-001", "qty": 2}]
     }, headers=cashier_headers)
     trx_id = res_chk.get_json()["data"]["_id"]
 
-    # Manager melakukan VOID karena roti berjamur (rusak)
+    inv_after_chk = fake_inventory.find_one({"store_id": "STR-JKT-001", "product_id": "PROD-ROT-001"})
+    assert inv_after_chk["stock_qty"] == 38
+
+    # Manager melakukan VOID
     res_void = client.post(f"/api/pos/transactions/{trx_id}/void", json={
-        "void_reason": "Kemasan rusak dan roti berjamur",
-        "return_to_quarantine": True
+        "void_reason": "Batal transaksi kasir"
     }, headers=manager_headers)
 
     assert res_void.status_code == 200
 
-    # Cek inventaris: stock_qty tetap 38 (tidak bertambah), tapi quarantined_qty = 2 dan is_quarantined = True
-    inv = fake_inventory.find_one({"store_id": "STR-JKT-001", "product_id": "PROD-ROT-001"})
-    assert inv["stock_qty"] == 38
-    assert inv["quarantined_qty"] == 2
-    assert inv["is_quarantined"] is True
+    # Cek inventaris: stock_qty otomatis bertambah kembali +2 menjadi 40
+    inv_after_void = fake_inventory.find_one({"store_id": "STR-JKT-001", "product_id": "PROD-ROT-001"})
+    assert inv_after_void["stock_qty"] == 40
 
 
 def test_void_ditolak_jika_dilakukan_oleh_role_cashier(client, cashier_headers):
@@ -363,4 +362,201 @@ def test_cetak_dan_download_struk_thermal(client, cashier_headers):
     assert res_download.status_code == 200
     assert res_download.mimetype == "text/plain"
     assert "attachment;filename=" in res_download.headers["Content-Disposition"]
+
+
+# =========================================================================
+# 5. TEST RIWAYAT & SUMMARY TRANSAKSI HARI INI (ISOLASI PER KASIR)
+# =========================================================================
+
+def test_get_today_transactions_kasir_terisolasi_dan_summary_akurat(client, cashier_headers, manager_headers):
+    """
+    Spesifikasi Baru:
+    1. Kasir hanya melihat transaksi hari ini miliknya sendiri.
+    2. Ringkasan summary (total_transactions & total_revenue) HANYA menghitung status 'SUCCESS'
+       dan mengabaikan transaksi yang berstatus 'VOIDED'.
+    """
+    # 1. Kasir checkout 2 transaksi
+    # Trx 1: 1 Kopi (Rp 18.000)
+    res1 = client.post("/api/pos/checkout", json={
+        "store_id": "STR-JKT-001",
+        "items": [{"product_id": "PROD-KOP-001", "qty": 1}],
+        "payment_method": "CASH"
+    }, headers=cashier_headers)
+    assert res1.status_code == 201
+    trx1_id = res1.get_json()["data"]["_id"]
+
+    # Trx 2: 1 Roti (Rp 15.000)
+    res2 = client.post("/api/pos/checkout", json={
+        "store_id": "STR-JKT-001",
+        "items": [{"product_id": "PROD-ROT-001", "qty": 1}],
+        "payment_method": "CASH"
+    }, headers=cashier_headers)
+    assert res2.status_code == 201
+
+    # 2. Manager melakukan VOID pada Trx 1
+    res_void = client.post(f"/api/pos/transactions/{trx1_id}/void", json={
+        "void_reason": "Pembeli salah pesan kopi"
+    }, headers=manager_headers)
+    assert res_void.status_code == 200
+
+    # 3. Kasir memanggil GET /api/pos/transactions/today
+    res_today = client.get("/api/pos/transactions/today", headers=cashier_headers)
+    assert res_today.status_code == 200
+
+    body = res_today.get_json()
+    assert body["status"] == "success"
+    data = body["data"]
+    summary = body["summary"]
+
+    # Total data transaksi ada 2 (1 SUCCESS, 1 VOIDED)
+    assert len(data) >= 2
+
+    # Namun summary HANYA menghitung yang SUCCESS (Trx 2 senilai 15.000)
+    assert summary["total_transactions"] == 1
+    assert summary["total_revenue"] == 15000.0
+
+
+def test_get_today_transactions_manager_dapat_melihat_seluruh_kasir(client, manager_headers):
+    """
+    Manager dapat melihat seluruh transaksi cabang hari ini.
+    """
+    res = client.get("/api/pos/transactions/today", headers=manager_headers)
+    assert res.status_code == 200
+    body = res.get_json()
+    assert body["status"] == "success"
+    assert "data" in body
+    assert "summary" in body
+
+
+# =========================================================================
+# 6. TEST KAS KASIR / PETTY CASH (TAB 3)
+# =========================================================================
+
+def test_petty_cash_simpan_kas_masuk_dan_keluar(client, cashier_headers):
+    """
+    Pencatatan kas masuk (modal awal laci) dan kas keluar (beli perlengkapan).
+    """
+    # 1. Kas Masuk
+    payload_in = {
+        "store_id": "STR-JKT-001",
+        "type": "IN",
+        "amount": 500000.0,
+        "description": "Modal awal kasir shift pagi"
+    }
+    res_in = client.post("/api/pos/petty-cash", json=payload_in, headers=cashier_headers)
+    assert res_in.status_code == 201
+    doc_in = res_in.get_json()["data"]
+    assert doc_in["type"] == "IN"
+    assert doc_in["amount"] == 500000.0
+    assert doc_in["description"] == "Modal awal kasir shift pagi"
+
+    # 2. Kas Keluar
+    payload_out = {
+        "store_id": "STR-JKT-001",
+        "type": "OUT",
+        "amount": 35000.0,
+        "description": "Beli lakban dan kantong plastik"
+    }
+    res_out = client.post("/api/pos/petty-cash", json=payload_out, headers=cashier_headers)
+    assert res_out.status_code == 201
+    doc_out = res_out.get_json()["data"]
+    assert doc_out["type"] == "OUT"
+    assert doc_out["amount"] == 35000.0
+
+
+def test_petty_cash_today_filter_kasir_dan_summary_net_balance(client, cashier_headers):
+    """
+    Memastikan kasir dapat mengambil catatan petty cash hari ini
+    beserta rangkuman total_in, total_out, dan saldo bersih (net_balance).
+    """
+    # 1. Simpan 2 data petty cash terlebih dahulu
+    client.post("/api/pos/petty-cash", json={
+        "store_id": "STR-JKT-001",
+        "type": "IN",
+        "amount": 500000.0,
+        "description": "Modal awal kasir"
+    }, headers=cashier_headers)
+
+    client.post("/api/pos/petty-cash", json={
+        "store_id": "STR-JKT-001",
+        "type": "OUT",
+        "amount": 50000.0,
+        "description": "Beli kertas thermal struk"
+    }, headers=cashier_headers)
+
+    # 2. Tarik data hari ini
+    res = client.get("/api/pos/petty-cash/today", headers=cashier_headers)
+    assert res.status_code == 200
+    body = res.get_json()
+    assert body["status"] == "success"
+    data = body["data"]
+    summary = body["summary"]
+
+    assert len(data) == 2
+    assert summary["total_in"] == 500000.0
+    assert summary["total_out"] == 50000.0
+    assert summary["net_balance"] == 450000.0
+
+
+def test_petty_cash_validasi_input_invalid(client, cashier_headers):
+    """
+    Validasi data input petty cash:
+    - Type bukan IN atau OUT ditolak 400.
+    - Amount <= 0 atau bukan angka ditolak 400.
+    - Description kosong ditolak 400.
+    """
+    # Type tidak valid
+    res1 = client.post("/api/pos/petty-cash", json={
+        "store_id": "STR-JKT-001",
+        "type": "TRANSFER",
+        "amount": 50000.0,
+        "description": "Uji invalid type"
+    }, headers=cashier_headers)
+    assert res1.status_code == 400
+    assert "hanya boleh 'IN'" in res1.get_json()["error"]
+
+    # Amount negatif
+    res2 = client.post("/api/pos/petty-cash", json={
+        "store_id": "STR-JKT-001",
+        "type": "IN",
+        "amount": -10000.0,
+        "description": "Uji amount negatif"
+    }, headers=cashier_headers)
+    assert res2.status_code == 400
+    assert "lebih besar dari 0" in res2.get_json()["error"]
+
+    # Description kosong
+    res3 = client.post("/api/pos/petty-cash", json={
+        "store_id": "STR-JKT-001",
+        "type": "OUT",
+        "amount": 10000.0,
+        "description": "   "
+    }, headers=cashier_headers)
+    assert res3.status_code == 400
+    assert "Keterangan mutasi kas" in res3.get_json()["error"]
+
+
+# =========================================================================
+# 7. TEST KATALOG PRODUK KASIR (GET /api/pos/products)
+# =========================================================================
+
+def test_pos_products_kasir_dapat_melihat_katalog_dan_stok_cabang(client, cashier_headers):
+    """
+    Kasir dapat melihat katalog produk aktif beserta stok cabang tanpa membocorkan average_cost.
+    """
+    res = client.get("/api/pos/products?store_id=STR-JKT-001", headers=cashier_headers)
+    assert res.status_code == 200
+    body = res.get_json()
+    assert body["status"] == "success"
+    assert "data" in body
+    assert len(body["data"]) >= 1
+
+    first_item = body["data"][0]
+    assert "name" in first_item
+    assert "price" in first_item
+    assert "stock" in first_item
+    # Pastikan average_cost TIDAK dibocorkan ke kasir
+    assert "average_cost" not in first_item
+
+
 

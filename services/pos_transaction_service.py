@@ -4,9 +4,55 @@ from database import db
 from services.cart_service import calculate_cart, clean_text
 
 master_stores = db["master_stores"]
+master_products = db["master_products"]
+master_categories = db["master_categories"]
 store_inventory = db["store_inventory"]
 vouchers = db["vouchers"]
 transactions = db["transactions"]
+petty_cash = db["petty_cash"]
+
+
+# =========================================================================
+# 0. KATALOG PRODUK KASIR (POS CATALOG)
+# =========================================================================
+
+def get_pos_catalog(store_id):
+    """
+    Mengambil katalog produk aktif untuk tampilan kasir pada cabang tertentu:
+    - Melampirkan ketersediaan stok fisik (stock_qty) di store_inventory cabang.
+    - Melampirkan nama kategori produk.
+    - Menyembunyikan average_cost (HPP pusat) demi keamanan data.
+    """
+    clean_store = clean_text(store_id)
+    products = list(master_products.find({"is_active": True}))
+    categories = {c["_id"]: c.get("category_name", "Umum") for c in master_categories.find({})}
+
+    inv_map = {}
+    if clean_store:
+        inv_list = list(store_inventory.find({"store_id": clean_store}))
+        for inv in inv_list:
+            inv_map[inv.get("product_id")] = inv.get("stock_qty", 0)
+
+    catalog = []
+    for p in products:
+        p_id = p["_id"]
+        cat_id = p.get("category_id", "")
+        cat_name = categories.get(cat_id, "Umum")
+        stock = inv_map.get(p_id, 0)
+        catalog.append({
+            "id": p_id,
+            "_id": p_id,
+            "name": p.get("product_name", ""),
+            "product_name": p.get("product_name", ""),
+            "barcode": p.get("barcode", ""),
+            "category": cat_name,
+            "category_id": cat_id,
+            "price": float(p.get("base_price", 0.0)),
+            "base_price": float(p.get("base_price", 0.0)),
+            "stock": int(stock),
+            "stock_qty": int(stock)
+        })
+    return catalog
 
 
 # =========================================================================
@@ -89,8 +135,8 @@ def execute_checkout(store_id, cashier_id, raw_items, voucher_code=None, payment
             {"$inc": {"used_count": 1}}
         )
 
-    # 5. Susun dokumen transaksi dengan snapshot harga & modal
-    now_dt = datetime.now(timezone.utc)
+    # 5. Susun dokumen transaksi dengan snapshot harga & modal (Waktu Lokal Server)
+    now_dt = datetime.now()
     now_str = now_dt.isoformat()
     unique_suffix = uuid.uuid4().hex[:6].upper()
     trx_id = f"TRX-{clean_store}-{now_dt.strftime('%y%m%d')}-{unique_suffix}"
@@ -124,17 +170,16 @@ def execute_checkout(store_id, cashier_id, raw_items, voucher_code=None, payment
 
 
 # =========================================================================
-# 2. PEMBATALAN STRUK (TRANSACTION VOID & REVERSAL)
+# 2. PEMBATALAN STRUK (TRANSACTION VOID & REVERSAL - TANPA KARANTINA)
 # =========================================================================
 
-def execute_void_transaction(transaction_id, voided_by, void_reason, return_to_quarantine=False):
+def execute_void_transaction(transaction_id, voided_by, void_reason):
     """
     Pembatalan transaksi oleh Manager/Admin HQ:
-    - Reversal stok:
-      * return_to_quarantine == False -> Kembalikan ke stock_qty reguler siap jual.
-      * return_to_quarantine == True  -> Masukkan ke quarantined_qty dan aktifkan is_quarantined = True.
+    - Reversal stok: Mengembalikan kuantitas barang langsung ke 'stock_qty' reguler di store_inventory.
+      (Fitur karantina stok DIHAPUS SEPENUHNYA sesuai arsitektur ritel).
     - Reversal voucher: Kembalikan kuota voucher (used_count - 1).
-    - Tandai transaksi sebagai VOIDED.
+    - Tandai status transaksi menjadi 'VOIDED', serta catat voided_by, void_reason, dan voided_at.
     
     Mengembalikan: (updated_trx, error_message)
     """
@@ -154,26 +199,14 @@ def execute_void_transaction(transaction_id, voided_by, void_reason, return_to_q
 
     store_id = trx.get("store_id")
 
-    # 1. Reversal Stok Fisik Cabang
+    # 1. Reversal Stok Fisik Cabang Langsung ke stock_qty Normal
     for it in trx.get("items", []):
         pid = it["product_id"]
         qty = it["qty"]
-
-        if return_to_quarantine:
-            # Barang retur rusak/cacat -> masukkan ke karantina
-            store_inventory.update_one(
-                {"store_id": store_id, "product_id": pid},
-                {
-                    "$inc": {"quarantined_qty": qty},
-                    "$set": {"is_quarantined": True}
-                }
-            )
-        else:
-            # Batal belanja biasa -> kembalikan ke stok reguler
-            store_inventory.update_one(
-                {"store_id": store_id, "product_id": pid},
-                {"$inc": {"stock_qty": qty}}
-            )
+        store_inventory.update_one(
+            {"store_id": store_id, "product_id": pid},
+            {"$inc": {"stock_qty": qty}}
+        )
 
     # 2. Reversal Kuota Voucher
     vch_code = trx.get("voucher_code")
@@ -184,7 +217,7 @@ def execute_void_transaction(transaction_id, voided_by, void_reason, return_to_q
         )
 
     # 3. Update status transaksi menjadi VOIDED
-    now_str = datetime.now(timezone.utc).isoformat()
+    now_str = datetime.now().isoformat()
     transactions.update_one(
         {"_id": clean_trx_id},
         {
@@ -203,6 +236,153 @@ def execute_void_transaction(transaction_id, voided_by, void_reason, return_to_q
     trx["voided_at"] = now_str
 
     return trx, None
+
+
+# =========================================================================
+# 3. RIWAYAT TRANSAKSI HARIAN KASIR & SUMMARY PENDAPATAN (ISOLASI)
+# =========================================================================
+
+def get_today_transactions_summary(cashier_id=None, store_id=None, role="CASHIER"):
+    """
+    Mengambil daftar transaksi hari ini (00:00:00 s/d 23:59:59) dan ringkasan pendapatan:
+    - Jika role 'KASIR' / 'CASHIER': dipaksa filter cashier_id milik kasir yang login.
+    - Jika role 'MANAGER' / 'ADMIN_HQ': menampilkan seluruh transaksi cabang terkait.
+    - Rangkuman summary HANYA menghitung transaksi dengan status 'SUCCESS' (mengabaikan 'VOIDED').
+    
+    Mengembalikan dictionary: { "data": list_transaksi, "summary": { "total_transactions": int, "total_revenue": float } }
+    """
+    now_local = datetime.now()
+    today_prefix = now_local.strftime("%Y-%m-%d")
+    today_start = f"{today_prefix}T00:00:00"
+    today_end = f"{today_prefix}T23:59:59.999999"
+
+    query = {
+        "created_at": {"$gte": today_start, "$lte": today_end}
+    }
+
+    clean_store = clean_text(store_id)
+    if clean_store:
+        query["store_id"] = clean_store
+
+    clean_role = (role or "CASHIER").upper()
+    if clean_role == "CASHIER":
+        clean_cashier = clean_text(cashier_id)
+        if clean_cashier:
+            query["cashier_id"] = clean_cashier
+
+    docs = list(transactions.find(query))
+
+    # Agregasi hanya untuk transaksi yang sah (status SUCCESS)
+    success_docs = [d for d in docs if d.get("status") == "SUCCESS"]
+    total_count = len(success_docs)
+    total_rev = sum([float(d.get("grand_total", 0.0)) for d in success_docs])
+
+    return {
+        "data": docs,
+        "summary": {
+            "total_transactions": total_count,
+            "total_revenue": total_rev
+        }
+    }
+
+
+# =========================================================================
+# 4. KAS KASIR / PETTY CASH (TAB 3)
+# =========================================================================
+
+def create_petty_cash(store_id, cashier_id, cash_type, amount, description):
+    """
+    Menyimpan catatan kas masuk / kas keluar (petty cash) laci kasir:
+    - store_id: ID cabang toko (string, required)
+    - cashier_id: ID/username kasir yang bertugas (string, required)
+    - cash_type: Tipe mutasi wajib 'IN' atau 'OUT'
+    - amount: Nominal mutasi kas (float > 0)
+    - description: Catatan mutasi (string, required)
+    
+    Mengembalikan: (petty_cash_doc, error_message)
+    """
+    clean_store = clean_text(store_id)
+    if not clean_store:
+        return None, "Field 'store_id' wajib diisi!"
+
+    clean_cashier = clean_text(cashier_id)
+    if not clean_cashier:
+        return None, "Field 'cashier_id' wajib diisi!"
+
+    clean_type = clean_text(cash_type).upper()
+    if clean_type not in ["IN", "OUT"]:
+        return None, "Tipe mutasi kas ('type') hanya boleh 'IN' (Kas Masuk) atau 'OUT' (Kas Keluar)!"
+
+    try:
+        float_amt = float(amount)
+    except (ValueError, TypeError):
+        return None, "Field 'amount' (nominal) harus berupa angka valid!"
+
+    if float_amt <= 0:
+        return None, "Nominal mutasi kas ('amount') harus lebih besar dari 0!"
+
+    clean_desc = clean_text(description)
+    if not clean_desc:
+        return None, "Keterangan mutasi kas ('description') wajib diisi!"
+
+    now_dt = datetime.now()
+    unique_id = uuid.uuid4().hex[:6].upper()
+    pc_id = f"PC-{clean_store}-{now_dt.strftime('%y%m%d%H%M%S')}-{unique_id}"
+
+    doc = {
+        "_id": pc_id,
+        "store_id": clean_store,
+        "cashier_id": clean_cashier,
+        "type": clean_type,
+        "amount": float_amt,
+        "description": clean_desc,
+        "created_at": now_dt.isoformat()
+    }
+
+    petty_cash.insert_one(doc)
+    return doc, None
+
+
+def get_today_petty_cash(cashier_id=None, store_id=None, role="CASHIER"):
+    """
+    Mengambil data mutasi kas laci kasir hari ini (00:00:00 s/d 23:59:59):
+    - Kasir hanya dapat melihat riwayat mutasi miliknya sendiri hari ini.
+    - Manager dan Admin dapat melihat seluruh mutasi kas di cabang terkait.
+    - Mengembalikan data beserta ringkasan (total_in, total_out, net_balance).
+    """
+    now_local = datetime.now()
+    today_prefix = now_local.strftime("%Y-%m-%d")
+    today_start = f"{today_prefix}T00:00:00"
+    today_end = f"{today_prefix}T23:59:59.999999"
+
+    query = {
+        "created_at": {"$gte": today_start, "$lte": today_end}
+    }
+
+    clean_store = clean_text(store_id)
+    if clean_store:
+        query["store_id"] = clean_store
+
+    clean_role = (role or "CASHIER").upper()
+    if clean_role == "CASHIER":
+        clean_cashier = clean_text(cashier_id)
+        if clean_cashier:
+            query["cashier_id"] = clean_cashier
+
+    docs = list(petty_cash.find(query))
+
+    total_in = sum([float(d.get("amount", 0.0)) for d in docs if d.get("type") == "IN"])
+    total_out = sum([float(d.get("amount", 0.0)) for d in docs if d.get("type") == "OUT"])
+    net_balance = total_in - total_out
+
+    return {
+        "data": docs,
+        "summary": {
+            "total_in": total_in,
+            "total_out": total_out,
+            "net_balance": net_balance
+        }
+    }
 
 
 # =========================================================================

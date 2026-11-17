@@ -1,4 +1,4 @@
-from flask import Flask
+from flask import Flask, send_from_directory
 from flask_restful import Api
 from flask_jwt_extended import JWTManager
 
@@ -17,10 +17,14 @@ from resources.voucher_resource import (
     VoucherDetailResource
 )
 from resources.pos_transaction_resource import (
+    PosCatalogResource,
     PosCalculateResource,
     PosCheckoutResource,
     PosVoidResource,
-    PosReceiptResource
+    PosReceiptResource,
+    PosTodayTransactionsResource,
+    PettyCashListResource,
+    PettyCashTodayResource
 )
 
 
@@ -75,10 +79,23 @@ def create_app():
     api.add_resource(VoucherDetailResource, "/api/vouchers/<string:voucher_code>")
 
     # 9. Endpoint POS Cashier & Transaction Engine
+    api.add_resource(PosCatalogResource, "/api/pos/products")
     api.add_resource(PosCalculateResource, "/api/pos/calculate")
     api.add_resource(PosCheckoutResource, "/api/pos/checkout")
     api.add_resource(PosVoidResource, "/api/pos/transactions/<string:transaction_id>/void")
     api.add_resource(PosReceiptResource, "/api/pos/transactions/<string:transaction_id>/receipt")
+    api.add_resource(PosTodayTransactionsResource, "/api/pos/transactions/today")
+
+    # 10. Endpoint Petty Cash (Kas Laci Kasir)
+    api.add_resource(PettyCashListResource, "/api/pos/petty-cash")
+    api.add_resource(PettyCashTodayResource, "/api/pos/petty-cash/today")
+
+    @app.after_request
+    def add_cors_headers(response):
+        response.headers["Access-Control-Allow-Origin"] = "*"
+        response.headers["Access-Control-Allow-Headers"] = "Content-Type, Authorization"
+        response.headers["Access-Control-Allow-Methods"] = "GET, POST, PUT, DELETE, OPTIONS"
+        return response
 
     @app.route("/")
     def index():
@@ -87,6 +104,24 @@ def create_app():
             "version": "3.0",
             "status": "online"
         }, 200
+
+    @app.route("/login")
+    @app.route("/login.html")
+    def serve_login():
+        return send_from_directory("static", "login.html")
+
+    @app.route("/pos")
+    @app.route("/pos_cashier.html")
+    def serve_pos():
+        return send_from_directory("static", "pos_cashier.html")
+
+    @app.route("/admin_dashboard.html")
+    def serve_admin_dashboard():
+        return send_from_directory("static", "admin_dashboard.html")
+
+    @app.route("/manager_dashboard.html")
+    def serve_manager_dashboard():
+        return send_from_directory("static", "manager_dashboard.html")
 
     return app
 
