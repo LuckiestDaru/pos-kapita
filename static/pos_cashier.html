@@ -52,16 +52,19 @@
       color: #111827;
     }
 
-    /* TOP HEADER: 50px, Background Merah Ritel (#D32F2F), Teks Putih */
+    /* TOP HEADER: 52px, Background Putih Bersih Ala Bank App, Border Bawah Tipis */
     .pos-top-header {
-      background-color: #D32F2F;
-      color: #FFFFFF;
-      height: 50px;
+      background-color: #FFFFFF;
+      color: #0F172A;
+      height: 52px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 0 16px;
-      border-bottom: 2px solid #B71C1C;
+      padding: 0 20px;
+      border-bottom: 1px solid #E2E8F0;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+      z-index: 30;
+      position: relative;
     }
     .pos-header-left {
       display: flex;
@@ -70,57 +73,74 @@
     }
     .pos-system-title {
       font-size: 15px;
+      font-weight: 900;
+      letter-spacing: 0.3px;
+      color: #0F172A;
+    }
+    .pos-role-pill {
+      background-color: #EFF6FF;
+      color: #2563EB;
+      font-size: 11px;
       font-weight: 800;
+      padding: 3px 8px;
+      border-radius: 4px;
       letter-spacing: 0.5px;
-      text-transform: uppercase;
     }
     .pos-store-pill {
-      background-color: rgba(255, 255, 255, 0.2);
-      color: #FFFFFF;
+      background-color: #F1F5F9;
+      color: #475569;
       font-size: 11px;
       font-weight: 700;
       padding: 3px 8px;
-      border-radius: 3px;
-      letter-spacing: 0.4px;
+      border-radius: 4px;
+      letter-spacing: 0.3px;
     }
     .pos-header-right {
       display: flex;
       align-items: center;
-      gap: 14px;
+      gap: 16px;
     }
     .pos-cashier-meta {
       font-size: 12px;
-      color: #FFCDD2;
+      color: #64748B;
     }
     .pos-cashier-meta strong {
-      color: #FFFFFF;
+      color: #0F172A;
+      font-weight: 700;
     }
-    .btn-logout-white {
+    .btn-logout-clean {
       background-color: #FFFFFF;
-      color: #D32F2F;
-      border: none;
-      padding: 5px 12px;
+      color: #475569;
+      border: 1px solid #E2E8F0;
+      padding: 6px 14px;
       font-size: 12px;
       font-weight: 700;
-      border-radius: 3px;
+      border-radius: 4px;
       cursor: pointer;
       letter-spacing: 0.3px;
-      transition: background-color 0.15s;
+      transition: all 0.15s ease;
     }
-    .btn-logout-white:hover {
-      background-color: #FEE2E2;
+    .btn-logout-clean:hover {
+      background-color: #F8FAFC;
+      border-color: #CBD5E1;
+      color: #0F172A;
     }
 
     /* Modern Clean Tabbar */
     .webix_item_tab {
       font-weight: 700 !important;
       font-size: 13px !important;
-      color: #4B5563 !important;
-      border-bottom: 2px solid transparent !important;
+      color: #64748B !important;
+      border-bottom: 3px solid transparent !important;
+      transition: all 0.15s ease !important;
+    }
+    .webix_item_tab:hover {
+      color: #0F172A !important;
+      background-color: #F8FAFC !important;
     }
     .webix_item_tab.webix_selected {
-      color: #D32F2F !important;
-      border-bottom: 3px solid #D32F2F !important;
+      color: #0F172A !important;
+      border-bottom: 3px solid #2563EB !important;
       background-color: #FFFFFF !important;
     }
 
@@ -140,8 +160,8 @@
       transition: border-color 0.15s, box-shadow 0.15s;
     }
     .product-card-item:hover {
-      border-color: #D32F2F;
-      box-shadow: 0 2px 4px rgba(211, 47, 47, 0.08);
+      border-color: #2563EB;
+      box-shadow: 0 2px 8px rgba(37, 99, 235, 0.12);
     }
     .prod-title {
       font-size: 13px;
@@ -172,7 +192,7 @@
     .prod-price-red {
       font-size: 14px;
       font-weight: 800;
-      color: #D32F2F;
+      color: #0F172A;
       font-family: monospace;
     }
 
@@ -242,11 +262,11 @@
     }
     .cart-qty-input:focus {
       outline: none;
-      border-color: #D32F2F;
-      box-shadow: 0 0 0 1px #D32F2F;
+      border-color: #2563EB;
+      box-shadow: 0 0 0 1px #2563EB;
     }
     .btn-cart-del {
-      color: #EF4444;
+      color: #DC2626;
       font-weight: bold;
       cursor: pointer;
       padding: 2px 6px;
@@ -260,22 +280,22 @@
     .discount-info-box {
       font-size: 12px;
       font-weight: 600;
-      color: #D32F2F;
-      background-color: #FEF2F2;
-      border: 1px dashed #FCA5A5;
+      color: #166534;
+      background-color: #F0FDF4;
+      border: 1px dashed #86EFAC;
       padding: 6px 10px;
-      border-radius: 3px;
+      border-radius: 4px;
       margin-top: 4px;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
     }
 
-    /* Kotak GRAND TOTAL Raksasa Monospace (#FEF2F2) */
+    /* Kotak GRAND TOTAL Raksasa Monospace (#F8FAFC) */
     .grand-total-container {
-      background-color: #FEF2F2;
-      border: 1px solid #FCA5A5;
-      border-radius: 4px;
+      background-color: #F8FAFC;
+      border: 1px solid #E2E8F0;
+      border-radius: 6px;
       padding: 10px 14px;
       display: flex;
       justify-content: space-between;
@@ -285,31 +305,256 @@
       font-size: 12px;
       font-weight: 700;
       text-transform: uppercase;
-      color: #991B1B;
+      color: #475569;
       letter-spacing: 0.5px;
     }
     .grand-total-number {
       font-family: monospace;
       font-size: 28px;
       font-weight: 900;
-      color: #D32F2F;
+      color: #0F172A;
       letter-spacing: -0.5px;
     }
 
-    /* Tombol BAYAR SEKARANG Merah Solid 52px */
+    /* Tombol BAYAR SEKARANG Solid 52px */
     .btn-pay-now button {
-      background-color: #D32F2F !important;
+      background-color: #2563EB !important;
       color: #FFFFFF !important;
       font-size: 16px !important;
       font-weight: 800 !important;
       letter-spacing: 0.5px !important;
       border: none !important;
-      border-radius: 4px !important;
+      border-radius: 6px !important;
       cursor: pointer !important;
       transition: background-color 0.15s !important;
+      box-shadow: 0 1px 3px rgba(37, 99, 235, 0.2) !important;
     }
     .btn-pay-now button:hover {
-      background-color: #B71C1C !important;
+      background-color: #1D4ED8 !important;
+    }
+
+    /* ==========================================
+       MANAJEMEN SESI KASIR (EXPANDED & ELEGANT)
+       ========================================== */
+    .bg-session-panel {
+      background-color: #F8FAFC !important;
+    }
+    .session-management-container {
+      max-width: 1040px;
+      margin: 20px auto 40px auto;
+      padding: 0 16px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+    }
+    .session-header-card {
+      background: #FFFFFF;
+      border: 1px solid #E2E8F0;
+      border-radius: 12px;
+      padding: 20px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+      gap: 16px;
+    }
+    .session-header-left {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+    .session-badge-open {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: #DCFCE7;
+      color: #15803D;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 5px 12px;
+      border-radius: 6px;
+      letter-spacing: 0.5px;
+    }
+    .pulse-dot {
+      width: 8px;
+      height: 8px;
+      background-color: #16A34A;
+      border-radius: 50%;
+      display: inline-block;
+      animation: pulseDot 2s infinite;
+    }
+    @keyframes pulseDot {
+      0% {
+        box-shadow: 0 0 0 0 rgba(22, 163, 74, 0.5);
+      }
+      70% {
+        box-shadow: 0 0 0 8px rgba(22, 163, 74, 0);
+      }
+      100% {
+        box-shadow: 0 0 0 0 rgba(22, 163, 74, 0);
+      }
+    }
+    .session-main-title {
+      font-size: 17px;
+      font-weight: 900;
+      color: #0F172A;
+      letter-spacing: -0.2px;
+    }
+    .session-sub-title {
+      font-size: 12px;
+      color: #64748B;
+      margin-top: 2px;
+    }
+    .btn-close-session-header {
+      background: #DC2626;
+      color: #FFFFFF;
+      border: none;
+      border-radius: 8px;
+      padding: 10px 20px;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+      letter-spacing: 0.4px;
+      transition: all 0.15s ease;
+      box-shadow: 0 1px 3px rgba(220, 38, 38, 0.25);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .btn-close-session-header:hover {
+      background: #B91C1C;
+      box-shadow: 0 4px 8px rgba(220, 38, 38, 0.35);
+    }
+    .session-grid-4 {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 18px;
+      margin-bottom: 24px;
+    }
+    .session-card-stat {
+      background: #FFFFFF;
+      border: 1px solid #E2E8F0;
+      border-radius: 12px;
+      padding: 22px 24px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+    .session-card-stat:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
+    }
+    .stat-top {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+    .stat-icon-wrap {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+    }
+    .stat-title {
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      color: #64748B;
+    }
+    .stat-caption {
+      font-size: 12px;
+      color: #94A3B8;
+    }
+    .stat-value {
+      font-family: monospace;
+      font-size: 28px;
+      font-weight: 900;
+      letter-spacing: -0.5px;
+      margin: 4px 0 10px 0;
+    }
+    .stat-footer-text {
+      font-size: 12px;
+      color: #64748B;
+      border-top: 1px dashed #E2E8F0;
+      padding-top: 8px;
+    }
+
+    .session-empty-container {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 480px;
+      padding: 40px 16px;
+    }
+    .session-empty-card {
+      background: #FFFFFF;
+      border: 1px solid #E2E8F0;
+      border-radius: 16px;
+      padding: 48px 36px;
+      text-align: center;
+      max-width: 580px;
+      width: 100%;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.06);
+    }
+    .session-empty-icon {
+      width: 80px;
+      height: 80px;
+      background: #EFF6FF;
+      color: #2563EB;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 36px;
+      margin: 0 auto 20px auto;
+    }
+    .session-empty-title {
+      font-size: 22px;
+      font-weight: 900;
+      color: #0F172A;
+      letter-spacing: -0.3px;
+      margin-bottom: 10px;
+    }
+    .session-empty-desc {
+      font-size: 14px;
+      color: #64748B;
+      line-height: 1.6;
+      margin-bottom: 20px;
+    }
+    .session-empty-meta {
+      font-size: 12px;
+      color: #475569;
+      background: #F8FAFC;
+      border: 1px solid #E2E8F0;
+      border-radius: 6px;
+      padding: 8px 14px;
+      margin-bottom: 26px;
+      display: inline-block;
+    }
+    .btn-open-session-giant {
+      width: 100%;
+      height: 52px;
+      background: #2563EB;
+      color: #FFFFFF;
+      font-size: 15px;
+      font-weight: 800;
+      border-radius: 8px;
+      border: none;
+      cursor: pointer;
+      letter-spacing: 0.5px;
+      transition: all 0.15s ease;
+      box-shadow: 0 2px 4px rgba(37, 99, 235, 0.25);
+    }
+    .btn-open-session-giant:hover {
+      background: #1D4ED8;
+      box-shadow: 0 4px 10px rgba(37, 99, 235, 0.35);
     }
 
     /* Struk Paper Preview */
@@ -364,22 +609,25 @@
 </head>
 <body>
 
-  <!-- TOP HEADER (Tinggi 50px, Background #D32F2F, Teks Putih) -->
+  <!-- TOP HEADER (Tinggi 52px, Putih Bersih Ala Bank App) -->
   <header class="pos-top-header">
     <div class="pos-header-left">
-      <div class="pos-system-title">TERMINAL KASIR POS</div>
+      <div class="pos-system-title">POS ENTERPRISE</div>
+      <span style="color:#CBD5E1;font-size:13px;">|</span>
+      <span style="font-weight:800;color:#1E293B;font-size:14px;letter-spacing:0.3px;">TERMINAL KASIR POS</span>
+      <span class="pos-role-pill">KASIR</span>
       <div id="disp-store" class="pos-store-pill">CABANG: MEMUAT...</div>
     </div>
     <div class="pos-header-right">
       <div class="pos-cashier-meta">
-        Kasir: <strong id="disp-user">...</strong> | <span id="clock_label">Memuat waktu...</span>
+        Kasir: <strong id="disp-user">...</strong> &nbsp;|&nbsp; <span id="clock_label">Memuat waktu...</span>
       </div>
-      <button type="button" class="btn-logout-white" onclick="doLogout()">KELUAR</button>
+      <button type="button" class="btn-logout-clean" onclick="doLogout()">KELUAR</button>
     </div>
   </header>
 
   <!-- Container UI Webix Tabbed Terminal -->
-  <div id="pos-tabbed-container" style="height: calc(100vh - 50px); width: 100vw;"></div>
+  <div id="pos-tabbed-container" style="height: calc(100vh - 52px); width: 100vw;"></div>
 
   <script>
     // ==========================================
@@ -842,9 +1090,9 @@
                 id: "disp_checkout_total",
                 template: function(obj) {
                   return `
-                    <div style="background:#FEF2F2;border:1px solid #FCA5A5;padding:12px;border-radius:6px;text-align:center;">
-                      <div style="font-size:12px;font-weight:700;color:#991B1B;letter-spacing:0.5px;">TOTAL YANG HARUS DIBAYAR</div>
-                      <div style="font-size:32px;font-weight:900;color:#D32F2F;font-family:monospace;letter-spacing:-0.5px;">${formatRupiah(obj.amount || 0)}</div>
+                    <div style="background:#F8FAFC;border:1px solid #E2E8F0;padding:12px;border-radius:6px;text-align:center;">
+                      <div style="font-size:12px;font-weight:700;color:#475569;letter-spacing:0.5px;">TOTAL YANG HARUS DIBAYAR</div>
+                      <div style="font-size:32px;font-weight:900;color:#0F172A;font-family:monospace;letter-spacing:-0.5px;">${formatRupiah(obj.amount || 0)}</div>
                     </div>
                   `;
                 },
@@ -985,7 +1233,7 @@
                           </div>
                           <div style="font-size:11px;color:#1E293B;background:#FFFFFF;border:1px solid #E2E8F0;padding:8px 10px;border-radius:4px;margin-top:6px;">
                             <div>ID Pesanan: <strong style="font-family:monospace;color:#2563EB;">${obj.order_id || "-"}</strong></div>
-                            <div style="margin-top:2px;">Status: <strong style="color:#D32F2F;">${obj.status || "SIAP"}</strong></div>
+                            <div style="margin-top:2px;">Status: <strong style="color:#2563EB;">${obj.status || "SIAP"}</strong></div>
                             <div style="font-size:10px;color:#64748B;margin-top:2px;">${obj.sub || ""}</div>
                           </div>
                         </div>
@@ -1482,10 +1730,6 @@
         $$("history_grid").clearAll();
         $$("history_grid").parse(formatted);
       }
-      if ($$("session_trx_grid")) {
-        $$("session_trx_grid").clearAll();
-        $$("session_trx_grid").parse(formatted);
-      }
     }
 
     // Modal Detail Transaksi (Barang yang Dibeli, Total Diskon & Tombol Cetak Struk)
@@ -1698,18 +1942,10 @@
         activeSession = null;
         setSalesControlsEnabled(false);
         if ($$("history_grid")) $$("history_grid").clearAll();
-        if ($$("session_trx_grid")) $$("session_trx_grid").clearAll();
       }
 
       if ($$("session_content_box")) {
         $$("session_content_box").refresh();
-      }
-      if ($$("session_trx_container")) {
-        if (activeSession) {
-          $$("session_trx_container").show();
-        } else {
-          $$("session_trx_container").hide();
-        }
       }
     }
 
@@ -1807,9 +2043,9 @@
                             borderless: true,
                             autoheight: true,
                             template: `
-                              <div id="session_lock_banner" style="display:none;background:#FEF2F2;border:1px solid #FCA5A5;color:#991B1B;padding:8px 12px;border-radius:4px;margin-bottom:8px;font-size:12px;font-weight:700;align-items:center;justify-content:space-between;">
-                                <span>⚠️ Sesi kasir belum dibuka. Buka sesi terlebih dahulu untuk mulai melayani transaksi.</span>
-                                <a href="javascript:void(0)" onclick="$$('pos_tabbar').setValue('tab_session')" style="color:#DC2626;font-weight:800;text-decoration:underline;margin-left:8px;">Buka Sesi</a>
+                              <div id="session_lock_banner" style="display:none;background:#FFFBEB;border:1px solid #FDE68A;color:#B45309;padding:10px 14px;border-radius:6px;margin-bottom:8px;font-size:12px;font-weight:700;align-items:center;justify-content:space-between;">
+                                <span>⚠️ Sesi kasir belum dibuka. Buka sesi terlebih dahulu untuk mulai melayani transaksi penjualan.</span>
+                                <a href="javascript:void(0)" onclick="$$('pos_tabbar').setValue('tab_session')" style="color:#2563EB;font-weight:800;text-decoration:underline;margin-left:8px;">Buka Sesi Kasir &rarr;</a>
                               </div>
                             `
                           },
@@ -1859,7 +2095,7 @@
                                 <div class="prod-title" style="font-size:12px;font-weight:700;color:#111827;line-height:1.2;margin:2px 0 3px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" title="${escapeHtml(obj.name)}">${escapeHtml(obj.name)}</div>
                                 <div class="prod-bottom-row" style="margin-top:2px;padding-top:4px;">
                                   <span class="prod-stock-lbl" style="font-size:11px;color:#6B7280;">Stok: ${stockCount}</span>
-                                  <span class="prod-price-red" style="font-size:13px;font-weight:800;color:#D32F2F;font-family:monospace;">${formatRupiah(obj.price)}</span>
+                                  <span class="prod-price-red" style="font-size:13px;font-weight:800;color:#0F172A;font-family:monospace;">${formatRupiah(obj.price)}</span>
                                 </div>
                               </div>
                             `;
@@ -2058,7 +2294,7 @@
                     template: `
                       <div style="background:#F9FAFB;border:1px solid #E5E7EB;border-radius:4px;padding:10px 16px;display:flex;align-items:center;justify-content:space-between;">
                         <span style="font-size:13px;color:#374151;">
-                          Total Transaksi Sesi Ini: <strong id="hist-total-trx" style="color:#D32F2F;font-size:16px;">0</strong>
+                          Total Transaksi Sesi Ini: <strong id="hist-total-trx" style="color:#0F172A;font-size:16px;">0</strong>
                         </span>
                         <span style="font-size:13px;color:#374151;">
                           Total Pendapatan Sesi Ini: <strong id="hist-total-rev" style="color:#15803D;font-size:17px;font-family:monospace;">Rp 0</strong>
@@ -2143,116 +2379,120 @@
               // ==========================================
               {
                 id: "tab_session",
-                padding: 16,
+                css: "bg-session-panel",
                 rows: [
                   {
                     id: "session_content_box",
                     borderless: true,
-                    autoheight: true,
+                    scroll: "y",
                     template: function() {
                       if (!activeSession) {
                         return `
-                          <div style="max-width:520px;margin:30px auto;background:#FFFFFF;border:1px solid #E5E7EB;border-radius:12px;padding:36px 28px;text-align:center;box-shadow:0 4px 6px -1px rgba(0,0,0,0.05);">
-                            <div style="font-size:48px;margin-bottom:12px;">🔒</div>
-                            <div style="font-size:20px;font-weight:800;color:#111827;margin-bottom:8px;">SESI KASIR BELUM DIBUKA</div>
-                            <div style="font-size:13px;color:#6B7280;line-height:1.5;margin-bottom:24px;">
-                              Anda belum dapat melakukan transaksi penjualan. Silakan buka sesi kasir untuk mulai melayani pelanggan.
+                          <div class="session-empty-container">
+                            <div class="session-empty-card">
+                              <div class="session-empty-icon">🔒</div>
+                              <div class="session-empty-title">SESI KASIR BELUM DIBUKA</div>
+                              <div class="session-empty-desc">
+                                Terminal kasir saat ini terkunci dari transaksi penjualan. Buka sesi kerja kasir untuk mulai melayani pelanggan dan mencatat pendapatan harian cabang.
+                              </div>
+                              <div class="session-empty-meta">
+                                🏢 Cabang: <strong>${escapeHtml(currentStoreId)}</strong> &nbsp;•&nbsp; 👤 Kasir: <strong>${escapeHtml(currentUsername)}</strong>
+                              </div>
+                              <button type="button" class="btn-open-session-giant" onclick="openCashierSession()">
+                                🚀 BUKA SESI KASIR SEKARANG
+                              </button>
                             </div>
-                            <button type="button" class="btn-pay-now" style="width:100%;height:52px;font-size:16px;font-weight:800;border-radius:8px;border:none;cursor:pointer;letter-spacing:0.5px;" onclick="openCashierSession()">
-                              🚀 BUKA SESI
-                            </button>
                           </div>
                         `;
                       }
 
                       const startTimeFormatted = formatSessionTime(activeSession.start_time);
-                      const cashFormatted = formatRupiah(activeSession.total_cash || 0);
-                      const digitalFormatted = formatRupiah(activeSession.total_digital || 0);
+                      const cashVal = Number(activeSession.total_cash) || 0;
+                      const digitalVal = Number(activeSession.total_digital) || 0;
+                      const totalRevenueVal = cashVal + digitalVal;
+
+                      const cashFormatted = formatRupiah(cashVal);
+                      const digitalFormatted = formatRupiah(digitalVal);
+                      const totalRevenueFormatted = formatRupiah(totalRevenueVal);
 
                       return `
-                        <div style="background:#FFFFFF;border:1px solid #E5E7EB;border-radius:10px;padding:16px 20px;margin-bottom:8px;box-shadow:0 1px 3px rgba(0,0,0,0.05);">
-                          <div style="display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #F3F4F6;padding-bottom:10px;margin-bottom:12px;">
-                            <div style="display:flex;align-items:center;gap:12px;">
-                              <span style="font-size:11px;font-weight:700;color:#15803D;background:#DCFCE7;padding:3px 10px;border-radius:4px;letter-spacing:0.5px;">SESI AKTIF (OPEN)</span>
-                              <span style="font-size:15px;font-weight:800;color:#111827;">Ringkasan Sesi Kasir</span>
+                        <div class="session-management-container">
+                          <!-- Top Header Bar -->
+                          <div class="session-header-card">
+                            <div class="session-header-left">
+                              <div class="session-badge-open">
+                                <span class="pulse-dot"></span> SESI AKTIF (OPEN)
+                              </div>
+                              <div class="session-title-wrap">
+                                <div class="session-main-title">RINGKASAN & STATUS SESI KASIR</div>
+                                <div class="session-sub-title">Cabang: <strong>${escapeHtml(currentStoreId)}</strong> &nbsp;•&nbsp; Operator: <strong>${escapeHtml(currentUsername)}</strong> &nbsp;•&nbsp; ID Sesi: <strong>${escapeHtml(activeSession.session_id || activeSession._id || "-")}</strong></div>
+                              </div>
                             </div>
-                            <div style="display:flex;gap:10px;">
-                              <button type="button" onclick="checkSessionStatus()" style="background:#F3F4F6;border:1px solid #D1D5DB;border-radius:6px;padding:6px 14px;cursor:pointer;font-size:12px;font-weight:600;color:#374151;">
-                                🔄 Refresh
-                              </button>
-                              <button type="button" style="background:#DC2626;color:#FFFFFF;border:none;border-radius:6px;padding:6px 18px;cursor:pointer;font-size:12px;font-weight:800;letter-spacing:0.3px;" onclick="confirmCloseCashierSession()">
-                                🛑 TUTUP SESI
+                            <div class="session-header-right">
+                              <button type="button" class="btn-close-session-header" onclick="confirmCloseCashierSession()">
+                                🛑 TUTUP SESI KASIR
                               </button>
                             </div>
                           </div>
 
-                          <div style="display:flex;gap:16px;justify-content:space-between;flex-wrap:wrap;">
-                            <div style="flex:1;min-width:180px;background:#F9FAFB;border:1px solid #E5E7EB;border-radius:6px;padding:10px 14px;">
-                              <div style="font-size:11px;color:#6B7280;font-weight:600;text-transform:uppercase;">Waktu Mulai:</div>
-                              <div style="font-size:15px;color:#111827;font-family:monospace;font-weight:700;margin-top:2px;">${startTimeFormatted}</div>
+                          <!-- 4 Big Modern Metric Cards -->
+                          <div class="session-grid-4">
+                            <!-- Card 1: Waktu Mulai -->
+                            <div class="session-card-stat">
+                              <div class="stat-top">
+                                <div class="stat-icon-wrap" style="background:#F1F5F9;color:#334155;">⏰</div>
+                                <div class="stat-meta">
+                                  <div class="stat-title">WAKTU MULAI SESI</div>
+                                  <div class="stat-caption">Waktu pembukaan sesi kasir</div>
+                                </div>
+                              </div>
+                              <div class="stat-value" style="color:#0F172A;font-size:26px;">${startTimeFormatted}</div>
+                              <div class="stat-footer-text">Sesi aktif berjalan pada hari ini</div>
                             </div>
-                            <div style="flex:1;min-width:180px;background:#F0FDF4;border:1px solid #BBF7D0;border-radius:6px;padding:10px 14px;">
-                              <div style="font-size:11px;color:#166534;font-weight:600;text-transform:uppercase;">Pendapatan Tunai:</div>
-                              <div style="font-size:16px;color:#15803D;font-family:monospace;font-weight:800;margin-top:2px;">${cashFormatted}</div>
+
+                            <!-- Card 2: Pendapatan Total -->
+                            <div class="session-card-stat" style="border-color:#CBD5E1;box-shadow:0 2px 6px rgba(15,23,42,0.06);">
+                              <div class="stat-top">
+                                <div class="stat-icon-wrap" style="background:#EFF6FF;color:#2563EB;">💰</div>
+                                <div class="stat-meta">
+                                  <div class="stat-title" style="color:#2563EB;">PENDAPATAN TOTAL</div>
+                                  <div class="stat-caption">Akumulasi seluruh penjualan sah</div>
+                                </div>
+                              </div>
+                              <div class="stat-value" style="color:#0F172A;font-size:30px;">${totalRevenueFormatted}</div>
+                              <div class="stat-footer-text">Total omzet sesi (Cash + Digital)</div>
                             </div>
-                            <div style="flex:1;min-width:180px;background:#EFF6FF;border:1px solid #BFDBFE;border-radius:6px;padding:10px 14px;">
-                              <div style="font-size:11px;color:#1E40AF;font-weight:600;text-transform:uppercase;">Pendapatan Non-Tunai (Digital):</div>
-                              <div style="font-size:16px;color:#2563EB;font-family:monospace;font-weight:800;margin-top:2px;">${digitalFormatted}</div>
+
+                            <!-- Card 3: Cash (Tunai) -->
+                            <div class="session-card-stat" style="border-left:4px solid #16A34A;background:#F8FDF9;">
+                              <div class="stat-top">
+                                <div class="stat-icon-wrap" style="background:#DCFCE7;color:#166534;">💵</div>
+                                <div class="stat-meta">
+                                  <div class="stat-title" style="color:#166534;">CASH (PENDAPATAN TUNAI)</div>
+                                  <div class="stat-caption">Penerimaan pembayaran tunai fisik</div>
+                                </div>
+                              </div>
+                              <div class="stat-value" style="color:#15803D;font-size:28px;">${cashFormatted}</div>
+                              <div class="stat-footer-text" style="color:#166534;">Uang fisik yang wajib disetorkan</div>
+                            </div>
+
+                            <!-- Card 4: Online (Non-Tunai / Digital) -->
+                            <div class="session-card-stat" style="border-left:4px solid #2563EB;background:#F8FAFF;">
+                              <div class="stat-top">
+                                <div class="stat-icon-wrap" style="background:#DBEAFE;color:#1D4ED8;">💳</div>
+                                <div class="stat-meta">
+                                  <div class="stat-title" style="color:#1D4ED8;">ONLINE (NON-TUNAI / DIGITAL)</div>
+                                  <div class="stat-caption">Midtrans, QRIS, & Kartu Debit/Kredit</div>
+                                </div>
+                              </div>
+                              <div class="stat-value" style="color:#2563EB;font-size:28px;">${digitalFormatted}</div>
+                              <div class="stat-footer-text" style="color:#1E40AF;">Tersimpan otomatis di sistem digital</div>
                             </div>
                           </div>
+
                         </div>
                       `;
                     }
-                  },
-                  // Riwayat Transaksi Sesi Ini di Tab 3
-                  {
-                    id: "session_trx_container",
-                    rows: [
-                      {
-                        height: 36,
-                        template: "<div style='font-size:14px;font-weight:800;color:#111827;padding:8px 2px;'>📋 RIWAYAT TRANSAKSI SESI INI</div>",
-                        borderless: true
-                      },
-                      {
-                        view: "datatable",
-                        id: "session_trx_grid",
-                        select: "row",
-                        headerRowHeight: 34,
-                        rowHeight: 38,
-                        columns: [
-                          { id: "id", header: "ID TRANSAKSI", width: 220 },
-                          { id: "time", header: "JAM", width: 90 },
-                          {
-                            id: "total",
-                            header: "TOTAL",
-                            width: 140,
-                            template: function(obj) { return formatRupiah(obj.total); }
-                          },
-                          { id: "items_count", header: "QTY ITEM", width: 95 },
-                          { id: "payment", header: "METODE", width: 100 },
-                          {
-                            id: "status",
-                            header: "STATUS",
-                            fillspace: true,
-                            template: function(obj) {
-                              if (obj.status === "VOIDED" || obj.status === "Void") {
-                                return `<span style="color:#DC2626;font-weight:700;background:#FEE2E2;padding:2px 8px;border-radius:3px;">VOID / DIBATALKAN</span>`;
-                              }
-                              return `<span style="color:#16A34A;font-weight:700;background:#DCFCE7;padding:2px 8px;border-radius:3px;">SUCCESS / LUNAS</span>`;
-                            }
-                          }
-                        ],
-                        on: {
-                          onItemDblClick: function(id) {
-                            const row = this.getItem(id);
-                            if (row && row.id) {
-                              showTransactionDetailModal(row.id);
-                            }
-                          }
-                        },
-                        data: []
-                      }
-                    ]
                   }
                 ]
               }

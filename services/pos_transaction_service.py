@@ -26,19 +26,22 @@ register_sessions = db["register_sessions"]
 def get_pos_catalog(store_id):
     """
     Mengambil katalog produk aktif untuk tampilan kasir pada cabang tertentu:
+    - Hanya mengambil produk yang terdaftar pada store_inventory cabang tersebut.
     - Melampirkan ketersediaan stok fisik (stock_qty) di store_inventory cabang.
     - Melampirkan nama kategori produk.
     - Menyembunyikan average_cost (HPP pusat) demi keamanan data.
     """
     clean_store = clean_text(store_id)
-    products = list(master_products.find({"is_active": True}))
-    categories = {c["_id"]: c.get("category_name", "Umum") for c in master_categories.find({})}
+    if not clean_store:
+        return []
 
-    inv_map = {}
-    if clean_store:
-        inv_list = list(store_inventory.find({"store_id": clean_store}))
-        for inv in inv_list:
-            inv_map[inv.get("product_id")] = inv.get("stock_qty", 0)
+    inv_list = list(store_inventory.find({"store_id": clean_store}))
+    inv_map = {inv.get("product_id"): inv.get("stock_qty", 0) for inv in inv_list if inv.get("product_id")}
+    if not inv_map:
+        return []
+
+    products = list(master_products.find({"_id": {"$in": list(inv_map.keys())}, "is_active": True}))
+    categories = {c["_id"]: c.get("category_name", "Umum") for c in master_categories.find({})}
 
     catalog = []
     for p in products:

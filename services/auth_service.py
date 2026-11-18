@@ -10,7 +10,7 @@ def authenticate_user(username, password):
     Memvalidasi kredensial login pengguna.
     Mengembalikan None jika gagal, return dictionary user bersih jika berhasil.
     """
-    # Proteksi NoSQL Injection: Pastikan input adalah string murni.
+    # Proteksi NoSQL Injection
     if not isinstance(username, str) or not isinstance(password, str):
         return None
     username = username.strip()

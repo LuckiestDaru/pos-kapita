@@ -24,7 +24,7 @@ def clean_text(value):
 def parse_iso_datetime(dt_str):
     """
     Helper untuk memvalidasi dan memparsing ISO 8601 datetime string.
-    Mengembalikan objek datetime jika valid, atau None jika format salah.
+    Mengembalikan objek datetime naive UTC jika valid, atau None jika format salah.
     """
     if not isinstance(dt_str, str):
         return None
@@ -32,7 +32,10 @@ def parse_iso_datetime(dt_str):
     try:
         if cleaned.endswith("Z"):
             cleaned = cleaned[:-1] + "+00:00"
-        return datetime.fromisoformat(cleaned)
+        dt = datetime.fromisoformat(cleaned)
+        if dt.tzinfo is not None:
+            dt = dt.astimezone(timezone.utc).replace(tzinfo=None)
+        return dt
     except (ValueError, TypeError):
         return None
 
@@ -270,12 +273,19 @@ def check_overlap_conflict(priority_tier, trigger_pids, dt_from, dt_until, curre
     Tier-Based Overlap Blocker:
     Mencegah produk yang sama terdaftar pada promo aktif di Tier yang sama
     dengan rentang tanggal yang beririsan.
+    HANYA menolak jika promo berada pada Tier yang SAMA (priority_tier identik).
+    Produk diizinkan terdaftar pada promo aktif di Tier berbeda (Waterfall Non-Stacking).
     
     Mengembalikan: (has_conflict, error_message)
     """
+    try:
+        tier_int = int(priority_tier)
+    except (ValueError, TypeError):
+        tier_int = 1
+
     existing_promos = list(promotions.find({
         "is_active": True,
-        "priority_tier": priority_tier
+        "priority_tier": {"$in": [tier_int, str(tier_int)]}
     }))
 
     for ex in existing_promos:
@@ -296,7 +306,8 @@ def check_overlap_conflict(priority_tier, trigger_pids, dt_from, dt_until, curre
 
         if ex_dt_from and ex_dt_until:
             if dt_from <= ex_dt_until and dt_until >= ex_dt_from:
-                return True, "Overlap Rejection: Produk syarat sudah terdaftar pada promo aktif di Tier yang sama pada rentang tanggal tersebut!"
+                conflict_pids = list(set(trigger_pids) & set(ex_triggers))
+                return True, f"Overlap Rejection: Produk syarat ({', '.join(conflict_pids)}) sudah terdaftar pada promo aktif '{ex.get('promo_name', ex.get('_id'))}' di Tier {tier_int} pada rentang tanggal tersebut! (Promo di Tier berbeda tetap diperbolehkan)."
 
     return False, None
 
@@ -312,14 +323,14 @@ def validate_and_calculate_promotion(data, current_promo_id=None):
     
     Mengembalikan: (processed_doc, error_message)
     """
-    # 1. Validasi nama campaign & nama promo
-    campaign_name = clean_text(data.get("campaign_name"))
-    if not campaign_name:
-        return None, "Field 'campaign_name' wajib diisi!"
-
+    # 1. Validasi nama promo & campaign
     promo_name = clean_text(data.get("promo_name"))
     if not promo_name:
         return None, "Field 'promo_name' wajib diisi!"
+
+    campaign_name = clean_text(data.get("campaign_name"))
+    if not campaign_name:
+        campaign_name = promo_name
 
     # 2. Validasi barang syarat (conditions)
     clean_conditions, trigger_pids, cond_err = validate_conditions(data.get("conditions"))

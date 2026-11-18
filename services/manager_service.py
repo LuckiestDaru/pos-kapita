@@ -42,6 +42,9 @@ def get_manager_sales_report(store_id, period="today", start_date=None, end_date
     start_str = None
     end_str = None
 
+    import calendar
+    from datetime import timedelta
+
     # Prioritas 1: Jika ada date_str spesifik (misal '2026-11-18' atau 'today')
     if date_str:
         if date_str == "today":
@@ -51,9 +54,17 @@ def get_manager_sales_report(store_id, period="today", start_date=None, end_date
         elif date_str != "all":
             start_str = f"{date_str}T00:00:00"
             end_str = f"{date_str}T23:59:59.999999"
-    elif period == "month":
-        start_str = f"{now_dt.strftime('%Y-%m')}-01T00:00:00"
-        end_str = f"{now_dt.strftime('%Y-%m')}-31T23:59:59.999999"
+    elif period in ["this_week", "week"]:
+        start_d = (now_dt - timedelta(days=now_dt.weekday())).date()
+        end_d = start_d + timedelta(days=6)
+        start_str = f"{start_d.strftime('%Y-%m-%d')}T00:00:00"
+        end_str = f"{end_d.strftime('%Y-%m-%d')}T23:59:59.999999"
+    elif period in ["this_month", "month"]:
+        _, last_day = calendar.monthrange(now_dt.year, now_dt.month)
+        start_d = now_dt.date().replace(day=1)
+        end_d = now_dt.date().replace(day=last_day)
+        start_str = f"{start_d.strftime('%Y-%m-%d')}T00:00:00"
+        end_str = f"{end_d.strftime('%Y-%m-%d')}T23:59:59.999999"
     elif period == "today":
         today_str = now_dt.strftime("%Y-%m-%d")
         start_str = f"{today_str}T00:00:00"
@@ -83,6 +94,27 @@ def get_manager_sales_report(store_id, period="today", start_date=None, end_date
     product_stats = {}
     transactions_detail = []
 
+    # Inisialisasi peta penjualan harian
+    daily_map = {}
+    if start_str and end_str:
+        try:
+            range_start_d = datetime.strptime(start_str[:10], "%Y-%m-%d").date()
+            range_end_d = datetime.strptime(end_str[:10], "%Y-%m-%d").date()
+            curr_d = range_start_d
+            while curr_d <= range_end_d:
+                day_key = curr_d.strftime("%Y-%m-%d")
+                day_label = curr_d.strftime("%d %b")
+                daily_map[day_key] = {
+                    "date": day_key,
+                    "day_label": day_label,
+                    "revenue": 0.0,
+                    "transactions": 0,
+                    "items_sold": 0
+                }
+                curr_d += timedelta(days=1)
+        except Exception:
+            pass
+
     for trx in trx_list:
         grand_total = float(trx.get("grand_total", 0.0))
         pay_method = (trx.get("payment_method") or "CASH").upper()
@@ -101,29 +133,12 @@ def get_manager_sales_report(store_id, period="today", start_date=None, end_date
         created_val = str(trx.get("created_at", ""))
         time_display = created_val.replace("T", " ")[:19] if created_val else "-"
 
-        transactions_detail.append({
-            "_id": trx_id,
-            "transaction_id": trx_id,
-            "cashier_id": trx.get("cashier_id", "-"),
-            "time_display": time_display,
-            "created_at": created_val,
-            "payment_method": pay_method,
-            "cash_amount": cash_val,
-            "digital_amount": digital_val,
-            "total_amount": grand_total,
-            "grand_total": grand_total,
-            "gross_subtotal": float(trx.get("gross_subtotal", grand_total)),
-            "total_promo_discount": float(trx.get("total_promo_discount", 0.0)),
-            "voucher_discount": float(trx.get("voucher_discount", 0.0)),
-            "voucher_code": trx.get("voucher_code"),
-            "items": trx.get("items", []),
-            "status": trx.get("status", "SUCCESS")
-        })
-
         items = trx.get("items", [])
+        trx_items_qty = 0
         for it in items:
             qty = int(it.get("qty", 0))
             total_items_sold += qty
+            trx_items_qty += qty
 
             pid = it.get("product_id") or it.get("product_name")
             pname = it.get("product_name", "Produk")
@@ -140,6 +155,45 @@ def get_manager_sales_report(store_id, period="today", start_date=None, end_date
             product_stats[pid]["total_sold"] += qty
             product_stats[pid]["total_sales"] += line_gross
 
+        transactions_detail.append({
+            "_id": trx_id,
+            "transaction_id": trx_id,
+            "cashier_id": trx.get("cashier_id", "-"),
+            "time_display": time_display,
+            "created_at": created_val,
+            "payment_method": pay_method,
+            "cash_amount": cash_val,
+            "digital_amount": digital_val,
+            "total_amount": grand_total,
+            "grand_total": grand_total,
+            "gross_subtotal": float(trx.get("gross_subtotal", grand_total)),
+            "total_promo_discount": float(trx.get("total_promo_discount", 0.0)),
+            "voucher_discount": float(trx.get("voucher_discount", 0.0)),
+            "voucher_code": trx.get("voucher_code"),
+            "items": items,
+            "status": trx.get("status", "SUCCESS")
+        })
+
+        # Agregasi data penjualan per hari
+        d_key = created_val[:10]
+        if d_key:
+            if d_key not in daily_map:
+                try:
+                    d_obj = datetime.strptime(d_key, "%Y-%m-%d").date()
+                    day_label = d_obj.strftime("%d %b")
+                except Exception:
+                    day_label = d_key
+                daily_map[d_key] = {
+                    "date": d_key,
+                    "day_label": day_label,
+                    "revenue": 0.0,
+                    "transactions": 0,
+                    "items_sold": 0
+                }
+            daily_map[d_key]["revenue"] += grand_total
+            daily_map[d_key]["transactions"] += 1
+            daily_map[d_key]["items_sold"] += trx_items_qty
+
     # Urutkan rincian transaksi terbaru di atas
     transactions_detail.sort(key=lambda x: x["time_display"], reverse=True)
 
@@ -150,6 +204,13 @@ def get_manager_sales_report(store_id, period="today", start_date=None, end_date
         reverse=True
     )
     top_10_products = sorted_products[:10]
+
+    # Urutkan grafik harian kronologis naik
+    daily_sales = []
+    for d_key in sorted(daily_map.keys()):
+        row = daily_map[d_key]
+        row["revenue"] = round(row["revenue"], 2)
+        daily_sales.append(row)
 
     report = {
         "store_id": clean_store,
@@ -164,6 +225,7 @@ def get_manager_sales_report(store_id, period="today", start_date=None, end_date
             "total_transactions": total_transactions,
             "total_items_sold": total_items_sold
         },
+        "daily_sales": daily_sales,
         "transactions_detail": transactions_detail,
         "top_products": top_10_products
     }
@@ -382,18 +444,20 @@ def get_manager_products(store_id):
     """
     Mengambil katalog produk aktif berserta stok fisik cabang manajer (Read-Only):
     - Kolom: Nama Produk, SKU, Harga, Stok Saat Ini.
-    - Hanya menampilkan data stok cabang yang bersangkutan.
+    - Hanya mengambil produk yang tercatat di store_inventory cabang yang bersangkutan.
     """
     clean_store = clean_text(store_id)
     if not clean_store:
         return [], "Store ID tidak valid atau akun manajer belum terikat toko."
 
-    # Ambil seluruh produk aktif
-    products = list(master_products.find({"is_active": True}))
-
-    # Ambil data stok cabang
+    # Ambil data stok cabang terlebih dahulu
     inv_list = list(store_inventory.find({"store_id": clean_store}))
-    stock_map = {inv.get("product_id"): inv.get("stock_qty", 0) for inv in inv_list}
+    stock_map = {inv.get("product_id"): inv.get("stock_qty", 0) for inv in inv_list if inv.get("product_id")}
+    if not stock_map:
+        return [], None
+
+    # Ambil produk aktif yang terdaftar di inventory toko
+    products = list(master_products.find({"_id": {"$in": list(stock_map.keys())}, "is_active": True}))
 
     product_rows = []
     for p in products:

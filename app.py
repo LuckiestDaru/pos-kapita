@@ -8,7 +8,11 @@ from database import check_database_connection
 from resources.auth_resource import AuthLogin, AuthProfile
 from resources.store_resource import StoreListResource, StoreDetailResource
 from resources.user_resource import UserListResource, UserDetailResource
-from resources.category_resource import CategoryListResource, CategoryDetailResource
+from resources.category_resource import (
+    CategoryListResource,
+    CategoryDetailResource,
+    CategoryActivateResource
+)
 from resources.product_resource import ProductListResource, ProductDetailResource
 from resources.inventory_resource import InventoryListResource, InventoryDetailResource
 from resources.promotion_resource import PromotionListResource, PromotionDetailResource
@@ -79,6 +83,7 @@ def create_app():
     # 4. Endpoint Master Categories (CRUD - Khusus ADMIN_HQ)
     api.add_resource(CategoryListResource, "/api/categories")
     api.add_resource(CategoryDetailResource, "/api/categories/<string:category_id>")
+    api.add_resource(CategoryActivateResource, "/api/categories/<string:category_id>/activate")
 
     # 5. Endpoint Master Products (CRUD Katalog Pusat - Khusus ADMIN_HQ)
     api.add_resource(ProductListResource, "/api/products")

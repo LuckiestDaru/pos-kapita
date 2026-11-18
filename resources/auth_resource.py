@@ -7,7 +7,6 @@ from services.auth_service import authenticate_user
 
 class AuthLogin(Resource):
     def post(self):
-        # Ambil data JSON dari body request
         data = request.get_json(silent=True)
         if not data:
             return {"message": "Format data request harus berupa JSON"}, 400
@@ -18,13 +17,11 @@ class AuthLogin(Resource):
         if not username or not password:
             return {"message": "Username dan password wajib diisi"}, 400
 
-        # Validasi kecocokan username dan password ke database
         user = authenticate_user(username, password)
         if not user:
             return {"message": "Username atau password salah / akun tidak aktif"}, 401
 
-        # Buat token JWT stateless:
-        # identity diisi user ID (string), sedangkan role dan store_id ditanam di additional_claims
+        # ADD JWT TOKEN
         token_claims = {
             "username": user["username"],
             "full_name": user["full_name"],

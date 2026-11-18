@@ -104,14 +104,24 @@ def test_admin_hq_sukses_update_kategori(client, admin_hq_headers):
     assert data["category_name"] == "Minuman Segar & Kopi"
 
 
-def test_deaktivasi_kategori_dengan_konfirmasi(client, admin_hq_headers):
+def test_deaktivasi_kategori_dengan_konfirmasi(client, admin_hq_headers, fake_products):
     # 1. Gagal jika tanpa konfirmasi nama
     res_fail = client.delete("/api/categories/CAT-MKN", headers=admin_hq_headers)
     assert res_fail.status_code == 400
     assert "Konfirmasi wajib diisi" in res_fail.get_json()["error"]
 
-    # 2. Sukses jika nama cocok
+    # 2. Gagal jika masih ada produk aktif di kategori tersebut
     payload = {"category_name": "Makanan"}
+    res_has_prod = client.delete("/api/categories/CAT-MKN", json=payload, headers=admin_hq_headers)
+    assert res_has_prod.status_code == 400
+    assert "masih terdapat" in res_has_prod.get_json()["error"]
+
+    # Nonaktifkan semua produk di kategori CAT-MKN
+    for p in fake_products.docs:
+        if p.get("category_id") == "CAT-MKN":
+            p["is_active"] = False
+
+    # 3. Sukses jika nama cocok dan tidak ada lagi produk aktif
     res_ok = client.delete("/api/categories/CAT-MKN", json=payload, headers=admin_hq_headers)
     assert res_ok.status_code == 200
     assert "berhasil dinonaktifkan" in res_ok.get_json()["message"]
@@ -120,6 +130,16 @@ def test_deaktivasi_kategori_dengan_konfirmasi(client, admin_hq_headers):
     res_detail = client.get("/api/categories/CAT-MKN", headers=admin_hq_headers)
     assert res_detail.status_code == 200
     assert res_detail.get_json()["data"]["is_active"] is False
+
+    # 4. Uji Pengaktifan Kembali Kategori (Re-activate)
+    res_act = client.post("/api/categories/CAT-MKN/activate", headers=admin_hq_headers)
+    assert res_act.status_code == 200
+    assert "berhasil diaktifkan kembali" in res_act.get_json()["message"]
+
+    # Cek detail: is_active kembali menjadi True
+    res_detail2 = client.get("/api/categories/CAT-MKN", headers=admin_hq_headers)
+    assert res_detail2.status_code == 200
+    assert res_detail2.get_json()["data"]["is_active"] is True
 
 
 # ==============================================================

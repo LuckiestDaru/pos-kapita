@@ -276,6 +276,32 @@ def test_overlap_blocker_mengizinkan_produk_sama_di_tier_berbeda(client, admin_h
     assert res_tier1.status_code == 201
     assert res_tier1.get_json()["status"] == "success"
 
+    # Promo Tier 2 (Grosir Kopi beli >= 3 diskon nominal di tanggal yang sama)
+    p_tier2 = {
+        "campaign_name": "Grosir Kopi",
+        "promo_name": "Kopi Beli 3 Hemat",
+        "conditions": [{"product_id": "PROD-KOP-001", "min_qty": 3}],
+        "reward": {"reward_type": "NOMINAL_OFF", "discount_value": 3000.0},
+        "valid_from": "2027-01-05T00:00:00",  # Naive ISO datetime
+        "valid_until": "2027-01-20T23:59:59"
+    }
+    res_tier2 = client.post("/api/promotions", json=p_tier2, headers=admin_hq_headers)
+    assert res_tier2.status_code == 201
+    assert res_tier2.get_json()["status"] == "success"
+
+    # Coba buat promo lagi di Tier 2 untuk produk Kopi yang sama pada tanggal beririsan -> Wajib DITOLAK
+    p_tier2_conflict = {
+        "campaign_name": "Grosir Kopi Duplikat",
+        "promo_name": "Kopi Beli 2 Diskon Lagi",
+        "conditions": [{"product_id": "PROD-KOP-001", "min_qty": 2}],
+        "reward": {"reward_type": "NOMINAL_OFF", "discount_value": 2000.0},
+        "valid_from": "2027-01-10T00:00:00",
+        "valid_until": "2027-01-25T23:59:59"
+    }
+    res_conflict = client.post("/api/promotions", json=p_tier2_conflict, headers=admin_hq_headers)
+    assert res_conflict.status_code == 400
+    assert "Overlap Rejection" in res_conflict.get_json()["error"]
+
 
 # =========================================================================
 # 5. PENGUJIAN DEAKTIVASI PROMOSI DENGAN KONFIRMASI

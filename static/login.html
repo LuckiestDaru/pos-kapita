@@ -20,7 +20,7 @@
       width: 100vw;
       overflow: hidden;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-      background-color: #FFFFFF;
+      background-color: #F8FAFC;
     }
 
     /* Split Screen Container (100vh) */
@@ -30,56 +30,97 @@
       width: 100vw;
     }
 
-    /* Sisi Kiri: Lebar 45%, Full Merah Ritel (#D32F2F) */
+    /* Sisi Kiri: Lebar 45%, Dark Slate Gradient Elegan */
     .split-left {
       width: 45%;
       height: 100%;
-      background-color: #D32F2F;
+      background: linear-gradient(145deg, #0F172A 0%, #1E293B 55%, #0F172A 100%);
       color: #FFFFFF;
       display: flex;
       flex-direction: column;
-      justify-content: center;
+      justify-content: space-between;
       align-items: center;
-      padding: 48px;
+      padding: 56px 48px;
       text-align: center;
       user-select: none;
+      position: relative;
+      border-right: 1px solid #1E293B;
     }
+
+    .left-content {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      margin: auto 0;
+    }
+
     .badge-auth {
       display: inline-block;
       font-size: 11px;
-      font-weight: 700;
-      letter-spacing: 1.5px;
-      text-transform: uppercase;
-      background-color: rgba(255, 255, 255, 0.2);
-      color: #FFFFFF;
-      padding: 5px 12px;
-      border-radius: 4px;
-      margin-bottom: 20px;
-    }
-    .brand-title {
-      font-size: 32px;
       font-weight: 800;
-      letter-spacing: 0.5px;
-      line-height: 1.2;
-      margin-bottom: 12px;
+      letter-spacing: 1.2px;
       text-transform: uppercase;
-    }
-    .brand-tagline {
-      font-size: 16px;
-      color: #FFCDD2;
-      font-weight: 500;
-      letter-spacing: 0.3px;
-      max-width: 320px;
-      line-height: 1.5;
-    }
-    .left-footer {
-      margin-top: 48px;
-      font-size: 12px;
-      color: rgba(255, 255, 255, 0.7);
-      letter-spacing: 0.5px;
+      background-color: rgba(37, 99, 235, 0.2);
+      color: #60A5FA;
+      border: 1px solid rgba(59, 130, 246, 0.35);
+      padding: 5px 14px;
+      border-radius: 20px;
+      margin-bottom: 22px;
     }
 
-    /* Sisi Kanan: Lebar 55%, Full Putih Bersih (#FFFFFF) */
+    .brand-title {
+      font-size: 32px;
+      font-weight: 900;
+      letter-spacing: 0.3px;
+      line-height: 1.2;
+      margin-bottom: 12px;
+      color: #FFFFFF;
+      text-transform: uppercase;
+    }
+
+    .brand-tagline {
+      font-size: 14px;
+      color: #94A3B8;
+      font-weight: 500;
+      letter-spacing: 0.2px;
+      max-width: 340px;
+      line-height: 1.6;
+      margin-bottom: 32px;
+    }
+
+    .feature-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      text-align: left;
+      width: 100%;
+      max-width: 320px;
+    }
+
+    .feature-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 12px;
+      color: #CBD5E1;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      padding: 8px 14px;
+      border-radius: 6px;
+    }
+
+    .feature-item span {
+      font-size: 14px;
+    }
+
+    .left-footer {
+      font-size: 11px;
+      color: #64748B;
+      letter-spacing: 0.5px;
+      font-weight: 600;
+    }
+
+    /* Sisi Kanan: Lebar 55%, Full Putih Bersih */
     .split-right {
       width: 55%;
       height: 100%;
@@ -90,122 +131,162 @@
       align-items: center;
       padding: 48px;
     }
+
     .form-wrapper {
       width: 100%;
       max-width: 400px;
     }
+
     .form-header {
       margin-bottom: 28px;
     }
+
     .form-title {
-      font-size: 24px;
-      font-weight: 700;
-      color: #111827;
+      font-size: 26px;
+      font-weight: 800;
+      color: #0F172A;
       letter-spacing: -0.3px;
     }
+
     .form-subtitle {
       font-size: 13px;
-      color: #6B7280;
+      color: #64748B;
       margin-top: 6px;
     }
 
-    /* Form Inputs Modern Flat */
+    /* Form Inputs Modern Clean */
     .input-group {
       margin-bottom: 18px;
     }
+
     .input-label {
       display: block;
       font-size: 12px;
       font-weight: 700;
-      color: #111827;
+      color: #334155;
       text-transform: uppercase;
       letter-spacing: 0.5px;
       margin-bottom: 6px;
     }
+
     .custom-input {
       width: 100%;
-      height: 45px;
+      height: 44px;
       padding: 0 14px;
       font-size: 14px;
-      color: #111827;
-      background-color: #FFFFFF;
-      border: 1px solid #E5E7EB;
-      border-radius: 4px;
+      color: #0F172A;
+      background-color: #F8FAFC;
+      border: 1px solid #CBD5E1;
+      border-radius: 6px;
       outline: none;
-      transition: border-color 0.15s ease-in-out;
-    }
-    .custom-input:focus {
-      border-color: #D32F2F;
+      transition: all 0.15s ease-in-out;
     }
 
-    /* Tombol Masuk Merah Ritel Solid */
+    .custom-input:focus {
+      background-color: #FFFFFF;
+      border-color: #2563EB;
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+    }
+
+    /* Tombol Masuk Royal Blue */
     .btn-submit {
       width: 100%;
-      height: 48px;
-      background-color: #D32F2F;
+      height: 46px;
+      background-color: #2563EB;
       color: #FFFFFF;
       font-size: 14px;
       font-weight: 700;
-      letter-spacing: 0.5px;
+      letter-spacing: 0.3px;
       border: none;
-      border-radius: 4px;
+      border-radius: 6px;
       cursor: pointer;
       margin-top: 8px;
-      transition: background-color 0.15s;
-    }
-    .btn-submit:hover {
-      background-color: #B71C1C;
+      transition: background-color 0.15s ease, box-shadow 0.15s ease;
+      box-shadow: 0 1px 2px rgba(37, 99, 235, 0.2);
     }
 
-    /* Pembatas Tipis & Tombol Seeder Kotak */
+    .btn-submit:hover {
+      background-color: #1D4ED8;
+      box-shadow: 0 4px 10px rgba(37, 99, 235, 0.25);
+    }
+
+    .btn-submit:disabled {
+      background-color: #94A3B8;
+      cursor: not-allowed;
+      box-shadow: none;
+    }
+
+    /* Pembatas Tipis & Tombol Seeder */
     .seeder-divider {
       margin: 28px 0 16px 0;
-      border-top: 1px solid #E5E7EB;
+      border-top: 1px solid #E2E8F0;
     }
+
     .seeder-label {
       font-size: 11px;
       font-weight: 700;
-      color: #9CA3AF;
-      letter-spacing: 0.6px;
+      color: #64748B;
+      letter-spacing: 0.5px;
       text-transform: uppercase;
       margin-bottom: 10px;
     }
+
     .seeder-buttons {
-      display: flex;
-      gap: 10px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
     }
+
     .btn-seeder {
-      flex: 1;
       height: 36px;
-      background-color: #FFFFFF;
-      border: 1px solid #E5E7EB;
-      color: #374151;
+      background-color: #F8FAFC;
+      border: 1px solid #CBD5E1;
+      color: #334155;
       font-size: 11px;
       font-weight: 700;
-      letter-spacing: 0.4px;
-      border-radius: 4px;
+      letter-spacing: 0.3px;
+      border-radius: 5px;
       cursor: pointer;
-      transition: all 0.15s;
+      transition: all 0.15s ease;
     }
+
     .btn-seeder:hover {
-      border-color: #D32F2F;
-      color: #D32F2F;
-      background-color: #FEF2F2;
+      border-color: #2563EB;
+      color: #2563EB;
+      background-color: #EFF6FF;
     }
   </style>
 </head>
 <body>
 
   <div class="split-container">
-    <!-- Sisi Kiri: 45% Lebar, Background Full Merah (#D32F2F) -->
+    <!-- Sisi Kiri: 45% Lebar, Dark Slate Gradient -->
     <div class="split-left">
-      <div class="badge-auth">TERMINAL OTENTIKASI POS</div>
-      <h1 class="brand-title">TERMINAL KASIR POS</h1>
-      <p class="brand-tagline">Sistem Ritel Terpadu & Cepat untuk operasional toko modern.</p>
+      <div></div>
+      <div class="left-content">
+        <div class="badge-auth">TERMINAL OTENTIKASI POS</div>
+        <h1 class="brand-title">TERMINAL KASIR POS</h1>
+        <p class="brand-tagline">Sistem POS Ritel Terintegrasi untuk efisiensi operasional cabang dan manajemen inventaris modern.</p>
+
+        <div class="feature-list">
+          <div class="feature-item">
+            <span>⚡</span>
+            <div>Transaksi Cepat & Manajemen Sesi Kasir</div>
+          </div>
+          <div class="feature-item">
+            <span>🎯</span>
+            <div>Waterfall Promosi 4-Tier & Safeguard HPP</div>
+          </div>
+          <div class="feature-item">
+            <span>🛡️</span>
+            <div>Otentikasi JWT & Role-Based Access Control</div>
+          </div>
+        </div>
+      </div>
       <div class="left-footer">POINT OF SALE ENTERPRISE &copy; 2026</div>
     </div>
 
-    <!-- Sisi Kanan: 55% Lebar, Background Full Putih (#FFFFFF) -->
+    <!-- Sisi Kanan: 55% Lebar, Background Putih Bersih -->
     <div class="split-right">
       <div class="form-wrapper">
         <div class="form-header">
@@ -213,8 +294,8 @@
           <p class="form-subtitle">Silakan masukkan username dan kata sandi akun Anda.</p>
         </div>
 
-        <!-- Area Alert Error (Merah Muda Utilitarian) -->
-        <div id="loginAlert" style="display:none;background-color:#FEE2E2;border:1px solid #EF4444;color:#B91C1C;padding:10px 14px;border-radius:4px;font-size:13px;font-weight:600;margin-bottom:16px;"></div>
+        <!-- Area Alert Error -->
+        <div id="loginAlert" style="display:none;background-color:#FEF2F2;border:1px solid #FECACA;color:#991B1B;padding:10px 14px;border-radius:6px;font-size:13px;font-weight:600;margin-bottom:16px;"></div>
 
         <form id="loginForm" onsubmit="handleLogin(event)">
           <div class="input-group">

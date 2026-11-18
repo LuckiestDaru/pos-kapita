@@ -374,6 +374,7 @@ def client(monkeypatch, fake_stores, fake_users, fake_categories, fake_products,
 
     # Patch modul kategori, produk, dan inventaris
     monkeypatch.setattr(category_service, "master_categories", fake_categories)
+    monkeypatch.setattr(category_service, "master_products", fake_products)
     monkeypatch.setattr(product_service, "master_categories", fake_categories)
     monkeypatch.setattr(product_service, "master_products", fake_products)
     monkeypatch.setattr(inventory_service, "store_inventory", fake_inventory)

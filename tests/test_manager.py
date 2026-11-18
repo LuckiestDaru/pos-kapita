@@ -341,3 +341,68 @@ def test_cashier_midtrans_checkout_flow(client, cashier_headers, fake_register_s
     inv_final = fake_inventory.find_one({"store_id": "STR-JKT-001", "product_id": "PROD-KOP-001"})
     assert inv_final["stock_qty"] == stock_initial - 1
 
+
+def test_manager_sales_report_daily_sales_and_periods(client, manager_headers, fake_transactions):
+    today_iso = datetime.now().strftime("%Y-%m-%d") + "T14:30:00"
+    fake_transactions.insert_one({
+        "_id": "TRX-DAILY-01",
+        "transaction_id": "TRX-DAILY-01",
+        "store_id": "STR-JKT-001",
+        "status": "SUCCESS",
+        "grand_total": 75000.0,
+        "created_at": today_iso,
+        "items": [
+            {"product_id": "PROD-KOP-001", "product_name": "Kopi Susu", "qty": 2, "base_price": 25000.0, "line_gross": 50000.0},
+            {"product_id": "PROD-ROT-001", "product_name": "Roti Cokelat", "qty": 1, "base_price": 25000.0, "line_gross": 25000.0}
+        ]
+    })
+
+    # Test Minggu Ini
+    resp_week = client.get("/api/pos/manager/sales_report?period=this_week", headers=manager_headers)
+    assert resp_week.status_code == 200
+    data_week = resp_week.get_json()["data"]
+    assert "daily_sales" in data_week
+    assert len(data_week["daily_sales"]) >= 1
+    first_day = data_week["daily_sales"][0]
+    assert "date" in first_day
+    assert "day_label" in first_day
+    assert "revenue" in first_day
+    assert "transactions" in first_day
+    assert "items_sold" in first_day
+
+    # Test Bulan Ini
+    resp_month = client.get("/api/pos/manager/sales_report?period=this_month", headers=manager_headers)
+    assert resp_month.status_code == 200
+    data_month = resp_month.get_json()["data"]
+    assert "daily_sales" in data_month
+    assert len(data_month["daily_sales"]) >= 1
+
+
+def test_manager_and_pos_catalog_strictly_filtered_by_store_inventory(client, manager_headers, cashier_headers, fake_products, fake_inventory):
+    # Buat produk baru di master yang TIDAK PERNAH dimasukkan ke store_inventory toko STR-JKT-001
+    ghost_prod = {
+        "_id": "PROD-GHOST-999",
+        "product_name": "Produk Hantu Belum Masuk Toko",
+        "category_id": "CAT-001",
+        "barcode": "8999999999999",
+        "base_price": 50000.0,
+        "average_cost": 30000.0,
+        "is_active": True
+    }
+    fake_products.insert_one(ghost_prod)
+
+    # 1. Cek di katalog Manajer: produk hantu TIDAK BOLEH muncul
+    resp_mgr = client.get("/api/pos/manager/products", headers=manager_headers)
+    assert resp_mgr.status_code == 200
+    mgr_prods = resp_mgr.get_json()["data"]
+    mgr_ids = [p["_id"] for p in mgr_prods]
+    assert "PROD-GHOST-999" not in mgr_ids
+
+    # 2. Cek di katalog Kasir: produk hantu TIDAK BOLEH muncul
+    resp_cashier = client.get("/api/pos/products?store_id=STR-JKT-001", headers=cashier_headers)
+    assert resp_cashier.status_code == 200
+    cashier_prods = resp_cashier.get_json()["data"]
+    cashier_ids = [p["_id"] for p in cashier_prods]
+    assert "PROD-GHOST-999" not in cashier_ids
+
+

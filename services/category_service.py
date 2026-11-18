@@ -1,7 +1,8 @@
 from database import db
 
-# Mengakses koleksi master_categories di MongoDB
+# Mengakses koleksi master_categories dan master_products di MongoDB
 master_categories = db["master_categories"]
+master_products = db["master_products"]
 
 
 def clean_text(value):
@@ -140,6 +141,16 @@ def deactivate_category(category_id, confirmation_name):
             "error": f"Konfirmasi gagal: Nama kategori '{nama_input}' tidak cocok dengan nama kategori saat ini '{nama_asli}'"
         }, 400
 
+    # 3. Validasi Zero-Trust: Kategori HANYA bisa dinonaktifkan jika TIDAK ADA produk yang aktif
+    active_products_count = master_products.count_documents({
+        "category_id": category_id,
+        "is_active": True
+    })
+    if active_products_count > 0:
+        return {
+            "error": f"Kategori '{nama_asli}' tidak dapat dinonaktifkan karena masih terdapat {active_products_count} produk yang aktif di kategori ini. Nonaktifkan atau ubah kategori produk-produk tersebut terlebih dahulu."
+        }, 400
+
     master_categories.update_one(
         {"_id": category_id},
         {"$set": {"is_active": False}}
@@ -147,4 +158,27 @@ def deactivate_category(category_id, confirmation_name):
 
     return {
         "message": f"Kategori '{nama_asli}' ({category_id}) berhasil dinonaktifkan."
+    }, 200
+
+
+def activate_category(category_id):
+    """
+    Mengaktifkan kembali kategori yang non-aktif (is_active = True).
+    """
+    if not isinstance(category_id, str):
+        return {"error": "ID kategori tidak valid"}, 400
+
+    kategori = master_categories.find_one({"_id": category_id})
+    if not kategori:
+        return {"error": "Kategori tidak ditemukan"}, 404
+
+    master_categories.update_one(
+        {"_id": category_id},
+        {"$set": {"is_active": True}}
+    )
+
+    kategori_terbaru = master_categories.find_one({"_id": category_id})
+    return {
+        "message": f"Kategori '{kategori_terbaru.get('category_name', category_id)}' berhasil diaktifkan kembali.",
+        "data": kategori_terbaru
     }, 200

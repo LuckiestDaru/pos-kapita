@@ -6,7 +6,8 @@ from services.category_service import (
     get_category_by_id,
     create_category,
     update_category,
-    deactivate_category
+    deactivate_category,
+    activate_category
 )
 
 
@@ -106,4 +107,19 @@ class CategoryDetailResource(Resource):
         confirmation_name = data.get("category_name") or request.args.get("category_name", "")
 
         hasil, status_code = deactivate_category(category_id, confirmation_name)
+        return hasil, status_code
+
+
+class CategoryActivateResource(Resource):
+    """
+    Controller untuk mengaktifkan kembali kategori non-aktif:
+    - POST /api/categories/<category_id>/activate (ADMIN_PRODUK only)
+    """
+
+    def post(self, category_id):
+        cek_user = guard_role(["ADMIN_PRODUK"])
+        if cek_user is not None:
+            return cek_user
+
+        hasil, status_code = activate_category(category_id)
         return hasil, status_code
