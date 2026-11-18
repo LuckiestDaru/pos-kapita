@@ -658,6 +658,52 @@ def test_pos_products_kasir_dapat_melihat_katalog_dan_stok_cabang(client, cashie
     assert "average_cost" not in first_item
 
 
+# =========================================================================
+# 8. TEST PROTEKSI TOKO NON-AKTIF (IMPACT DEAKTIVASI TOKO TERHADAP KASIR)
+# =========================================================================
+
+def test_transaksi_kasir_ditolak_jika_toko_non_aktif(client, cashier_headers, fake_stores):
+    """
+    Jika status toko non-aktif (is_active = False):
+    1. Buka sesi kasir ditolak.
+    2. Status sesi mengembalikan is_store_active = False.
+    3. Eksekusi checkout ditolak.
+    4. Permintaan token Midtrans ditolak.
+    """
+    # 1. Nonaktifkan toko STR-JKT-001
+    fake_stores.update_one({"_id": "STR-JKT-001"}, {"$set": {"is_active": False}})
+
+    # Pengecekan status sesi & status keaktifan toko
+    res_status = client.get("/api/pos/session/status?store_id=STR-JKT-001", headers=cashier_headers)
+    assert res_status.status_code == 200
+    assert res_status.get_json()["is_store_active"] is False
+
+    # Buka sesi kasir di toko non-aktif harus ditolak
+    res_open = client.post("/api/pos/session/open", json={"store_id": "STR-JKT-001"}, headers=cashier_headers)
+    assert res_open.status_code == 400
+    assert "Toko sedang dinonaktifkan" in res_open.get_json()["error"]
+
+    # Checkout tunai di toko non-aktif harus ditolak
+    cart_payload = {
+        "store_id": "STR-JKT-001",
+        "items": [{"product_id": "PROD-KOP-001", "qty": 1}],
+        "payment_method": "CASH",
+        "cash_tendered": 20000.0
+    }
+    res_chk = client.post("/api/pos/checkout", json=cart_payload, headers=cashier_headers)
+    assert res_chk.status_code == 400
+    assert "Toko sedang dinonaktifkan" in res_chk.get_json()["error"]
+
+    # Inisialisasi Midtrans di toko non-aktif harus ditolak
+    res_mid = client.post("/api/pos/checkout/midtrans-token", json=cart_payload, headers=cashier_headers)
+    assert res_mid.status_code == 400
+    assert "Toko sedang dinonaktifkan" in res_mid.get_json()["error"]
+
+    # Pulihkan status toko STR-JKT-001 menjadi aktif agar tidak mengganggu fixture lain
+    fake_stores.update_one({"_id": "STR-JKT-001"}, {"$set": {"is_active": True}})
+
+
+
 
 
 

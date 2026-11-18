@@ -1,5 +1,6 @@
 from flask import request
 from flask_restful import Resource
+from flask_jwt_extended import get_jwt, get_jwt_identity
 from middlewares.auth_guard import guard_role
 from services.user_service import (
     get_all_users,
@@ -84,6 +85,14 @@ class UserDetailResource(Resource):
         if cek_user is not None:
             return cek_user
 
+        current_user_id = get_jwt_identity()
+        claims = get_jwt()
+        current_username = claims.get("username")
+
+        target_user = get_user_by_id(user_id)
+        if target_user and (target_user.get("_id") == current_user_id or target_user.get("username") == current_username or target_user.get("role") == "SYS_ADMIN"):
+            return {"error": "Sys Admin tidak dapat mengedit akun sendiri atau sesama Sys Admin"}, 403
+
         # 2. Baca data JSON yang mau diupdate
         data = request.get_json(silent=True)
         if not data:
@@ -105,6 +114,14 @@ class UserDetailResource(Resource):
         cek_user = guard_role(["SYS_ADMIN"])
         if cek_user is not None:
             return cek_user
+
+        current_user_id = get_jwt_identity()
+        claims = get_jwt()
+        current_username = claims.get("username")
+
+        target_user = get_user_by_id(user_id)
+        if target_user and (target_user.get("_id") == current_user_id or target_user.get("username") == current_username or target_user.get("role") == "SYS_ADMIN"):
+            return {"error": "Sys Admin tidak dapat menonaktifkan akun sendiri atau sesama Sys Admin"}, 403
 
         # 2. Ambil konfirmasi username dari JSON body atau query parameter ?username=...
         data = request.get_json(silent=True) or {}

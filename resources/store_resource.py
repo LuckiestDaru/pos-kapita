@@ -63,8 +63,8 @@ class StoreDetailResource(Resource):
     """
 
     def get(self, store_id):
-        # 1. Cek wewenang pengguna
-        cek_user = guard_role(["SYS_ADMIN"])
+        # 1. Cek wewenang pengguna (semua role terautentikasi dapat membaca informasi/status toko)
+        cek_user = guard_role(["SYS_ADMIN", "KASIR", "MANAGER", "ADMIN_PRODUK"])
         if cek_user is not None:
             return cek_user
 

@@ -887,32 +887,6 @@
       }
     }
 
-    // Helper Senjang Harga (Base Price - Average Cost/HPP)
-    function calculatePromoSenjangHarga(promo) {
-      if (!promo) return 0;
-      let productIds = [];
-      if (promo.conditions && promo.conditions.length > 0) {
-        productIds = promo.conditions.map(c => ({ id: c.product_id, qty: Number(c.min_qty) || 1 }));
-      } else if (promo.involved_product_ids && promo.involved_product_ids.length > 0) {
-        productIds = promo.involved_product_ids.map(id => ({ id: id, qty: 1 }));
-      }
-
-      if (productIds.length === 0) return 0;
-
-      let totalBasePrice = 0;
-      let totalAverageCost = 0;
-
-      productIds.forEach(item => {
-        const p = cachedProducts.find(prod => prod._id === item.id);
-        if (p) {
-          totalBasePrice += Number(p.base_price) || 0;
-          totalAverageCost += Number(p.average_cost) || 0;
-        }
-      });
-
-      return Math.max(0, totalBasePrice - totalAverageCost);
-    }
-
     // Loader 4: Promosi
     async function loadPromotions() {
       const res = await apiCall("/api/promotions");
@@ -934,7 +908,6 @@
           ...p,
           times_used: pa.times_used || 0,
           total_discount_amount: pa.total_discount_amount || 0,
-          senjang_harga: pa.senjang_harga !== undefined ? pa.senjang_harga : calculatePromoSenjangHarga(p),
           store_breakdown: pa.store_breakdown || {}
         };
       });
@@ -1348,16 +1321,11 @@
             </div>
           </div>
 
-          <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:14px;">
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px;">
             <div style="background:#FFFFFF;border:1px solid #E2E8F0;border-radius:6px;padding:12px;text-align:center;">
               <div style="font-size:10px;font-weight:700;color:#64748B;text-transform:uppercase;">TOTAL PENGGUNAAN</div>
               <div style="font-size:20px;font-weight:900;color:#0F172A;margin-top:2px;">${p.times_used || 0}x</div>
               <div style="font-size:10px;color:#64748B;">Di seluruh cabang toko</div>
-            </div>
-            <div style="background:#FFFFFF;border:1px solid #E2E8F0;border-radius:6px;padding:12px;text-align:center;">
-              <div style="font-size:10px;font-weight:700;color:#64748B;text-transform:uppercase;">SENJANG HARGA (BASE - HPP)</div>
-              <div style="font-size:18px;font-weight:900;color:#0F172A;margin-top:2px;font-family:monospace;">${formatRupiah(calculatePromoSenjangHarga(p))}</div>
-              <div style="font-size:10px;color:#64748B;">Margin buffer produk</div>
             </div>
             <div style="background:#F8FAFF;border:1px solid #DBEAFE;border-radius:6px;padding:12px;text-align:center;">
               <div style="font-size:10px;font-weight:700;color:#1D4ED8;text-transform:uppercase;">TOTAL DISKON TERPAKAI</div>
@@ -2393,13 +2361,6 @@
                                 width: 100,
                                 css: { "text-align": "center", "font-weight": "800", "color": "#0F172A" },
                                 template: obj => (obj.times_used || 0) + "x"
-                              },
-                              {
-                                id: "senjang_harga",
-                                header: "Senjang Harga",
-                                width: 140,
-                                css: { "text-align": "right", "font-weight": "800", "color": "#0F172A", "font-family": "monospace" },
-                                template: obj => formatRupiah(obj.senjang_harga !== undefined ? obj.senjang_harga : calculatePromoSenjangHarga(obj))
                               },
                               {
                                 id: "total_discount_amount",

@@ -284,3 +284,39 @@ def test_user_menyimpan_data_raw_asli_tanpa_rusak_html(client, sysadmin_headers)
     data = response.get_json()["data"]
     # Karakter asli tidak diubah menjadi entity HTML
     assert data["full_name"] == "Budi & Rekan (O'Connor) <Senior>"
+
+
+# ==============================================================
+# 5. PENGUJIAN PROTEKSI AKUN SYS_ADMIN & PEMBATASAN ROLE
+# ==============================================================
+
+def test_sysadmin_gagal_buat_user_role_sysadmin(client, sysadmin_headers):
+    """Sys Admin dilarang membuat akun dengan role SYS_ADMIN"""
+    payload = {
+        "username": "sysadmin_baru",
+        "password": "password123",
+        "role": "SYS_ADMIN"
+    }
+    response = client.post("/api/users", json=payload, headers=sysadmin_headers)
+    assert response.status_code == 400
+    assert "tidak dapat membuat akun dengan role SYS_ADMIN" in response.get_json()["error"]
+
+
+def test_sysadmin_gagal_edit_akun_sysadmin_sendiri(client, sysadmin_headers):
+    """Sys Admin dilarang mengedit akun diri sendiri (USR-9001)"""
+    payload = {
+        "full_name": "SysAdmin Diedit"
+    }
+    response = client.put("/api/users/USR-9001", json=payload, headers=sysadmin_headers)
+    assert response.status_code == 403
+    assert "tidak dapat mengedit akun" in response.get_json()["error"]
+
+
+def test_sysadmin_gagal_menonaktifkan_akun_sysadmin_sendiri(client, sysadmin_headers):
+    """Sys Admin dilarang menonaktifkan akun diri sendiri (USR-9001)"""
+    payload = {
+        "username": "sysadmin"
+    }
+    response = client.delete("/api/users/USR-9001", json=payload, headers=sysadmin_headers)
+    assert response.status_code == 403
+    assert "tidak dapat menonaktifkan akun" in response.get_json()["error"]

@@ -18,6 +18,7 @@ from services import (
     manager_service,
     admin_report_service
 )
+from resources import pos_transaction_resource
 
 
 class MockUpdateResult:
@@ -392,6 +393,7 @@ def client(monkeypatch, fake_stores, fake_users, fake_categories, fake_products,
 
     # Patch modul transaksi POS & Register Sessions
     monkeypatch.setattr(pos_transaction_service, "master_stores", fake_stores)
+    monkeypatch.setattr(pos_transaction_resource, "master_stores", fake_stores)
     monkeypatch.setattr(pos_transaction_service, "master_products", fake_products)
     monkeypatch.setattr(pos_transaction_service, "master_categories", fake_categories)
     monkeypatch.setattr(pos_transaction_service, "store_inventory", fake_inventory)

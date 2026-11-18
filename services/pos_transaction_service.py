@@ -165,6 +165,11 @@ def execute_checkout(store_id, cashier_id, raw_items, voucher_code=None, payment
     clean_store = calc["store_id"]
     grand_total = calc["grand_total"]
 
+    # Validasi Status Keaktifan Toko: Toko non-aktif dilarang melakukan transaksi
+    toko = master_stores.find_one({"_id": clean_store})
+    if toko and not toko.get("is_active", True):
+        return None, "Toko sedang dinonaktifkan. Kasir tidak dapat melakukan transaksi pembayaran."
+
     # Validasi pembayaran tunai & uang kembalian
     change_amount = 0.0
     paid_amount = grand_total
@@ -215,6 +220,11 @@ def initiate_midtrans_checkout(store_id, cashier_id, raw_items, voucher_code=Non
 
     clean_store = calc["store_id"]
     grand_total = calc["grand_total"]
+
+    # Validasi Status Keaktifan Toko: Toko non-aktif dilarang melakukan transaksi
+    toko = master_stores.find_one({"_id": clean_store})
+    if toko and not toko.get("is_active", True):
+        return None, "Toko sedang dinonaktifkan. Kasir tidak dapat melakukan transaksi pembayaran."
 
     if grand_total <= 0:
         return None, "Total belanja harus lebih besar dari Rp 0 untuk pembayaran Midtrans."
@@ -293,6 +303,11 @@ def verify_and_finish_midtrans_checkout(store_id, cashier_id, order_id, raw_item
 
     clean_store = calc["store_id"]
     grand_total = calc["grand_total"]
+
+    # Validasi Status Keaktifan Toko: Toko non-aktif dilarang melakukan transaksi
+    toko = master_stores.find_one({"_id": clean_store})
+    if toko and not toko.get("is_active", True):
+        return None, "Toko sedang dinonaktifkan. Kasir tidak dapat melakukan transaksi pembayaran.", 400
 
     # 3. Potong stok, voucher, dan simpan transaksi secara atomic
     trx_doc, commit_err = _atomic_deduct_and_commit(
@@ -550,6 +565,10 @@ def open_cashier_session(cashier_id, store_id=None):
         return None, "ID kasir tidak valid!"
 
     clean_store = clean_text(store_id)
+    if clean_store:
+        toko = master_stores.find_one({"_id": clean_store})
+        if toko and not toko.get("is_active", True):
+            return None, "Toko sedang dinonaktifkan. Sesi kasir tidak dapat dibuka."
 
     existing = register_sessions.find_one({"cashier_id": clean_cashier, "status": "OPEN"})
     if existing:

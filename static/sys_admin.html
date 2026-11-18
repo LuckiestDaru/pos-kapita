@@ -809,6 +809,16 @@
       const user = (typeof target === "object" && target !== null) ? target : userCache.find(u => u._id === target);
       if (!user) return;
 
+      const isSelfOrAdmin = (user.username || "").toLowerCase() === currentUser.toLowerCase() || user.role === "SYS_ADMIN";
+      if (isSelfOrAdmin) {
+        webix.alert({
+          title: "Aksi Ditolak",
+          text: "Akun Sys Admin terproteksi dan tidak dapat diubah statusnya (read only).",
+          type: "alert-warning"
+        });
+        return;
+      }
+
       if (user.is_active) {
         showDeactivateModal({
           type: "user",
@@ -1074,6 +1084,17 @@
       if (userId) {
         const user = userCache.find(u => u._id === userId);
         if (!user) return;
+
+        const isSelfOrAdmin = (user.username || "").toLowerCase() === currentUser.toLowerCase() || user.role === "SYS_ADMIN";
+        if (isSelfOrAdmin) {
+          webix.alert({
+            title: "Akun Terproteksi",
+            text: "Akun Sys Admin terproteksi dan tidak dapat diedit melalui panel ini.",
+            type: "alert-warning"
+          });
+          return;
+        }
+
         $$("win_user_modal").getHead().getChildViews()[0].setValue("EDIT PENGGUNA");
         $$("user_id_field").setValue(user._id);
         $$("user_username_field").setValue(user.username || "");
@@ -1123,6 +1144,15 @@
 
       const username = (values.username || "").trim();
       const role = values.role;
+
+      if (!["KASIR", "MANAGER", "ADMIN_PRODUK"].includes(role)) {
+        webix.alert({
+          title: "Role Tidak Diizinkan",
+          text: "Sys Admin hanya dapat membuat atau mengelola akun dengan role KASIR, MANAGER, atau ADMIN_PRODUK.",
+          type: "alert-warning"
+        });
+        return;
+      }
       const storeId = values.store_id ? values.store_id.trim() : null;
       const password = (values.password || "").trim();
       const fullName = (values.full_name || "").trim();
@@ -1239,8 +1269,7 @@
                       options: [
                         { id: "KASIR", value: "KASIR (Cabang)" },
                         { id: "MANAGER", value: "MANAGER (Cabang)" },
-                        { id: "ADMIN_PRODUK", value: "ADMIN_PRODUK (Pusat)" },
-                        { id: "SYS_ADMIN", value: "SYS_ADMIN (Pusat)" }
+                        { id: "ADMIN_PRODUK", value: "ADMIN_PRODUK (Pusat)" }
                       ],
                       value: "KASIR",
                       on: {
@@ -1628,6 +1657,12 @@
                             width: 125,
                             sort: "string",
                             template: function(obj) {
+                              const isSelfOrAdmin = (obj.username || "").toLowerCase() === currentUser.toLowerCase() || obj.role === "SYS_ADMIN";
+                              if (isSelfOrAdmin) {
+                                return obj.is_active
+                                  ? '<span class="status-badge-readonly status-active" style="cursor:default;opacity:0.85;display:inline-block;padding:2px 8px;border-radius:4px;font-size:11px;font-weight:700;" title="Akun Terproteksi (Read Only)">AKTIF</span>'
+                                  : '<span class="status-badge-readonly status-inactive" style="cursor:default;opacity:0.85;display:inline-block;padding:2px 8px;border-radius:4px;font-size:11px;font-weight:700;" title="Akun Terproteksi (Read Only)">NON-AKTIF</span>';
+                              }
                               return obj.is_active
                                 ? '<span class="status-badge status-active" title="Klik untuk menonaktifkan akun">AKTIF</span>'
                                 : '<span class="status-badge status-inactive" title="Klik untuk mengaktifkan akun">NON-AKTIF</span>';
@@ -1636,8 +1671,12 @@
                           {
                             id: "actions",
                             header: "AKSI",
-                            width: 90,
+                            width: 110,
                             template: function(obj) {
+                              const isSelfOrAdmin = (obj.username || "").toLowerCase() === currentUser.toLowerCase() || obj.role === "SYS_ADMIN";
+                              if (isSelfOrAdmin) {
+                                return '<span style="color:#94A3B8;font-size:11px;font-style:italic;">(Read Only)</span>';
+                              }
                               return `<button type="button" class="btn-action-edit" onclick="openUserModal('${obj._id}')">✏️ Edit</button>`;
                             }
                           }
@@ -1645,6 +1684,11 @@
                         onClick: {
                           "status-badge": function(e, id) {
                             const item = this.getItem(id.row);
+                            const isSelfOrAdmin = (item.username || "").toLowerCase() === currentUser.toLowerCase() || item.role === "SYS_ADMIN";
+                            if (isSelfOrAdmin) {
+                              webix.message({ type: "error", text: "Akun Sys Admin terproteksi dan tidak dapat diubah statusnya!" });
+                              return false;
+                            }
                             toggleUserStatus(item);
                             return false;
                           }

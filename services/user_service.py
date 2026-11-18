@@ -87,6 +87,11 @@ def create_user(data):
             "error": f"Role '{role}' tidak valid. Pilihan role: {', '.join(ALLOWED_ROLES)}"
         }, 400
 
+    if role == "SYS_ADMIN":
+        return {
+            "error": "Sys Admin tidak dapat membuat akun dengan role SYS_ADMIN. Role yang diizinkan: KASIR, MANAGER, ADMIN_PRODUK"
+        }, 400
+
     # 2. Cek duplikasi username di database
     user_ada = master_users.find_one({"username": username})
     if user_ada:
@@ -154,6 +159,10 @@ def update_user(user_id, data):
     user = master_users.find_one({"_id": user_id})
     if not user:
         return {"error": "User tidak ditemukan"}, 404
+
+    # Proteksi: Akun SYS_ADMIN terproteksi dan tidak dapat diedit
+    if user.get("role") == "SYS_ADMIN":
+        return {"error": "Akun dengan role SYS_ADMIN terproteksi dan tidak dapat diedit"}, 403
 
     update_fields = {}
 
@@ -230,6 +239,10 @@ def deactivate_user(user_id, confirmation_username):
     user = master_users.find_one({"_id": user_id})
     if not user:
         return {"error": "User tidak ditemukan"}, 404
+
+    # Proteksi: Akun SYS_ADMIN terproteksi dan tidak dapat dinonaktifkan
+    if user.get("role") == "SYS_ADMIN":
+        return {"error": "Akun dengan role SYS_ADMIN terproteksi dan tidak dapat dinonaktifkan"}, 403
 
     # Validasi konfirmasi: username wajib diisi dan harus cocok persis
     if not isinstance(confirmation_username, str) or not confirmation_username.strip():

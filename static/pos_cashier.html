@@ -644,6 +644,7 @@
     let catalogCache = [];
     let currentVoucherCode = "";
     let currentCalculation = null;
+    let isStoreActive = true;
 
     // ==========================================
     // 2. REAL-TIME CLOCK (FORMAT LOKAL LENGKAP)
@@ -790,6 +791,15 @@
     // B. Tambah Produk ke Keranjang Belanja
     function addProductToCart(item) {
       if (!item) return;
+
+      if (!isStoreActive) {
+        webix.alert({
+          title: "Toko Non-Aktif",
+          text: "Toko cabang ini sedang dinonaktifkan oleh Administrator. Transaksi penjualan ditutup.",
+          type: "alert-warning"
+        });
+        return;
+      }
 
       if (!activeSession) {
         webix.alert({
@@ -1046,6 +1056,15 @@
 
     // H. Buka Modal Pembayaran (Checkout)
     async function openPaymentDialog() {
+      if (!isStoreActive) {
+        webix.alert({
+          title: "Toko Non-Aktif",
+          text: "Toko cabang ini sedang dinonaktifkan oleh Administrator. Kasir tidak dapat melakukan transaksi pembayaran.",
+          type: "alert-error"
+        });
+        return;
+      }
+
       if (!activeSession) {
         webix.alert({
           title: "Sesi Belum Dibuka",
@@ -1915,7 +1934,10 @@
     function setSalesControlsEnabled(enabled) {
       const btnPay = $$("btn_bayar_sekarang");
       if (btnPay) {
-        if (enabled) {
+        if (!isStoreActive) {
+          btnPay.disable();
+          btnPay.setValue("⛔ TOKO NON-AKTIF (TRANSAKSI DITUTUP)");
+        } else if (enabled) {
           btnPay.enable();
           btnPay.setValue("BAYAR SEKARANG (ENTER)");
         } else {
@@ -1925,18 +1947,50 @@
       }
       const banner = document.getElementById("session_lock_banner");
       if (banner) {
-        banner.style.display = enabled ? "none" : "flex";
+        if (!isStoreActive) {
+          banner.style.display = "flex";
+          banner.innerHTML = `<span style="font-weight:800;color:#DC2626;letter-spacing:0.3px;">⛔ PERINGATAN: TOKO INI SEDANG DINONAKTIFKAN OLEH ADMINISTRATOR. TRANSAKSI PEMBAYARAN DITUTUP.</span>`;
+        } else {
+          banner.style.display = enabled ? "none" : "flex";
+          banner.innerHTML = `⚠️ Sesi kasir belum dibuka. Silakan Buka Sesi terlebih dahulu di Tab Manajemen Sesi.`;
+        }
       }
     }
 
     async function checkSessionStatus() {
-      const res = await apiCall("/api/pos/session/status", "GET");
-      if (res && res.ok && res.data && res.data.has_active_session) {
-        activeSession = res.data.session;
-        if (res.data.total_cash !== undefined) activeSession.total_cash = res.data.total_cash;
-        if (res.data.total_digital !== undefined) activeSession.total_digital = res.data.total_digital;
-        setSalesControlsEnabled(true);
-        loadTodayTransactions();
+      const res = await apiCall(`/api/pos/session/status?store_id=${encodeURIComponent(currentStoreId)}`, "GET");
+      if (res && res.ok && res.data) {
+        if (res.data.is_store_active !== undefined) {
+          isStoreActive = !!res.data.is_store_active;
+        }
+
+        // Update badge cabang di header
+        const dispStore = document.getElementById("disp-store");
+        if (dispStore) {
+          if (!isStoreActive) {
+            dispStore.innerHTML = `CABANG: ${escapeHtml(currentStoreId)} <span style="background:#EF4444;color:#FFFFFF;padding:2px 6px;border-radius:3px;font-size:10px;font-weight:800;letter-spacing:0.5px;">NON-AKTIF</span>`;
+          } else {
+            dispStore.textContent = "CABANG: " + currentStoreId;
+          }
+        }
+
+        if (!isStoreActive) {
+          activeSession = null;
+          setSalesControlsEnabled(false);
+          return;
+        }
+
+        if (res.data.has_active_session) {
+          activeSession = res.data.session;
+          if (res.data.total_cash !== undefined) activeSession.total_cash = res.data.total_cash;
+          if (res.data.total_digital !== undefined) activeSession.total_digital = res.data.total_digital;
+          setSalesControlsEnabled(true);
+          loadTodayTransactions();
+        } else {
+          activeSession = null;
+          setSalesControlsEnabled(false);
+          if ($$("history_grid")) $$("history_grid").clearAll();
+        }
       } else {
         activeSession = null;
         setSalesControlsEnabled(false);
@@ -1949,6 +2003,15 @@
     }
 
     async function openCashierSession() {
+      if (!isStoreActive) {
+        webix.alert({
+          title: "Toko Non-Aktif",
+          text: "Toko cabang ini sedang dinonaktifkan oleh Administrator. Sesi kasir tidak dapat dibuka.",
+          type: "alert-error"
+        });
+        return;
+      }
+
       const res = await apiCall("/api/pos/session/open", "POST", { store_id: currentStoreId });
       if (!res || !res.ok) {
         const msg = (res && res.data && res.data.error) ? res.data.error : "Gagal membuka sesi kasir.";

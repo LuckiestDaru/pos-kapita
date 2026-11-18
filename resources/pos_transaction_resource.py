@@ -1,8 +1,11 @@
 from flask import request, Response
 from flask_restful import Resource
 from flask_jwt_extended import get_jwt_identity, get_jwt
+from database import db
 from middlewares.auth_guard import guard_role
 from services.cart_service import calculate_cart
+
+master_stores = db["master_stores"]
 from services.pos_transaction_service import (
     get_pos_catalog,
     execute_checkout,
@@ -300,15 +303,24 @@ class PosSessionStatusResource(Resource):
 
         claims = get_jwt()
         cashier_id = claims.get("username") or get_jwt_identity()
+        store_id = request.args.get("store_id") or claims.get("store_id")
 
         session_data, total_cash, total_digital = get_cashier_session_status(cashier_id)
+
+        target_store = store_id or (session_data.get("store_id") if session_data else None)
+        store_doc = master_stores.find_one({"_id": target_store}) if target_store else None
+        is_store_active = store_doc.get("is_active", True) if store_doc else True
+        store_name = store_doc.get("store_name", "") if store_doc else ""
+
         if session_data:
             return {
                 "status": "success",
                 "has_active_session": True,
                 "session": session_data,
                 "total_cash": total_cash,
-                "total_digital": total_digital
+                "total_digital": total_digital,
+                "is_store_active": is_store_active,
+                "store_name": store_name
             }, 200
 
         return {
@@ -316,7 +328,9 @@ class PosSessionStatusResource(Resource):
             "has_active_session": False,
             "session": None,
             "total_cash": 0,
-            "total_digital": 0
+            "total_digital": 0,
+            "is_store_active": is_store_active,
+            "store_name": store_name
         }, 200
 
 
