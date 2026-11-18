@@ -1,5 +1,5 @@
 from datetime import timedelta
-from flask import Flask, send_from_directory
+from flask import Flask, send_from_directory, redirect
 from flask_restful import Api
 from flask_jwt_extended import JWTManager
 
@@ -140,11 +140,7 @@ def create_app():
 
     @app.route("/")
     def index():
-        return {
-            "name": "POS API Enterprise Backend",
-            "version": "3.0",
-            "status": "online"
-        }, 200
+        return redirect("/login")
 
     @app.route("/login")
     @app.route("/login.html")
