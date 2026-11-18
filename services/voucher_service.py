@@ -282,3 +282,154 @@ def deactivate_voucher(voucher_code, confirmation_code):
     )
 
     return True, None
+
+
+def deactivate_voucher_campaign(campaign_name, confirmation_name):
+    """
+    Soft-delete seluruh voucher dalam 1 kampanye massal (is_active = False) dengan konfirmasi nama kampanye.
+    """
+    clean_camp = clean_text(campaign_name)
+    clean_conf = clean_text(confirmation_name)
+
+    if not clean_camp:
+        return False, "Nama kampanye wajib diisi!"
+
+    if not clean_conf:
+        return False, "Konfirmasi nama kampanye ('campaign_name') wajib diisi!"
+
+    if clean_camp.lower() != clean_conf.lower():
+        return False, "Nama kampanye konfirmasi tidak cocok! Deaktivasi dibatalkan."
+
+    res = vouchers.update_many(
+        {"campaign_name": clean_camp, "is_active": True},
+        {"$set": {"is_active": False}}
+    )
+
+    return True, None
+
+
+def update_voucher(voucher_code, data):
+    """
+    Memperbarui parameter voucher spesifik:
+    Dapat mengubah: campaign_name, min_purchase, discount_value, discount_type, valid_from, valid_until, quota.
+    KODE VOUCHER TIDAK DAPAT DIUBAH (tetap sama).
+    """
+    clean_code = clean_text(voucher_code).upper()
+    existing = vouchers.find_one({"voucher_code": clean_code}) or vouchers.find_one({"_id": clean_code})
+    if not existing:
+        return None, f"Voucher dengan kode '{clean_code}' tidak ditemukan!"
+
+    clean_id = existing["_id"]
+
+    campaign_name = clean_text(data.get("campaign_name")) or existing.get("campaign_name")
+    discount_type = clean_text(data.get("discount_type", existing.get("discount_type", "NOMINAL"))).upper()
+    if discount_type not in ["PERCENTAGE", "NOMINAL"]:
+        return None, "Field 'discount_type' harus 'PERCENTAGE' atau 'NOMINAL'!"
+
+    try:
+        discount_value = float(data.get("discount_value", existing.get("discount_value", 0)))
+    except (ValueError, TypeError):
+        return None, "Field 'discount_value' harus berupa angka!"
+    if discount_value <= 0:
+        return None, "Field 'discount_value' harus lebih besar dari 0!"
+
+    try:
+        min_purchase = float(data.get("min_purchase", existing.get("min_purchase", 0)))
+    except (ValueError, TypeError):
+        min_purchase = 0.0
+    if min_purchase < 0:
+        min_purchase = 0.0
+
+    if discount_type == "PERCENTAGE" and discount_value > 100:
+        return None, "Diskon persentase tidak boleh lebih dari 100%!"
+    elif discount_type == "NOMINAL" and min_purchase < discount_value:
+        return None, "Voucher nominal mewajibkan 'min_purchase' lebih besar atau sama dengan 'discount_value'!"
+
+    raw_from = clean_text(data.get("valid_from", existing.get("valid_from")))
+    raw_until = clean_text(data.get("valid_until", existing.get("valid_until")))
+    dt_from = parse_iso_datetime(raw_from)
+    dt_until = parse_iso_datetime(raw_until)
+
+    if dt_from is None or dt_until is None:
+        return None, "Field 'valid_from' dan 'valid_until' wajib berupa ISO datetime string!"
+    if dt_until <= dt_from:
+        return None, "Field 'valid_until' harus lebih besar dari 'valid_from'!"
+
+    update_fields = {
+        "campaign_name": campaign_name,
+        "discount_type": discount_type,
+        "discount_value": discount_value,
+        "min_purchase": min_purchase,
+        "valid_from": raw_from,
+        "valid_until": raw_until,
+        "updated_at": datetime.now(timezone.utc).isoformat()
+    }
+
+    if "quota" in data and existing.get("generation_type") == "GLOBAL":
+        try:
+            q = int(data["quota"]) if data["quota"] is not None else None
+            update_fields["quota"] = q if (q is not None and q > 0) else None
+        except (ValueError, TypeError):
+            pass
+
+    vouchers.update_one({"_id": clean_id}, {"$set": update_fields})
+    updated = vouchers.find_one({"_id": clean_id})
+    return updated, None
+
+
+def update_voucher_campaign(campaign_name, data):
+    """
+    Memperbarui parameter seluruh voucher dalam satu kampanye:
+    Dapat mengubah: campaign_name (nama baru), min_purchase, discount_value, valid_from, valid_until.
+    KODE VOUCHER TIDAK DAPAT DIUBAH.
+    """
+    clean_camp = clean_text(campaign_name)
+    count = vouchers.count_documents({"campaign_name": clean_camp})
+    if count == 0:
+        return None, f"Kampanye voucher '{clean_camp}' tidak ditemukan!"
+
+    new_camp_name = clean_text(data.get("new_campaign_name")) or clean_text(data.get("campaign_name")) or clean_camp
+    discount_type = clean_text(data.get("discount_type", "NOMINAL")).upper()
+
+    try:
+        discount_value = float(data.get("discount_value", 0))
+    except (ValueError, TypeError):
+        return None, "Field 'discount_value' harus berupa angka!"
+    if discount_value <= 0:
+        return None, "Field 'discount_value' harus lebih besar dari 0!"
+
+    try:
+        min_purchase = float(data.get("min_purchase", 0))
+    except (ValueError, TypeError):
+        min_purchase = 0.0
+    if min_purchase < 0:
+        min_purchase = 0.0
+
+    if discount_type == "PERCENTAGE" and discount_value > 100:
+        return None, "Diskon persentase tidak boleh lebih dari 100%!"
+    elif discount_type == "NOMINAL" and min_purchase < discount_value:
+        return None, "Voucher nominal mewajibkan 'min_purchase' lebih besar atau sama dengan 'discount_value'!"
+
+    raw_from = clean_text(data.get("valid_from"))
+    raw_until = clean_text(data.get("valid_until"))
+    dt_from = parse_iso_datetime(raw_from)
+    dt_until = parse_iso_datetime(raw_until)
+
+    if dt_from is None or dt_until is None:
+        return None, "Field 'valid_from' dan 'valid_until' wajib berupa ISO datetime string!"
+    if dt_until <= dt_from:
+        return None, "Field 'valid_until' harus lebih besar dari 'valid_from'!"
+
+    update_fields = {
+        "campaign_name": new_camp_name,
+        "discount_type": discount_type,
+        "discount_value": discount_value,
+        "min_purchase": min_purchase,
+        "valid_from": raw_from,
+        "valid_until": raw_until,
+        "updated_at": datetime.now(timezone.utc).isoformat()
+    }
+
+    vouchers.update_many({"campaign_name": clean_camp}, {"$set": update_fields})
+    return {"updated_count": count, "campaign_name": new_camp_name}, None
+

@@ -15,7 +15,8 @@ from services import (
     voucher_service,
     cart_service,
     pos_transaction_service,
-    manager_service
+    manager_service,
+    admin_report_service
 )
 
 
@@ -130,6 +131,19 @@ class MockMongoCollection:
             return MockUpdateResult(modified_count=1)
 
         return MockUpdateResult(modified_count=0)
+
+    def update_many(self, filter_query, update_data):
+        set_fields = update_data.get("$set", {})
+        inc_fields = update_data.get("$inc", {})
+        count = 0
+        for doc in self.docs:
+            if self._matches(doc, filter_query):
+                for k, v in set_fields.items():
+                    doc[k] = deepcopy(v)
+                for k, v in inc_fields.items():
+                    doc[k] = doc.get(k, 0) + v
+                count += 1
+        return MockUpdateResult(modified_count=count)
 
     def find_one_and_update(self, filter_query, update_data):
         set_fields = update_data.get("$set", {})
@@ -390,6 +404,14 @@ def client(monkeypatch, fake_stores, fake_users, fake_categories, fake_products,
     monkeypatch.setattr(manager_service, "store_inventory", fake_inventory)
     monkeypatch.setattr(manager_service, "transactions", fake_transactions)
     monkeypatch.setattr(manager_service, "register_sessions", fake_register_sessions)
+
+    # Patch modul Admin Report Service
+    monkeypatch.setattr(admin_report_service, "transactions", fake_transactions)
+    monkeypatch.setattr(admin_report_service, "master_stores", fake_stores)
+    monkeypatch.setattr(admin_report_service, "master_products", fake_products)
+    monkeypatch.setattr(admin_report_service, "master_categories", fake_categories)
+    monkeypatch.setattr(admin_report_service, "promotions", fake_promotions)
+    monkeypatch.setattr(admin_report_service, "vouchers", fake_vouchers)
 
     flask_app = create_app()
     flask_app.config["TESTING"] = True

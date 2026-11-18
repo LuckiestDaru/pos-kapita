@@ -30,24 +30,50 @@ def get_midtrans_auth_header():
     return f"Basic {base64.b64encode(auth_bytes).decode('utf-8')}"
 
 
-def create_snap_transaction(order_id, gross_amount, items, customer_details=None):
+def _send_midtrans_request(url, method="GET", payload=None):
     """
-    Meminta Snap Token ke Midtrans Sandbox API:
-    POST https://app.sandbox.midtrans.com/snap/v1/transactions
-    Headers:
-      - Authorization: Basic {base64(MIDTRANS_SERVER_KEY + ':')}
-      - Content-Type: application/json
-      - Accept: application/json
-    Payload:
-      - transaction_details: { order_id, gross_amount }
-      - item_details: [ { id, price, quantity, name } ]
-      - customer_details: { first_name, email }
-    Mengembalikan: (snap_token, redirect_url, error_message)
+    Centralized HTTP Request Sender untuk seluruh interaksi API Midtrans:
+    Mengeliminasi duplikasi konfigurasi header, payload encoding, timeout, dan error parsing.
+    Mengembalikan: (status_code, response_data, error_message)
     """
     auth_header = get_midtrans_auth_header()
     if not auth_header:
-        return None, None, "MIDTRANS_SERVER_KEY belum dikonfigurasi di file .env."
+        return 500, None, "MIDTRANS_SERVER_KEY belum dikonfigurasi di file .env."
 
+    data_bytes = json.dumps(payload).encode("utf-8") if payload is not None else None
+    headers = {
+        "Authorization": auth_header,
+        "Accept": "application/json"
+    }
+    if data_bytes is not None:
+        headers["Content-Type"] = "application/json"
+
+    req = urllib.request.Request(url, data=data_bytes, headers=headers, method=method)
+
+    try:
+        with urllib.request.urlopen(req, timeout=12) as resp:
+            body = resp.read().decode("utf-8")
+            data = json.loads(body) if body else {}
+            return resp.getcode(), data, None
+    except urllib.error.HTTPError as e:
+        body = e.read().decode("utf-8")
+        try:
+            data = json.loads(body)
+            msg = data.get("status_message") or data.get("error") or ", ".join(data.get("error_messages", [])) or body
+        except Exception:
+            data = {"status_message": body}
+            msg = body
+        return e.code, data, f"Gagal memproses Midtrans ({e.code}): {msg}"
+    except Exception as e:
+        return 502, None, f"Koneksi Midtrans error: {str(e)}"
+
+
+def create_snap_transaction(order_id, gross_amount, items, customer_details=None):
+    """
+    Meminta Snap Token ke Midtrans Sandbox API:
+    Otomatis menyelaraskan sum(item_details) == gross_amount agar tidak ditolak Midtrans (400).
+    Mengembalikan: (snap_token, redirect_url, error_message)
+    """
     target_gross = int(round(float(gross_amount)))
     item_details = []
 
@@ -65,12 +91,11 @@ def create_snap_transaction(order_id, gross_amount, items, customer_details=None
                 "name": p_name
             })
 
-    # 2. Hitung selisih antara sum(item_details) dan gross_amount (karena diskon promo / voucher)
+    # 2. Penyesuaian diskon promo / voucher agar sum(items) == gross_amount
     items_sum = sum(it["price"] * it["quantity"] for it in item_details)
     diff = target_gross - items_sum
 
     if diff < 0:
-        # Ada diskon promo / voucher
         item_details.append({
             "id": "DISCOUNT",
             "price": int(diff),
@@ -78,7 +103,6 @@ def create_snap_transaction(order_id, gross_amount, items, customer_details=None
             "name": "Total Diskon & Voucher"
         })
     elif diff > 0:
-        # Ada penyesuaian biaya / pembulatan
         item_details.append({
             "id": "ADJUSTMENT",
             "price": int(diff),
@@ -86,7 +110,6 @@ def create_snap_transaction(order_id, gross_amount, items, customer_details=None
             "name": "Biaya Lain / Penyesuaian"
         })
 
-    # Jika item_details masih kosong
     if not item_details:
         item_details.append({
             "id": "TOTAL",
@@ -107,108 +130,50 @@ def create_snap_transaction(order_id, gross_amount, items, customer_details=None
         }
     }
 
-    data_bytes = json.dumps(payload).encode("utf-8")
-    req = urllib.request.Request(
-        MIDTRANS_SNAP_URL,
-        data=data_bytes,
-        headers={
-            "Authorization": auth_header,
-            "Content-Type": "application/json",
-            "Accept": "application/json"
-        },
-        method="POST"
-    )
+    sc, data, err = _send_midtrans_request(MIDTRANS_SNAP_URL, method="POST", payload=payload)
+    if err and ("item_details" in err.lower() or "gross_amount" in err.lower()):
+        # Fallback resilien: jika rincian item ditolak Midtrans karena selisih hitung/diskon,
+        # kirim ulang secara aman hanya dengan gross_amount tanpa item_details.
+        fallback_payload = {
+            "transaction_details": {
+                "order_id": str(order_id),
+                "gross_amount": target_gross
+            },
+            "customer_details": payload["customer_details"]
+        }
+        sc_fb, data_fb, err_fb = _send_midtrans_request(MIDTRANS_SNAP_URL, method="POST", payload=fallback_payload)
+        if not err_fb and data_fb and data_fb.get("token"):
+            return data_fb["token"], data_fb.get("redirect_url"), None
 
-    try:
-        with urllib.request.urlopen(req, timeout=12) as resp:
-            resp_body = resp.read().decode("utf-8")
-            data = json.loads(resp_body) if resp_body else {}
-            token = data.get("token")
-            redirect_url = data.get("redirect_url")
-            if token:
-                return token, redirect_url, None
-            return None, None, f"Response Midtrans tidak memuat Snap token: {resp_body}"
-    except urllib.error.HTTPError as e:
-        err_body = e.read().decode("utf-8")
-        try:
-            parsed = json.loads(err_body)
-            err_msg = ", ".join(parsed.get("error_messages", [])) or parsed.get("message") or err_body
-        except Exception:
-            err_msg = err_body
-        return None, None, f"Gagal membuat Snap token Midtrans ({e.code}): {err_msg}"
-    except Exception as e:
-        return None, None, f"Koneksi Midtrans Snap error: {str(e)}"
+    if err or not data or not data.get("token"):
+        return None, None, err or "Response Midtrans tidak memuat Snap token."
+
+    return data["token"], data.get("redirect_url"), None
 
 
 def check_midtrans_status(order_id):
     """
     Pengecekan Status Transaksi Langsung ke Midtrans Core API (Server-to-Server Verification):
     GET https://api.sandbox.midtrans.com/v2/{order_id}/status
-    Headers:
-      - Authorization: Basic {base64(MIDTRANS_SERVER_KEY + ':')}
-      - Accept: application/json
     Mengembalikan: (status_code, response_dict, error_message)
     """
-    auth_header = get_midtrans_auth_header()
-    if not auth_header:
-        return 500, None, "MIDTRANS_SERVER_KEY belum dikonfigurasi di file .env."
-
     url = f"{MIDTRANS_API_BASE_URL}/{order_id}/status"
-    req = urllib.request.Request(
-        url,
-        headers={
-            "Authorization": auth_header,
-            "Accept": "application/json"
-        },
-        method="GET"
-    )
-
-    try:
-        with urllib.request.urlopen(req, timeout=12) as resp:
-            status_code = resp.getcode()
-            resp_body = resp.read().decode("utf-8")
-            data = json.loads(resp_body) if resp_body else {}
-            return status_code, data, None
-    except urllib.error.HTTPError as e:
-        err_body = e.read().decode("utf-8")
-        try:
-            data = json.loads(err_body)
-        except Exception:
-            data = {"status_message": err_body}
-        return e.code, data, f"Midtrans status error ({e.code}): {data.get('status_message', err_body)}"
-    except Exception as e:
-        return 502, None, f"Koneksi status Midtrans error: {str(e)}"
+    return _send_midtrans_request(url, method="GET")
 
 
 def cancel_or_refund_midtrans_transaction(order_id, amount=None, reason="Void oleh Manager"):
     """
     Eksekusi Cancel atau Refund API ke Midtrans Sandbox:
     1. Cek status transaksi via check_midtrans_status(order_id).
-    2. Jika transaksi 'settlement' atau 'capture':
-       Coba refund API: POST https://api.sandbox.midtrans.com/v2/{order_id}/refund
-       Jika berhasil (200), return (True, data, 200).
-       Jika refund ditolak/tidak didukung oleh channel (HTTP 412/400), fallback ke cancel API.
-    3. Jika transaksi 'pending' atau 'authorize':
-       Panggil cancel API: POST https://api.sandbox.midtrans.com/v2/{order_id}/cancel
+    2. Jika transaksi 'settlement' atau 'capture': coba refund API; fallback ke cancel API jika tidak didukung channel.
+    3. Jika transaksi 'pending' atau 'authorize': panggil cancel API.
     4. FAIL-SAFE: Jika response Midtrans BUKAN 200, return (False, error_msg, status_code).
     """
-    auth_header = get_midtrans_auth_header()
-    if not auth_header:
-        return False, "MIDTRANS_SERVER_KEY tidak ditemukan di environment.", 500
-
-    # 1. Pengecekan status riil transaksi di Midtrans
     status_code, status_data, err = check_midtrans_status(order_id)
-    trx_status = ""
-    gross_amount = amount or 0.0
-    if status_data:
-        trx_status = (status_data.get("transaction_status") or "").lower()
-        if not amount:
-            try:
-                gross_amount = float(status_data.get("gross_amount", 0.0))
-            except Exception:
-                gross_amount = 0.0
+    trx_status = (status_data.get("transaction_status") or "").lower() if status_data else ""
+    gross_amount = amount or (float(status_data.get("gross_amount", 0.0)) if status_data else 0.0)
 
-    # 2. Jika status adalah settlement atau capture, coba Refund terlebih dahulu
+    # 1. Coba Refund untuk transaksi berstatus settlement / capture
     if trx_status in ["settlement", "capture"]:
         refund_url = f"{MIDTRANS_API_BASE_URL}/{order_id}/refund"
         refund_payload = {
@@ -216,59 +181,14 @@ def cancel_or_refund_midtrans_transaction(order_id, amount=None, reason="Void ol
             "amount": int(round(gross_amount)),
             "reason": reason
         }
-        data_bytes = json.dumps(refund_payload).encode("utf-8")
-        req_ref = urllib.request.Request(
-            refund_url,
-            data=data_bytes,
-            headers={
-                "Authorization": auth_header,
-                "Content-Type": "application/json",
-                "Accept": "application/json"
-            },
-            method="POST"
-        )
-        try:
-            with urllib.request.urlopen(req_ref, timeout=12) as response:
-                sc = response.getcode()
-                body = response.read().decode("utf-8")
-                res_data = json.loads(body) if body else {}
-                if sc == 200:
-                    return True, res_data, 200
-        except urllib.error.HTTPError as e:
-            err_body = e.read().decode("utf-8")
-            # Jika HTTP 412 atau 400 (misal channel tidak mendukung online refund), fallback ke cancel
-            pass
-        except Exception:
-            pass
+        sc, data, ref_err = _send_midtrans_request(refund_url, method="POST", payload=refund_payload)
+        if sc == 200:
+            return True, data, 200
 
-    # 3. Panggil Cancel API jika status pending/authorize atau jika refund tidak didukung
+    # 2. Panggil Cancel API untuk transaksi pending/authorize atau jika refund fallback
     cancel_url = f"{MIDTRANS_API_BASE_URL}/{order_id}/cancel"
-    req_cancel = urllib.request.Request(
-        cancel_url,
-        data=b"{}",
-        headers={
-            "Authorization": auth_header,
-            "Content-Type": "application/json",
-            "Accept": "application/json"
-        },
-        method="POST"
-    )
+    sc, data, cancel_err = _send_midtrans_request(cancel_url, method="POST", payload={})
+    if sc == 200:
+        return True, data, 200
 
-    try:
-        with urllib.request.urlopen(req_cancel, timeout=12) as response:
-            sc = response.getcode()
-            body = response.read().decode("utf-8")
-            res_data = json.loads(body) if body else {}
-            if sc == 200:
-                return True, res_data, 200
-            return False, f"Midtrans cancel response bukan 200 ({sc}): {body}", sc
-    except urllib.error.HTTPError as e:
-        err_body = e.read().decode("utf-8")
-        try:
-            parsed = json.loads(err_body)
-            msg = parsed.get("status_message") or parsed.get("error") or err_body
-        except Exception:
-            msg = err_body
-        return False, f"Midtrans cancel/refund gagal ({e.code}): {msg}", e.code
-    except Exception as e:
-        return False, f"Koneksi cancel/refund Midtrans error: {str(e)}", 502
+    return False, cancel_err or "Midtrans cancel/refund response bukan 200", sc

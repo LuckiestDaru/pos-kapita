@@ -422,6 +422,189 @@
     // 2. DATA LOADERS
     // ==========================================
 
+    let managerTransactionCache = {};
+    let currentManagerDetailTrxId = null;
+
+    function escapeHtml(str) {
+      if (!str) return "";
+      return String(str).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    }
+
+    // Modal Detail Transaksi untuk Manager (Barang yang Dibeli, Diskon, Metode, Status)
+    function showManagerTransactionDetailModal(trxId) {
+      if (!trxId) return;
+      const trx = managerTransactionCache[trxId];
+      if (!trx) {
+        webix.message({ type: "error", text: "Detail data transaksi tidak ditemukan." });
+        return;
+      }
+
+      currentManagerDetailTrxId = trxId;
+
+      const items = trx.items || [];
+      const promoDisc = Number(trx.total_promo_discount) || 0;
+      const voucherDisc = Number(trx.voucher_discount) || 0;
+      const totalDisc = promoDisc + voucherDisc;
+      const grossSub = Number(trx.gross_subtotal) || (Number(trx.grand_total) + totalDisc);
+      const grandTotal = Number(trx.grand_total) || 0;
+      const isVoid = (trx.status === "VOID" || trx.status === "VOIDED");
+      const statusBadge = isVoid
+        ? `<span style="color:#DC2626;font-weight:700;background:#FEE2E2;padding:3px 10px;border-radius:4px;font-size:12px;">VOID / DIBATALKAN</span>`
+        : `<span style="color:#16A34A;font-weight:700;background:#DCFCE7;padding:3px 10px;border-radius:4px;font-size:12px;">SUCCESS / SAH</span>`;
+
+      const timeFormatted = trx.created_at ? trx.created_at.replace("T", " ").slice(0, 19) : (trx.time_display || "-");
+
+      let itemsRowsHtml = "";
+      items.forEach((it, idx) => {
+        const pName = escapeHtml(it.product_name || it.product_id || "Produk");
+        const qty = it.qty || 1;
+        const price = formatRupiah(it.base_price || (it.line_gross ? Math.round(it.line_gross / qty) : 0));
+        const subtotal = formatRupiah(it.line_gross || ((it.base_price || 0) * qty));
+        itemsRowsHtml += `
+          <tr>
+            <td style="padding:7px 10px;border-bottom:1px solid #F1F5F9;text-align:center;color:#64748B;font-size:12px;">${idx + 1}</td>
+            <td style="padding:7px 10px;border-bottom:1px solid #F1F5F9;font-weight:600;color:#1E293B;font-size:13px;">${pName}</td>
+            <td style="padding:7px 10px;border-bottom:1px solid #F1F5F9;text-align:center;font-weight:700;color:#0F172A;font-size:13px;">${qty}</td>
+            <td style="padding:7px 10px;border-bottom:1px solid #F1F5F9;text-align:right;color:#475569;font-size:13px;font-family:monospace;">${price}</td>
+            <td style="padding:7px 10px;border-bottom:1px solid #F1F5F9;text-align:right;font-weight:700;color:#0F172A;font-size:13px;font-family:monospace;">${subtotal}</td>
+          </tr>
+        `;
+      });
+
+      if (items.length === 0) {
+        itemsRowsHtml = `<tr><td colspan="5" style="padding:16px;text-align:center;color:#94A3B8;font-size:12px;">Tidak ada rincian item dalam transaksi ini.</td></tr>`;
+      }
+
+      let discountDetailsHtml = "";
+      if (totalDisc > 0) {
+        discountDetailsHtml = `
+          <div style="background:#FEF2F2;border:1px dashed #FCA5A5;border-radius:6px;padding:8px 12px;margin-top:10px;font-size:12px;">
+            <div style="display:flex;justify-content:space-between;color:#991B1B;font-weight:700;">
+              <span>TOTAL POTONGAN DISKON:</span>
+              <span style="font-family:monospace;font-size:13px;">-${formatRupiah(totalDisc)}</span>
+            </div>
+            ${promoDisc > 0 ? `<div style="display:flex;justify-content:space-between;color:#B91C1C;margin-top:3px;"><span>• Diskon Promo (Item/Grosir/Combo):</span><span style="font-family:monospace;">-${formatRupiah(promoDisc)}</span></div>` : ""}
+            ${voucherDisc > 0 ? `<div style="display:flex;justify-content:space-between;color:#B91C1C;margin-top:2px;"><span>• Voucher Belanja (${escapeHtml(trx.voucher_code || "KUPON")}):</span><span style="font-family:monospace;">-${formatRupiah(voucherDisc)}</span></div>` : ""}
+          </div>
+        `;
+      }
+
+      const voidInfoHtml = isVoid ? `
+        <div style="background:#FEF2F2;border:1px solid #FECACA;border-radius:6px;padding:8px 12px;margin-top:8px;font-size:12px;color:#991B1B;">
+          <div>Dibatalkan oleh: <strong>${escapeHtml(trx.voided_by || trx.void_by || "Manager")}</strong></div>
+          <div style="font-size:11px;color:#7F1D1D;margin-top:2px;">Waktu Batal: ${escapeHtml(trx.voided_at || trx.void_at || "-")}</div>
+        </div>
+      ` : "";
+
+      const modalHtml = `
+        <div style="font-family:sans-serif;padding:4px;">
+          <!-- Header Info Transaksi -->
+          <div style="background:#F8FAFC;border:1px solid #E2E8F0;border-radius:6px;padding:12px 14px;margin-bottom:12px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+              <span style="font-size:14px;font-weight:800;color:#0F172A;font-family:monospace;">${escapeHtml(trx._id || trx.transaction_id)}</span>
+              ${statusBadge}
+            </div>
+            <div style="display:flex;justify-content:space-between;font-size:12px;color:#64748B;">
+              <span>Waktu: <strong style="color:#1E293B;">${timeFormatted}</strong></span>
+              <span>Kasir: <strong style="color:#1E293B;">${escapeHtml(trx.cashier_id || "-")}</strong></span>
+              <span>Metode: <strong style="color:#1E293B;">${escapeHtml(trx.payment_method || "CASH")}</strong></span>
+            </div>
+            ${voidInfoHtml}
+          </div>
+
+          <!-- Tabel Barang yang Dibeli -->
+          <div style="max-height:220px;overflow-y:auto;border:1px solid #E2E8F0;border-radius:6px;">
+            <table style="width:100%;border-collapse:collapse;font-size:13px;text-align:left;">
+              <thead>
+                <tr style="background:#F1F5F9;color:#475569;font-size:11px;font-weight:700;text-transform:uppercase;">
+                  <th style="padding:7px 10px;width:30px;text-align:center;">#</th>
+                  <th style="padding:7px 10px;">Produk</th>
+                  <th style="padding:7px 10px;width:55px;text-align:center;">Qty</th>
+                  <th style="padding:7px 10px;width:105px;text-align:right;">Harga Satuan</th>
+                  <th style="padding:7px 10px;width:115px;text-align:right;">Subtotal</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${itemsRowsHtml}
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Rincian Diskon -->
+          ${discountDetailsHtml}
+
+          <!-- Grand Total -->
+          <div style="background:#F0FDF4;border:1px solid #BBF7D0;border-radius:6px;padding:12px 16px;margin-top:10px;display:flex;justify-content:space-between;align-items:center;">
+            <div>
+              <div style="font-size:11px;font-weight:700;color:#166534;text-transform:uppercase;letter-spacing:0.5px;">TOTAL TRANSAKSI</div>
+              <div style="font-size:11px;color:#15803D;margin-top:2px;">Subtotal Kotor: ${formatRupiah(grossSub)}</div>
+            </div>
+            <div style="font-size:26px;font-weight:900;color:#15803D;font-family:monospace;">${formatRupiah(grandTotal)}</div>
+          </div>
+        </div>
+      `;
+
+      if (!$$("win_manager_trx_detail")) {
+        webix.ui({
+          view: "window",
+          id: "win_manager_trx_detail",
+          head: "DETAIL TRANSAKSI (KLIK 2X)",
+          modal: true,
+          close: true,
+          position: "center",
+          width: 560,
+          body: {
+            padding: 14,
+            rows: [
+              {
+                id: "disp_manager_trx_detail_body",
+                template: function(obj) { return obj.html || ""; },
+                autoheight: true,
+                data: { html: modalHtml }
+              },
+              { height: 12 },
+              {
+                cols: [
+                  {
+                    view: "button",
+                    value: "TUTUP",
+                    height: 38,
+                    click: function() {
+                      $$("win_manager_trx_detail").hide();
+                    }
+                  },
+                  { width: 10 },
+                  {
+                    id: "btn_modal_void_trx",
+                    view: "button",
+                    value: "BATALKAN TRANSAKSI (VOID)",
+                    height: 38,
+                    css: "btn-alfa-solid",
+                    click: function() {
+                      if (currentManagerDetailTrxId) {
+                        $$("win_manager_trx_detail").hide();
+                        handleVoidClick(currentManagerDetailTrxId);
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        });
+      }
+
+      $$("disp_manager_trx_detail_body").setValues({ html: modalHtml });
+      if ($$("btn_modal_void_trx")) {
+        if (isVoid) {
+          $$("btn_modal_void_trx").hide();
+        } else {
+          $$("btn_modal_void_trx").show();
+        }
+      }
+      $$("win_manager_trx_detail").show();
+    }
+
     // Loader 1: Laporan Penjualan (Dashboard: Total Pendapatan, Cash vs Digital)
     async function loadSalesReport() {
       if (!$$("card_rev_box")) return;
@@ -497,6 +680,9 @@
 
       // Update Datatable Rincian Transaksi & Metode Pembayaran (Cash vs Digital)
       const details = report.transactions_detail || [];
+      details.forEach(t => {
+        managerTransactionCache[t.transaction_id || t._id] = t;
+      });
       if ($$("datatable_sales_detail")) {
         $$("datatable_sales_detail").clearAll();
         $$("datatable_sales_detail").parse(details);
@@ -563,6 +749,9 @@
       }
 
       const list = res.data.data || [];
+      list.forEach(t => {
+        managerTransactionCache[t.transaction_id || t._id] = t;
+      });
       $$("datatable_trx").clearAll();
       $$("datatable_trx").parse(list);
     }
@@ -918,7 +1107,15 @@
                                 css: { "text-align": "right", "font-weight": "800", "color": "#ED1C24" },
                                 template: function(obj) { return formatRupiah(obj.total_amount); }
                               }
-                            ]
+                            ],
+                            on: {
+                              onItemDblClick: function(id) {
+                                const item = this.getItem(id);
+                                if (item && (item.transaction_id || item._id)) {
+                                  showManagerTransactionDetailModal(item.transaction_id || item._id);
+                                }
+                              }
+                            }
                           }
                         ]
                       }
@@ -1142,6 +1339,14 @@
                               handleVoidClick(item.transaction_id);
                             }
                             return false;
+                          }
+                        },
+                        on: {
+                          onItemDblClick: function(id) {
+                            const item = this.getItem(id);
+                            if (item && (item.transaction_id || item._id)) {
+                              showManagerTransactionDetailModal(item.transaction_id || item._id);
+                            }
                           }
                         }
                       }

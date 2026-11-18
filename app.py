@@ -15,7 +15,9 @@ from resources.promotion_resource import PromotionListResource, PromotionDetailR
 from resources.voucher_resource import (
     VoucherListResource,
     VoucherBulkGenerateResource,
-    VoucherDetailResource
+    VoucherDetailResource,
+    VoucherCampaignDeactivateResource,
+    VoucherCampaignUpdateResource
 )
 from resources.pos_transaction_resource import (
     PosCatalogResource,
@@ -37,6 +39,10 @@ from resources.manager_resource import (
     ManagerTransactionsResource,
     ManagerVoidResource,
     ManagerProductsResource
+)
+from resources.admin_report_resource import (
+    AdminCrossStoreReportResource,
+    AdminProductSalesReportResource
 )
 
 
@@ -90,6 +96,8 @@ def create_app():
     api.add_resource(VoucherListResource, "/api/vouchers")
     api.add_resource(VoucherBulkGenerateResource, "/api/vouchers/bulk-generate")
     api.add_resource(VoucherDetailResource, "/api/vouchers/<string:voucher_code>")
+    api.add_resource(VoucherCampaignDeactivateResource, "/api/vouchers/campaign/deactivate")
+    api.add_resource(VoucherCampaignUpdateResource, "/api/vouchers/campaign/<string:campaign_name>")
 
     # 9. Endpoint POS Cashier & Transaction Engine
     api.add_resource(PosCatalogResource, "/api/pos/products")
@@ -113,6 +121,10 @@ def create_app():
     api.add_resource(ManagerTransactionsResource, "/api/pos/manager/transactions")
     api.add_resource(ManagerVoidResource, "/api/pos/manager/void/<string:trx_id>")
     api.add_resource(ManagerProductsResource, "/api/pos/manager/products")
+
+    # 12. Endpoint Admin Produk (Laporan Lintas Cabang, Analitik Promo & Laporan Penjualan Produk)
+    api.add_resource(AdminCrossStoreReportResource, "/api/pos/admin/cross_store_report")
+    api.add_resource(AdminProductSalesReportResource, "/api/pos/admin/product_sales_report")
 
     @app.after_request
     def add_cors_headers(response):
@@ -144,6 +156,7 @@ def create_app():
     def serve_sys_admin():
         return send_from_directory("static", "sys_admin.html")
 
+    @app.route("/admin_dashboard")
     @app.route("/admin_dashboard.html")
     def serve_admin_dashboard():
         return send_from_directory("static", "admin_dashboard.html")

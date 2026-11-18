@@ -66,40 +66,104 @@ def get_pos_catalog(store_id):
 # 1. ATOMIC CHECKOUT & EKSEKUSI TRANSAKSI KASIR
 # =========================================================================
 
+def _atomic_deduct_and_commit(calc, active_session, clean_store, clean_cashier, payment_method, 
+                              paid_amount, change_amount, order_id=None, midtrans_data=None):
+    """
+    Helper Internal Eksekusi Transaksi:
+    1. Memotong stok fisik di cabang secara atomic (auto-rollback jika ada yang habis).
+    2. Mengurangi kuota voucher jika voucher digunakan.
+    3. Menyimpan dokumen transaksi lengkap ke MongoDB 'transactions'.
+    Mengeliminasi duplikasi kode antara checkout tunai (CASH) dan Midtrans.
+    """
+    # 1. Potong stok cabang secara atomic dengan rollback otomatis
+    deducted_so_far = []
+    for it in calc["items"]:
+        pid = it["product_id"]
+        qty = it["qty"]
+        update_res = store_inventory.update_one(
+            {"store_id": clean_store, "product_id": pid, "stock_qty": {"$gte": qty}},
+            {"$inc": {"stock_qty": -qty}}
+        )
+        if not update_res:
+            for rb_pid, rb_qty in deducted_so_far:
+                store_inventory.update_one(
+                    {"store_id": clean_store, "product_id": rb_pid},
+                    {"$inc": {"stock_qty": rb_qty}}
+                )
+            return None, f"Stok barang '{it.get('product_name', pid)}' tiba-tiba habis saat checkout!"
+        deducted_so_far.append((pid, qty))
+
+    # 2. Potong kuota voucher jika digunakan
+    if calc.get("voucher_code"):
+        vouchers.update_one(
+            {"_id": calc["voucher_code"], "is_active": True},
+            {"$inc": {"used_count": 1}}
+        )
+
+    # 3. Susun dokumen transaksi dengan snapshot harga & modal
+    now_dt = datetime.now()
+    now_str = now_dt.isoformat()
+    trx_id = order_id or f"TRX-{clean_store}-{now_dt.strftime('%y%m%d')}-{uuid.uuid4().hex[:6].upper()}"
+    pay_type = (midtrans_data.get("payment_type") if midtrans_data else payment_method).lower()
+
+    trx_doc = {
+        "_id": trx_id,
+        "transaction_id": trx_id,
+        "session_id": str(active_session.get("session_id", active_session.get("_id"))),
+        "store_id": clean_store,
+        "cashier_id": clean_cashier,
+        "items": calc["items"],
+        "gross_subtotal": calc["gross_subtotal"],
+        "total_promo_discount": calc["total_promo_discount"],
+        "applied_promos": calc["applied_promos"],
+        "voucher_code": calc["voucher_code"],
+        "voucher_discount": calc["voucher_discount"],
+        "grand_total": calc["grand_total"],
+        "total_cogs": calc["total_cogs"],
+        "gross_profit": calc["gross_profit"],
+        "payment_method": payment_method,
+        "payment_type": pay_type,
+        "cash_tendered": paid_amount,
+        "change_amount": change_amount,
+        "status": "SUCCESS",
+        "created_at": now_str,
+        "voided_by": None,
+        "void_reason": None,
+        "voided_at": None
+    }
+    if midtrans_data:
+        trx_doc["midtrans_data"] = midtrans_data
+
+    transactions.insert_one(trx_doc)
+    return trx_doc, None
+
+
 def execute_checkout(store_id, cashier_id, raw_items, voucher_code=None, payment_method="CASH", cash_tendered=None):
     """
-    Zero-Trust Atomic Checkout:
+    Zero-Trust Atomic Checkout Tunai:
     1. Memanggil mesin hitung internal (calculate_cart) untuk mendapatkan total yang sah.
     2. Menghitung uang kembalian (change_amount) jika pembayaran secara tunai (CASH).
-    3. Memotong stok fisik di cabang secara atomic (rollback otomatis jika ada barang yang habis).
-    4. Mengurangi kuota voucher jika voucher digunakan.
-    5. Menyimpan dokumen transaksi lengkap ke koleksi 'transactions'.
-    
+    3. Mendelegasikan ke _atomic_deduct_and_commit.
     Mengembalikan: (trx_doc, error_message)
     """
-    clean_cashier = clean_text(cashier_id)
-    if not clean_cashier:
-        clean_cashier = "SYSTEM"
+    clean_cashier = clean_text(cashier_id) or "SYSTEM"
 
     # Validasi Sesi Kasir: Wajib memiliki sesi berstatus OPEN
     active_session = register_sessions.find_one({"cashier_id": clean_cashier, "status": "OPEN"})
     if not active_session:
         return None, "Buka sesi kasir terlebih dahulu"
 
-    clean_payment = clean_text(payment_method).upper()
-    if not clean_payment:
-        clean_payment = "CASH"
+    clean_payment = clean_text(payment_method).upper() or "CASH"
 
-    # 1. Kalkulasi angka resmi di backend menggunakan cart_service
+    # Kalkulasi angka resmi di backend menggunakan cart_service
     calc, err = calculate_cart(store_id, raw_items, voucher_code=voucher_code)
     if err:
         return None, err
 
     clean_store = calc["store_id"]
     grand_total = calc["grand_total"]
-    items_to_deduct = calc["items"]
 
-    # 2. Validasi pembayaran tunai & uang kembalian (jika ada cash_tendered)
+    # Validasi pembayaran tunai & uang kembalian
     change_amount = 0.0
     paid_amount = grand_total
     if clean_payment == "CASH" and cash_tendered is not None:
@@ -114,72 +178,15 @@ def execute_checkout(store_id, cashier_id, raw_items, voucher_code=None, payment
         paid_amount = tendered
         change_amount = tendered - grand_total
 
-    # 3. Potong stok fisik cabang secara atomic
-    deducted_so_far = []
-    for it in items_to_deduct:
-        pid = it["product_id"]
-        qty = it["qty"]
-
-        update_res = store_inventory.update_one(
-            {
-                "store_id": clean_store,
-                "product_id": pid,
-                "stock_qty": {"$gte": qty}
-            },
-            {"$inc": {"stock_qty": -qty}}
-        )
-
-        if not update_res:
-            # ROLLBACK stok yang sudah terlanjur dipotong sebelumnya
-            for rb_pid, rb_qty in deducted_so_far:
-                store_inventory.update_one(
-                    {"store_id": clean_store, "product_id": rb_pid},
-                    {"$inc": {"stock_qty": rb_qty}}
-                )
-            return None, f"Stok barang '{it['product_name']}' tiba-tiba habis saat checkout!"
-
-        deducted_so_far.append((pid, qty))
-
-    # 4. Potong kuota voucher jika digunakan
-    if calc["voucher_code"]:
-        vouchers.update_one(
-            {"_id": calc["voucher_code"], "is_active": True},
-            {"$inc": {"used_count": 1}}
-        )
-
-    # 5. Susun dokumen transaksi dengan snapshot harga & modal (Waktu Lokal Server)
-    now_dt = datetime.now()
-    now_str = now_dt.isoformat()
-    unique_suffix = uuid.uuid4().hex[:6].upper()
-    trx_id = f"TRX-{clean_store}-{now_dt.strftime('%y%m%d')}-{unique_suffix}"
-
-    trx_doc = {
-        "_id": trx_id,
-        "transaction_id": trx_id,
-        "session_id": str(active_session.get("session_id", active_session.get("_id"))),
-        "store_id": clean_store,
-        "cashier_id": clean_cashier,
-        "items": calc["items"],
-        "gross_subtotal": calc["gross_subtotal"],
-        "total_promo_discount": calc["total_promo_discount"],
-        "applied_promos": calc["applied_promos"],
-        "voucher_code": calc["voucher_code"],
-        "voucher_discount": calc["voucher_discount"],
-        "grand_total": grand_total,
-        "total_cogs": calc["total_cogs"],
-        "gross_profit": calc["gross_profit"],
-        "payment_method": clean_payment,
-        "cash_tendered": paid_amount,
-        "change_amount": change_amount,
-        "status": "SUCCESS",
-        "created_at": now_str,
-        "voided_by": None,
-        "void_reason": None,
-        "voided_at": None
-    }
-
-    transactions.insert_one(trx_doc)
-    return trx_doc, None
+    return _atomic_deduct_and_commit(
+        calc=calc,
+        active_session=active_session,
+        clean_store=clean_store,
+        clean_cashier=clean_cashier,
+        payment_method=clean_payment,
+        paid_amount=paid_amount,
+        change_amount=change_amount
+    )
 
 
 # =========================================================================
@@ -284,73 +291,22 @@ def verify_and_finish_midtrans_checkout(store_id, cashier_id, order_id, raw_item
 
     clean_store = calc["store_id"]
     grand_total = calc["grand_total"]
-    items_to_deduct = calc["items"]
 
-    # 3. Potong Stok Fisik Cabang Secara Atomic dengan Reversal Rollback
-    deducted_so_far = []
-    for it in items_to_deduct:
-        pid = it["product_id"]
-        qty = it["qty"]
+    # 3. Potong stok, voucher, dan simpan transaksi secara atomic
+    trx_doc, commit_err = _atomic_deduct_and_commit(
+        calc=calc,
+        active_session=active_session,
+        clean_store=clean_store,
+        clean_cashier=clean_cashier,
+        payment_method="MIDTRANS",
+        paid_amount=grand_total,
+        change_amount=0.0,
+        order_id=clean_order_id,
+        midtrans_data=status_data
+    )
+    if commit_err:
+        return None, commit_err, 400
 
-        update_res = store_inventory.update_one(
-            {
-                "store_id": clean_store,
-                "product_id": pid,
-                "stock_qty": {"$gte": qty}
-            },
-            {"$inc": {"stock_qty": -qty}}
-        )
-
-        if not update_res:
-            for rb_pid, rb_qty in deducted_so_far:
-                store_inventory.update_one(
-                    {"store_id": clean_store, "product_id": rb_pid},
-                    {"$inc": {"stock_qty": rb_qty}}
-                )
-            return None, f"Stok barang '{it['product_name']}' tidak mencukupi saat proses finalisasi!", 400
-
-        deducted_so_far.append((pid, qty))
-
-    # 4. Potong Kuota Voucher jika Digunakan
-    if calc["voucher_code"]:
-        vouchers.update_one(
-            {"_id": calc["voucher_code"], "is_active": True},
-            {"$inc": {"used_count": 1}}
-        )
-
-    # 5. Susun Dokumen Transaksi Midtrans Lengkap
-    now_dt = datetime.now()
-    now_str = now_dt.isoformat()
-    pay_type_detail = status_data.get("payment_type") or "midtrans"
-
-    trx_doc = {
-        "_id": clean_order_id,
-        "transaction_id": clean_order_id,
-        "session_id": str(active_session.get("session_id", active_session.get("_id"))),
-        "store_id": clean_store,
-        "cashier_id": clean_cashier,
-        "items": calc["items"],
-        "gross_subtotal": calc["gross_subtotal"],
-        "total_promo_discount": calc["total_promo_discount"],
-        "applied_promos": calc["applied_promos"],
-        "voucher_code": calc["voucher_code"],
-        "voucher_discount": calc["voucher_discount"],
-        "grand_total": grand_total,
-        "total_cogs": calc["total_cogs"],
-        "gross_profit": calc["gross_profit"],
-        "payment_method": "MIDTRANS",
-        "payment_type": pay_type_detail,
-        "cash_tendered": grand_total,
-        "change_amount": 0.0,
-        "status": "SUCCESS",
-        "created_at": now_str,
-        "voided_by": None,
-        "void_reason": None,
-        "voided_at": None,
-        "midtrans_data": status_data
-    }
-
-    transactions.insert_one(trx_doc)
     return trx_doc, None, 201
 
 

@@ -177,3 +177,119 @@ def test_deaktivasi_voucher_dengan_konfirmasi_kode(client, admin_hq_headers):
     # Cek is_active sudah False
     res_get = client.get("/api/vouchers/KILAT50", headers=admin_hq_headers)
     assert res_get.get_json()["data"]["is_active"] is False
+
+
+def test_deaktivasi_voucher_campaign_massal(client, admin_hq_headers):
+    """Pengujian soft-deactivate seluruh voucher massal dalam 1 kampanye"""
+    # 1. Bulk generate 5 voucher
+    payload = {
+        "campaign_name": "Promo Kemerdekaan",
+        "prefix": "MERDEKA",
+        "amount": 5,
+        "discount_type": "NOMINAL",
+        "discount_value": 15000.0,
+        "min_purchase": 50000.0,
+        "valid_from": "2026-11-01T00:00:00Z",
+        "valid_until": "2026-11-30T23:59:59Z"
+    }
+    res_gen = client.post("/api/vouchers/bulk-generate", json=payload, headers=admin_hq_headers)
+    assert res_gen.status_code == 201
+
+    # 2. Deaktivasi gagal jika konfirmasi nama kampanye salah
+    res_fail = client.post(
+        "/api/vouchers/campaign/deactivate",
+        json={"campaign_name": "Promo Kemerdekaan", "confirmation_name": "Salah Nama"},
+        headers=admin_hq_headers
+    )
+    assert res_fail.status_code == 400
+
+    # 3. Deaktivasi sukses jika konfirmasi nama kampanye cocok
+    res_ok = client.post(
+        "/api/vouchers/campaign/deactivate",
+        json={"campaign_name": "Promo Kemerdekaan", "confirmation_name": "Promo Kemerdekaan"},
+        headers=admin_hq_headers
+    )
+    assert res_ok.status_code == 200
+
+    # 4. Cek semua voucher di kampanye ini sudah is_active == False
+    res_all = client.get("/api/vouchers?campaign_name=Promo Kemerdekaan", headers=admin_hq_headers)
+    assert res_all.status_code == 200
+    for v in res_all.get_json()["data"]:
+        assert v["is_active"] is False
+
+
+def test_update_voucher_global(client, admin_hq_headers):
+    """
+    Menguji edit voucher global: nama kampanye, min pembayaran, nilai potongan, tanggal.
+    Kode voucher tidak berubah.
+    """
+    # 1. Buat voucher
+    payload = {
+        "campaign_name": "Promo Awal",
+        "voucher_code": "VCH-EDIT-TEST",
+        "discount_type": "NOMINAL",
+        "discount_value": 10000.0,
+        "min_purchase": 50000.0,
+        "valid_from": "2026-10-01T00:00:00Z",
+        "valid_until": "2026-10-31T23:59:59Z"
+    }
+    client.post("/api/vouchers", json=payload, headers=admin_hq_headers)
+
+    # 2. Update voucher via PUT /api/vouchers/<code_or_id>
+    update_payload = {
+        "campaign_name": "Promo Diperbarui",
+        "discount_type": "NOMINAL",
+        "discount_value": 15000.0,
+        "min_purchase": 60000.0,
+        "valid_from": "2026-10-05T00:00:00Z",
+        "valid_until": "2026-11-15T23:59:59Z"
+    }
+    res_put = client.put("/api/vouchers/VCH-EDIT-TEST", json=update_payload, headers=admin_hq_headers)
+    assert res_put.status_code == 200
+    data = res_put.get_json()["data"]
+    assert data["voucher_code"] == "VCH-EDIT-TEST"
+    assert data["campaign_name"] == "Promo Diperbarui"
+    assert data["discount_value"] == 15000.0
+    assert data["min_purchase"] == 60000.0
+
+
+def test_update_voucher_campaign(client, admin_hq_headers):
+    """
+    Menguji edit seluruh voucher dalam satu kampanye via PUT /api/vouchers/campaign/<campaign_name>.
+    """
+    # 1. Buat bulk voucher
+    payload = {
+        "campaign_name": "Flash Sale Bulanan",
+        "prefix": "FSB",
+        "amount": 5,
+        "discount_type": "NOMINAL",
+        "discount_value": 10000.0,
+        "min_purchase": 40000.0,
+        "valid_from": "2026-11-01T00:00:00Z",
+        "valid_until": "2026-11-05T23:59:59Z"
+    }
+    client.post("/api/vouchers/bulk-generate", json=payload, headers=admin_hq_headers)
+
+    # 2. Update via PUT
+    update_payload = {
+        "new_campaign_name": "Flash Sale Bulanan Extended",
+        "discount_type": "NOMINAL",
+        "discount_value": 12000.0,
+        "min_purchase": 50000.0,
+        "valid_from": "2026-11-01T00:00:00Z",
+        "valid_until": "2026-11-10T23:59:59Z"
+    }
+    res_put = client.put("/api/vouchers/campaign/Flash Sale Bulanan", json=update_payload, headers=admin_hq_headers)
+    assert res_put.status_code == 200
+    assert res_put.get_json()["data"]["updated_count"] == 5
+
+    # 3. Verifikasi
+    res_get = client.get("/api/vouchers?campaign_name=Flash Sale Bulanan Extended", headers=admin_hq_headers)
+    assert res_get.status_code == 200
+    vouchers_list = res_get.get_json()["data"]
+    assert len(vouchers_list) == 5
+    for v in vouchers_list:
+        assert v["discount_value"] == 12000.0
+        assert v["min_purchase"] == 50000.0
+
+

@@ -6,7 +6,10 @@ from services.voucher_service import (
     bulk_generate_vouchers,
     get_all_vouchers,
     get_voucher_by_code,
-    deactivate_voucher
+    update_voucher,
+    update_voucher_campaign,
+    deactivate_voucher,
+    deactivate_voucher_campaign
 )
 
 
@@ -102,6 +105,24 @@ class VoucherDetailResource(Resource):
             "data": vch
         }, 200
 
+    def put(self, voucher_code):
+        cek_user = guard_role(["ADMIN_PRODUK"])
+        if cek_user is not None:
+            return cek_user
+
+        data = request.get_json() or {}
+        doc, error_msg = update_voucher(voucher_code, data)
+        if error_msg:
+            if "tidak ditemukan" in error_msg:
+                return {"error": error_msg}, 404
+            return {"error": error_msg}, 400
+
+        return {
+            "status": "success",
+            "message": f"Voucher '{voucher_code}' berhasil diperbarui",
+            "data": doc
+        }, 200
+
     def delete(self, voucher_code):
         cek_user = guard_role(["ADMIN_PRODUK"])
         if cek_user is not None:
@@ -120,3 +141,57 @@ class VoucherDetailResource(Resource):
             "status": "success",
             "message": f"Voucher '{voucher_code}' berhasil dinonaktifkan."
         }, 200
+
+
+class VoucherCampaignDeactivateResource(Resource):
+    """
+    Controller untuk deaktivasi seluruh voucher dalam 1 kampanye:
+    - POST /api/vouchers/campaign/deactivate
+    Body JSON:
+    - campaign_name: Nama kampanye
+    - confirmation_name: Ketik ulang nama kampanye
+    """
+
+    def post(self):
+        cek_user = guard_role(["ADMIN_PRODUK"])
+        if cek_user is not None:
+            return cek_user
+
+        data = request.get_json() or {}
+        camp_name = data.get("campaign_name", "")
+        conf_name = data.get("confirmation_name", "")
+
+        sukses, error_msg = deactivate_voucher_campaign(camp_name, conf_name)
+        if not sukses:
+            return {"error": error_msg}, 400
+
+        return {
+            "status": "success",
+            "message": f"Seluruh voucher dalam kampanye '{camp_name}' berhasil dinonaktifkan."
+        }, 200
+
+
+class VoucherCampaignUpdateResource(Resource):
+    """
+    Controller untuk pembaruan parameter seluruh voucher dalam 1 kampanye:
+    - PUT /api/vouchers/campaign/<campaign_name>
+    """
+
+    def put(self, campaign_name):
+        cek_user = guard_role(["ADMIN_PRODUK"])
+        if cek_user is not None:
+            return cek_user
+
+        data = request.get_json() or {}
+        result, error_msg = update_voucher_campaign(campaign_name, data)
+        if error_msg:
+            if "tidak ditemukan" in error_msg:
+                return {"error": error_msg}, 404
+            return {"error": error_msg}, 400
+
+        return {
+            "status": "success",
+            "message": f"Seluruh voucher dalam kampanye '{campaign_name}' berhasil diperbarui",
+            "data": result
+        }, 200
+

@@ -1,119 +1,573 @@
 <!DOCTYPE html>
 <html lang="id">
+
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Portal Admin Pusat - POS Enterprise</title>
+  <title>Portal Admin Produk & Promosi - POS Enterprise</title>
 
   <!-- Webix UI Library (GPL CDN) -->
   <link rel="stylesheet" href="https://cdn.webix.com/edge/webix.css" type="text/css">
   <script src="https://cdn.webix.com/edge/webix.js" type="text/javascript"></script>
 
   <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    body, html {
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body,
+    html {
       height: 100vh;
       width: 100vw;
       overflow: hidden;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-      background-color: #FFFFFF;
-      color: #111827;
+      background-color: #F8FAFC;
+      color: #1E293B;
     }
 
-    /* TOP HEADER: 50px, Background Merah Ritel (#D32F2F), Teks Putih */
-    .admin-top-header {
-      background-color: #D32F2F;
-      color: #FFFFFF;
-      height: 50px;
+    /* ==========================================
+       1. TOP HEADER (CLEAN BANK APP STYLE #FFFFFF)
+       ========================================== */
+    .app-header {
+      height: 52px;
+      background-color: #FFFFFF;
+      border-bottom: 1px solid #E2E8F0;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 0 16px;
-      border-bottom: 2px solid #B71C1C;
+      padding: 0 20px;
+      z-index: 30;
+      position: relative;
     }
-    .header-brand {
+
+    .header-left {
       display: flex;
       align-items: center;
       gap: 12px;
     }
+
     .brand-title {
       font-size: 15px;
       font-weight: 800;
-      letter-spacing: 0.5px;
-      text-transform: uppercase;
-    }
-    .hq-badge {
-      background-color: rgba(255, 255, 255, 0.2);
-      color: #FFFFFF;
-      font-size: 11px;
-      font-weight: 700;
-      padding: 3px 8px;
-      border-radius: 3px;
-    }
-    .header-user {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-    }
-    .user-text {
-      font-size: 12px;
-      color: #FFCDD2;
-    }
-    .user-text strong {
-      color: #FFFFFF;
-    }
-    .btn-header-white {
-      background-color: #FFFFFF;
-      color: #D32F2F;
-      border: none;
-      padding: 5px 12px;
-      font-size: 12px;
-      font-weight: 700;
-      border-radius: 3px;
-      cursor: pointer;
-      transition: background-color 0.15s;
-    }
-    .btn-header-white:hover {
-      background-color: #FEE2E2;
+      color: #0F172A;
+      letter-spacing: 0.3px;
     }
 
-    /* Tab Styling */
-    .webix_item_tab.webix_selected {
-      color: #D32F2F !important;
-      border-bottom: 3px solid #D32F2F !important;
+    .badge-hq {
+      background-color: #FEE2E2;
+      color: #ED1C24;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 3px 8px;
+      border-radius: 4px;
+      letter-spacing: 0.5px;
+    }
+
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .user-info {
+      font-size: 12px;
+      color: #64748B;
+    }
+
+    .user-info strong {
+      color: #0F172A;
+    }
+
+    .btn-logout-head {
+      background-color: #FFFFFF;
+      border: 1px solid #CBD5E1;
+      color: #475569;
+      padding: 5px 12px;
+      border-radius: 4px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .btn-logout-head:hover {
+      background-color: #FEF2F2;
+      border-color: #FCA5A5;
+      color: #ED1C24;
+    }
+
+    /* ==========================================
+       2. MAIN WRAPPER (SIDEBAR + CONTENT)
+       ========================================== */
+    .app-body {
+      height: calc(100vh - 52px);
+      width: 100vw;
+      display: flex;
+      overflow: hidden;
+    }
+
+    /* Modern HTML/CSS Sidebar */
+    .app-sidebar {
+      width: 240px;
+      min-width: 240px;
+      background-color: #FFFFFF;
+      border-right: 1px solid #E2E8F0;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      user-select: none;
+      z-index: 20;
+    }
+
+    .sidebar-menu {
+      padding: 12px 0;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .sidebar-label {
+      padding: 8px 18px 4px 18px;
+      font-size: 10px;
+      font-weight: 800;
+      color: #94A3B8;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+    }
+
+    .menu-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 11px 18px;
+      font-size: 13px;
+      font-weight: 600;
+      color: #475569;
+      cursor: pointer;
+      border-left: 4px solid transparent;
+      transition: all 0.15s ease;
+      text-decoration: none;
+    }
+
+    .menu-item-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .menu-item svg {
+      width: 17px;
+      height: 17px;
+      stroke: #64748B;
+      stroke-width: 2;
+      fill: none;
+      transition: stroke 0.15s;
+    }
+
+    .menu-item:hover {
+      background-color: #F8FAFC;
+      color: #0F172A;
+    }
+
+    .menu-item:hover svg {
+      stroke: #0F172A;
+    }
+
+    .menu-item.active {
+      background-color: #FEF2F2;
+      color: #ED1C24;
+      font-weight: 700;
+      border-left: 4px solid #ED1C24;
+    }
+
+    .menu-item.active svg {
+      stroke: #ED1C24;
+    }
+
+    .sidebar-badge {
+      background-color: #E2E8F0;
+      color: #475569;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 10px;
+    }
+
+    .menu-item.active .sidebar-badge {
+      background-color: #FEE2E2;
+      color: #ED1C24;
+    }
+
+    .sidebar-footer {
+      padding: 14px 18px;
+      border-top: 1px solid #F1F5F9;
+      background-color: #FAFAFA;
+      font-size: 11px;
+      color: #94A3B8;
+      line-height: 1.4;
+    }
+
+    /* Content Area */
+    .app-content {
+      flex: 1;
+      height: 100%;
+      background-color: #F8FAFC;
+      overflow: hidden;
+      position: relative;
+    }
+
+    /* ==========================================
+       3. METRIC CARDS (CLEAN BANK APP & ALFA RED)
+       ========================================== */
+    .metric-card-link {
+      background-color: #FFFFFF;
+      border: 1px solid #E2E8F0;
+      border-radius: 8px;
+      padding: 16px 20px;
+      height: 100%;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      text-decoration: none;
+    }
+
+    .metric-card-link:hover {
+      border-color: #FECACA;
+      transform: translateY(-2px);
+      box-shadow: 0 4px 8px rgba(237, 28, 36, 0.08);
+    }
+
+    .metric-card-title {
+      font-size: 11px;
+      font-weight: 700;
+      color: #64748B;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 4px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .metric-card-value {
+      font-size: 26px;
+      font-weight: 900;
+      color: #ED1C24;
+      letter-spacing: -0.5px;
+    }
+
+    .metric-card-sub {
+      font-size: 11px;
+      color: #94A3B8;
+      margin-top: 4px;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    /* Summary Bar */
+    .summary-bar {
+      background: linear-gradient(135deg, #1E293B, #0F172A);
+      color: #FFFFFF;
+      border-radius: 8px;
+      padding: 14px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.06);
+    }
+
+    .summary-item {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .summary-item-label {
+      font-size: 11px;
+      color: #94A3B8;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+    }
+
+    .summary-item-val {
+      font-size: 20px;
+      font-weight: 800;
+      color: #F8FAFC;
+      font-family: monospace;
+      margin-top: 2px;
+    }
+
+    /* ==========================================
+       4. WEBIX OVERRIDES (BORDERLESS, ALFA RED)
+       ========================================== */
+    .webix_dtable {
+      border: 1px solid #E2E8F0 !important;
+      border-radius: 6px !important;
       background-color: #FFFFFF !important;
     }
+
     .webix_hcell {
-      background-color: #FFFFFF !important;
-      color: #111827 !important;
+      background-color: #F8FAFC !important;
+      color: #475569 !important;
       font-weight: 700 !important;
       font-size: 11px !important;
       text-transform: uppercase !important;
-      border-bottom: 2px solid #E5E7EB !important;
+      border-bottom: 2px solid #E2E8F0 !important;
+      border-right: none !important;
     }
-    .webix_dtable {
-      border: 1px solid #E5E7EB !important;
+
+    .webix_cell {
+      border-bottom: 1px solid #F1F5F9 !important;
+      border-right: none !important;
+      color: #1E293B !important;
+      font-size: 13px !important;
+    }
+
+    .webix_row_select {
+      background-color: #FEF2F2 !important;
+      color: #0F172A !important;
+    }
+
+    /* Buttons */
+    .btn-alfa-solid .webix_button {
+      background-color: #ED1C24 !important;
+      color: #FFFFFF !important;
+      font-weight: 700 !important;
+      border-radius: 5px !important;
+      border: none !important;
+    }
+
+    .btn-alfa-solid .webix_button:hover {
+      background-color: #C81017 !important;
+    }
+
+    .btn-action-edit {
+      background-color: #EFF6FF;
+      color: #2563EB;
+      border: 1px solid #BFDBFE;
+      padding: 3px 8px;
+      border-radius: 4px;
+      font-weight: 700;
+      font-size: 11px;
+      cursor: pointer;
+      margin-right: 4px;
+    }
+
+    .btn-action-edit:hover {
+      background-color: #DBEAFE;
+    }
+
+    .btn-action-deact {
+      background-color: #FEF2F2;
+      color: #DC2626;
+      border: 1px solid #FECACA;
+      padding: 3px 8px;
+      border-radius: 4px;
+      font-weight: 700;
+      font-size: 11px;
+      cursor: pointer;
+    }
+
+    .btn-action-deact:hover {
+      background-color: #FEE2E2;
+    }
+
+    .btn-danger-solid {
+      background-color: #DC2626 !important;
+      color: #FFFFFF !important;
+      font-weight: 700 !important;
+      border: 1px solid #B91C1C !important;
+      border-radius: 6px !important;
+    }
+
+    .btn-danger-solid:hover {
+      background-color: #B91C1C !important;
+    }
+
+    .head-danger-toolbar {
+      background-color: #FEF2F2 !important;
+      border-bottom: 1px solid #FECACA !important;
+    }
+
+    .lbl-danger-head {
+      color: #991B1B !important;
+      font-weight: 800 !important;
+      font-size: 13px !important;
+      letter-spacing: 0.5px !important;
+    }
+
+    /* Badges */
+    .status-badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-size: 11px;
+      font-weight: 700;
+      text-align: center;
+    }
+
+    .status-badge.status-active {
+      color: #166534;
+      background-color: #DCFCE7;
+    }
+
+    .status-badge.status-inactive {
+      color: #991B1B;
+      background-color: #FEE2E2;
+    }
+
+    .tier-badge {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 4px;
+      font-size: 10px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+    }
+
+    .tier-badge.tier-1 {
+      background-color: #E0E7FF;
+      color: #3730A3;
+    }
+
+    .tier-badge.tier-2 {
+      background-color: #FEF3C7;
+      color: #92400E;
+    }
+
+    .tier-badge.tier-3 {
+      background-color: #DCFCE7;
+      color: #166534;
     }
   </style>
 </head>
+
 <body>
 
-  <!-- Top Header Merah Ritel -->
-  <header class="admin-top-header">
-    <div class="header-brand">
-      <div class="brand-title">PANEL ADMINISTRATOR PUSAT POS</div>
-      <div class="hq-badge">KANTOR PUSAT (HQ)</div>
+  <!-- 1. Top Header -->
+  <header class="app-header">
+    <div class="header-left">
+      <span class="brand-title">PANEL ADMINISTRATOR PUSAT POS - PRODUK & PROMOSI</span>
+      <span class="badge-hq">KANTOR PUSAT (HQ)</span>
     </div>
-    <div class="header-user">
-      <div class="user-text">User: <strong id="lbl-admin-user">admin1</strong> | Peran: <strong id="lbl-admin-role">ADMIN_PRODUK</strong></div>
-      <button type="button" class="btn-header-white" onclick="logoutAdmin()">KELUAR</button>
+    <div class="header-right">
+      <div class="user-info">
+        Pengguna: <strong id="lbl-admin-username">adminproduk</strong> | Peran: <strong>ADMIN_PRODUK</strong>
+      </div>
+      <button type="button" class="btn-logout-head" onclick="doLogout()">KELUAR</button>
     </div>
   </header>
 
-  <!-- Container Webix UI Admin -->
-  <div id="admin-container" style="height: calc(100vh - 50px); width: 100vw;"></div>
+  <!-- 2. Main Wrapper -->
+  <div class="app-body">
+    <!-- Modern Sidebar -->
+    <aside class="app-sidebar">
+      <div>
+        <div class="sidebar-label">Menu Navigasi</div>
+        <nav class="sidebar-menu">
+          <!-- Menu 1 -->
+          <a class="menu-item active" id="btn_nav_dashboard" onclick="switchNav('menu_dashboard')">
+            <div class="menu-item-left">
+              <svg viewBox="0 0 24 24">
+                <rect x="3" y="3" width="7" height="7"></rect>
+                <rect x="14" y="3" width="7" height="7"></rect>
+                <rect x="14" y="14" width="7" height="7"></rect>
+                <rect x="3" y="14" width="7" height="7"></rect>
+              </svg>
+              <span>Dashboard</span>
+            </div>
+            <span class="sidebar-badge" id="badge_nav_stores">-</span>
+          </a>
+
+          <!-- Menu 2: Laporan Penjualan Detail Per-Produk -->
+          <a class="menu-item" id="btn_nav_laporan" onclick="switchNav('menu_laporan')">
+            <div class="menu-item-left">
+              <svg viewBox="0 0 24 24">
+                <line x1="18" y1="20" x2="18" y2="10"></line>
+                <line x1="12" y1="20" x2="12" y2="4"></line>
+                <line x1="6" y1="20" x2="6" y2="14"></line>
+              </svg>
+              <span>Laporan Penjualan</span>
+            </div>
+            <span class="sidebar-badge" id="badge_nav_laporan">-</span>
+          </a>
+
+          <!-- Menu 2 -->
+          <a class="menu-item" id="btn_nav_kategori" onclick="switchNav('menu_kategori')">
+            <div class="menu-item-left">
+              <svg viewBox="0 0 24 24">
+                <path d="M4 6h16M4 12h16M4 18h7" />
+              </svg>
+              <span>Kategori Produk</span>
+            </div>
+            <span class="sidebar-badge" id="badge_nav_cat">-</span>
+          </a>
+
+          <!-- Menu 3 -->
+          <a class="menu-item" id="btn_nav_produk" onclick="switchNav('menu_produk')">
+            <div class="menu-item-left">
+              <svg viewBox="0 0 24 24">
+                <path
+                  d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z" />
+                <polyline points="3.27 6.96 12 12.01 20.73 6.96" />
+                <line x1="12" y1="22.08" x2="12" y2="12" />
+              </svg>
+              <span>Katalog & Harga</span>
+            </div>
+            <span class="sidebar-badge" id="badge_nav_prod">-</span>
+          </a>
+
+          <!-- Menu 4 -->
+          <a class="menu-item" id="btn_nav_promo" onclick="switchNav('menu_promo')">
+            <div class="menu-item-left">
+              <svg viewBox="0 0 24 24">
+                <polygon
+                  points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+              </svg>
+              <span>Manajemen Promosi</span>
+            </div>
+            <span class="sidebar-badge" id="badge_nav_promo">-</span>
+          </a>
+
+          <!-- Menu 5 -->
+          <a class="menu-item" id="btn_nav_voucher" onclick="switchNav('menu_voucher')">
+            <div class="menu-item-left">
+              <svg viewBox="0 0 24 24">
+                <rect x="3" y="5" width="18" height="14" rx="2" />
+                <line x1="3" y1="10" x2="21" y2="10" />
+                <line x1="7" y1="15" x2="7.01" y2="15" />
+                <line x1="11" y1="15" x2="13" y2="15" />
+              </svg>
+              <span>Voucher Belanja</span>
+            </div>
+            <span class="sidebar-badge" id="badge_nav_vch">-</span>
+          </a>
+        </nav>
+      </div>
+
+      <div class="sidebar-footer">
+        <div><strong>POS Enterprise v3.0</strong></div>
+        <div style="font-size:10px;margin-top:2px;color:#94A3B8;">Mode Admin Produk (HQ)</div>
+      </div>
+    </aside>
+
+    <!-- Content Area (Webix Container) -->
+    <main class="app-content" id="webix-main-container"></main>
+  </div>
 
   <script>
+    // ==========================================
+    // 1. AUTH GUARD
+    // ==========================================
     (function checkAuthGuard() {
       const token = localStorage.getItem("pos_token");
       const role = (localStorage.getItem("pos_role") || "").toUpperCase();
@@ -122,74 +576,1443 @@
         return;
       }
       if (role !== "ADMIN_PRODUK") {
-        alert("Akses Ditolak: Halaman ini khusus untuk peran ADMIN_PRODUK. Anda akan dialihkan ke dashboard sesuai peran Anda.");
-        if (role === "SYS_ADMIN") {
-          window.location.replace("sys_admin.html");
-        } else if (role === "MANAGER") {
-          window.location.replace("manager_panel.html");
-        } else if (role === "KASIR") {
-          window.location.replace("pos_cashier.html");
-        } else {
+        alert("Akses Ditolak: Halaman ini khusus untuk peran ADMIN_PRODUK.");
+        if (role === "SYS_ADMIN") window.location.replace("sys_admin.html");
+        else if (role === "MANAGER") window.location.replace("manager_panel.html");
+        else if (role === "KASIR") window.location.replace("pos_cashier.html");
+        else {
           localStorage.clear();
           window.location.replace("login.html");
         }
       }
     })();
 
-    const user = localStorage.getItem("pos_username") || "admin1";
-    const role = localStorage.getItem("pos_role") || "ADMIN_PRODUK";
-    document.getElementById("lbl-admin-user").textContent = user;
-    document.getElementById("lbl-admin-role").textContent = role;
+    const currentUser = localStorage.getItem("pos_username") || "adminproduk";
+    document.getElementById("lbl-admin-username").textContent = currentUser;
 
-    function logoutAdmin() {
-      localStorage.clear();
-      window.location.href = "login.html";
+    function doLogout() {
+      webix.confirm({
+        title: "Konfirmasi Keluar",
+        text: "Apakah Anda yakin ingin keluar dari Portal Admin Produk?",
+        ok: "Ya, Keluar",
+        cancel: "Batal"
+      }).then(() => {
+        localStorage.clear();
+        window.location.href = "login.html";
+      });
     }
 
-    function formatRupiah(num) {
-      const val = Math.round(Number(num) || 0);
-      return "Rp " + val.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+    // Centralized API Caller
+    async function apiCall(endpoint, method = "GET", data = null) {
+      const activeToken = localStorage.getItem("pos_token");
+      if (!activeToken) {
+        window.location.href = "login.html";
+        return null;
+      }
+
+      const options = {
+        method: method,
+        headers: {
+          "Authorization": "Bearer " + activeToken,
+          "Content-Type": "application/json"
+        }
+      };
+      if (data && (method === "POST" || method === "PUT" || method === "DELETE")) {
+        options.body = JSON.stringify(data);
+      }
+
+      try {
+        const response = await fetch(endpoint, options);
+        if (response.status === 401 || response.status === 422) {
+          localStorage.clear();
+          webix.alert({
+            title: "Sesi Habis",
+            text: "Sesi otentikasi telah berakhir. Silakan login kembali.",
+            type: "alert-warning"
+          }).then(() => {
+            window.location.href = "login.html";
+          });
+          return null;
+        }
+
+        const json = await response.json().catch(() => ({}));
+        return { ok: response.ok, status: response.status, data: json };
+      } catch (err) {
+        console.error("API Call Error:", err);
+        webix.message({ type: "error", text: "Gagal terhubung ke server backend: " + err.message });
+        return null;
+      }
     }
 
-    webix.ready(function() {
-      webix.ui({
-        container: "admin-container",
-        rows: [
-          // Tabbar Navigasi
-          {
-            view: "tabbar",
-            id: "admin_tabbar",
-            value: "tab_stores",
-            multiview: true,
-            height: 44,
-            options: [
-              { id: "tab_stores", value: "🏬 CABANG TOKO" },
-              { id: "tab_products", value: "📦 KATALOG PRODUK PUSAT" },
-              { id: "tab_promos", value: "🎟️ PROMOSI & VOUCHER" }
+    function formatRupiah(val) {
+      const num = Math.round(Number(val) || 0);
+      return "Rp " + num.toLocaleString("id-ID");
+    }
+
+    function escapeHtml(str) {
+      if (!str) return "";
+      return String(str).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    }
+
+    // Global in-memory cache
+    let cachedCategories = [];
+    let cachedProducts = [];
+    let cachedPromotions = [];
+    let cachedVouchers = [];
+    let cachedReport = null;
+
+    // Switch Sidebar Navigation
+    function switchNav(viewId) {
+      // update active class in HTML sidebar
+      document.querySelectorAll(".menu-item").forEach(el => el.classList.remove("active"));
+      const navBtn = document.getElementById("btn_nav_" + viewId.replace("menu_", ""));
+      if (navBtn) navBtn.classList.add("active");
+
+      if ($$("admin_multiview")) {
+        $$(viewId).show();
+      }
+    }
+
+    // ==========================================
+    // 2. DATA LOADERS
+    // ==========================================
+
+    // Loader 1: Laporan & Dashboard
+    async function loadDashboardReport(period = "all") {
+      const res = await apiCall(`/api/pos/admin/cross_store_report?period=${period}`);
+      if (!res || !res.ok) return;
+
+      const report = res.data.data || {};
+      cachedReport = report;
+      const summary = report.summary || {};
+
+      // Update Metric Cards
+      document.getElementById("val_sku_count").textContent = (summary.total_sku || 0).toLocaleString("id-ID");
+      document.getElementById("val_cat_count").textContent = (summary.total_categories || 0).toLocaleString("id-ID");
+      document.getElementById("val_promo_count").textContent = (summary.active_promos_count || 0).toLocaleString("id-ID");
+      document.getElementById("val_vch_count").textContent = (summary.active_vouchers_count || 0).toLocaleString("id-ID");
+
+      // Update Sidebar Badges
+      document.getElementById("badge_nav_prod").textContent = summary.total_sku || 0;
+      document.getElementById("badge_nav_cat").textContent = summary.total_categories || 0;
+      document.getElementById("badge_nav_promo").textContent = summary.active_promos_count || 0;
+      document.getElementById("badge_nav_vch").textContent = summary.active_vouchers_count || 0;
+      document.getElementById("badge_nav_stores").textContent = (report.stores_performance || []).length;
+
+      // Update Summary Bar
+      document.getElementById("sum_total_rev").textContent = formatRupiah(summary.total_national_revenue || 0);
+      document.getElementById("sum_total_trx").textContent = (summary.total_national_transactions || 0).toLocaleString("id-ID") + " Struk";
+      document.getElementById("sum_avg_basket").textContent = formatRupiah(summary.national_avg_basket || 0) + " / Customer";
+
+      // Update Datatable Kinerja Antar Cabang
+      if ($$("datatable_cross_stores")) {
+        $$("datatable_cross_stores").clearAll();
+        $$("datatable_cross_stores").parse(report.stores_performance || []);
+      }
+    }
+
+    // Loader Laporan Penjualan Detail Per-Produk
+    let cachedProductSales = [];
+
+    async function loadProductSalesReport() {
+      const period = $$("filter_laporan_period") ? $$("filter_laporan_period").getValue() : "all";
+      const storeId = $$("filter_laporan_store") ? $$("filter_laporan_store").getValue() : "all";
+
+      const res = await apiCall(`/api/pos/admin/product_sales_report?period=${period}&store_id=${storeId}`);
+      if (!res || !res.ok) return;
+
+      const data = res.data.data || {};
+      const summary = data.summary || {};
+      cachedProductSales = data.products || [];
+
+      // Update Summary Tiles
+      if (document.getElementById("sum_lap_qty")) {
+        document.getElementById("sum_lap_qty").textContent = (summary.total_qty_sold || 0).toLocaleString("id-ID") + " Unit";
+      }
+      if (document.getElementById("sum_lap_rev")) {
+        document.getElementById("sum_lap_rev").textContent = formatRupiah(summary.total_revenue || 0);
+      }
+      if (document.getElementById("sum_lap_cogs")) {
+        document.getElementById("sum_lap_cogs").textContent = formatRupiah(summary.total_cogs || 0);
+      }
+      if (document.getElementById("sum_lap_profit")) {
+        document.getElementById("sum_lap_profit").textContent = `${formatRupiah(summary.total_gross_profit || 0)} (${summary.avg_margin_pct || 0}%)`;
+      }
+      if (document.getElementById("badge_nav_laporan")) {
+        const soldCount = cachedProductSales.filter(p => p.total_qty_sold > 0).length;
+        document.getElementById("badge_nav_laporan").textContent = `${soldCount} SKU`;
+      }
+
+      applyProductSalesFilter();
+    }
+
+    function applyProductSalesFilter() {
+      if (!$$("datatable_product_sales")) return;
+
+      const searchVal = ($$("search_laporan_prod") ? $$("search_laporan_prod").getValue() : "").toLowerCase();
+      const sortMode = $$("filter_laporan_sort") ? $$("filter_laporan_sort").getValue() : "qty_desc";
+
+      let list = cachedProductSales.filter(p => {
+        return (p.product_name || "").toLowerCase().includes(searchVal) ||
+          (p.barcode || "").toLowerCase().includes(searchVal) ||
+          (p.category_name || "").toLowerCase().includes(searchVal);
+      });
+
+      // Sort
+      list.sort((a, b) => {
+        if (sortMode === "qty_desc") return (b.total_qty_sold || 0) - (a.total_qty_sold || 0);
+        if (sortMode === "qty_asc") return (a.total_qty_sold || 0) - (b.total_qty_sold || 0);
+        if (sortMode === "rev_desc") return (b.total_revenue || 0) - (a.total_revenue || 0);
+        if (sortMode === "profit_desc") return (b.gross_profit || 0) - (a.gross_profit || 0);
+        if (sortMode === "margin_pct_desc") return (b.margin_pct || 0) - (a.margin_pct || 0);
+        return (b.total_qty_sold || 0) - (a.total_qty_sold || 0);
+      });
+
+      $$("datatable_product_sales").clearAll();
+      $$("datatable_product_sales").parse(list);
+    }
+
+    // Loader 2: Kategori
+    async function loadCategories() {
+      const res = await apiCall("/api/categories");
+      if (!res || !res.ok) return;
+
+      cachedCategories = res.data.data || [];
+      if ($$("datatable_categories")) {
+        $$("datatable_categories").clearAll();
+        $$("datatable_categories").parse(cachedCategories);
+      }
+
+      // Update combo options
+      const catOptions = cachedCategories.filter(c => c.is_active).map(c => ({ id: c._id, value: c.category_name }));
+      if ($$("combo_prod_category")) {
+        $$("combo_prod_category").define("options", catOptions);
+        $$("combo_prod_category").refresh();
+      }
+      if ($$("filter_prod_cat")) {
+        const filterOpts = [{ id: "all", value: "Semua Kategori" }, ...catOptions];
+        $$("filter_prod_cat").define("options", filterOpts);
+        $$("filter_prod_cat").refresh();
+      }
+    }
+
+    // Loader 3: Produk
+    async function loadProducts() {
+      const res = await apiCall("/api/products");
+      if (!res || !res.ok) return;
+
+      cachedProducts = res.data.data || [];
+      if ($$("datatable_products")) {
+        $$("datatable_products").clearAll();
+        $$("datatable_products").parse(cachedProducts);
+      }
+
+      // Update product combo for promo creation
+      const prodOptions = cachedProducts.filter(p => p.is_active).map(p => ({
+        id: p._id,
+        value: `${p.product_name} (${p.barcode || p._id})`
+      }));
+      if ($$("combo_promo_cond_prod")) {
+        $$("combo_promo_cond_prod").define("options", prodOptions);
+        $$("combo_promo_cond_prod").refresh();
+      }
+      if ($$("combo_promo_reward_prod")) {
+        $$("combo_promo_reward_prod").define("options", prodOptions);
+        $$("combo_promo_reward_prod").refresh();
+      }
+    }
+
+    // Loader 4: Promosi
+    async function loadPromotions() {
+      const res = await apiCall("/api/promotions");
+      if (!res || !res.ok) return;
+
+      cachedPromotions = res.data.data || [];
+
+      // Merge with usage analytics from cachedReport if available
+      const promoAnalyticsMap = {};
+      if (cachedReport && cachedReport.promos_analytics) {
+        cachedReport.promos_analytics.forEach(pa => {
+          promoAnalyticsMap[pa.promo_id] = pa;
+        });
+      }
+
+      const mergedPromos = cachedPromotions.map(p => {
+        const pa = promoAnalyticsMap[p._id] || {};
+        return {
+          ...p,
+          times_used: pa.times_used || 0,
+          total_discount_amount: pa.total_discount_amount || 0,
+          store_breakdown: pa.store_breakdown || {}
+        };
+      });
+
+      applyPromoFilters(mergedPromos);
+    }
+
+    function applyPromoFilters(list = null) {
+      if (!$$("datatable_promos")) return;
+      const dataToFilter = list || cachedPromotions;
+
+      const statusFilter = $$("filter_promo_status") ? $$("filter_promo_status").getValue() : "all";
+      const storeFilter = $$("filter_promo_store") ? $$("filter_promo_store").getValue() : "all";
+      const sortOrder = $$("filter_promo_sort") ? $$("filter_promo_sort").getValue() : "desc";
+
+      let filtered = dataToFilter.filter(p => {
+        if (statusFilter === "active" && !p.is_active) return false;
+        if (statusFilter === "inactive" && p.is_active) return false;
+
+        if (storeFilter !== "all") {
+          // Hanya tampil jika pernah dipakai di toko tersebut atau breakdown memiliki store_id
+          const sb = p.store_breakdown || {};
+          if (!sb[storeFilter] || sb[storeFilter].times_used <= 0) return false;
+        }
+        return true;
+      });
+
+      // Sorting tingkat penggunaan
+      filtered.sort((a, b) => {
+        const uA = a.times_used || 0;
+        const uB = b.times_used || 0;
+        return sortOrder === "asc" ? uA - uB : uB - uA;
+      });
+
+      $$("datatable_promos").clearAll();
+      $$("datatable_promos").parse(filtered);
+    }
+
+    // Loader 5: Voucher (Grouped by Campaign untuk Voucher Massal)
+    let cachedVoucherCampaigns = [];
+
+    async function loadVouchers() {
+      const res = await apiCall("/api/vouchers");
+      if (!res || !res.ok) return;
+
+      cachedVouchers = res.data.data || [];
+
+      // Grouping: Voucher massal dikelompokkan berdasarkan campaign_name
+      // agar tabel utama tidak penuh oleh ratusan kode unik
+      const bulkCampaignMap = {};
+      const grouped = [];
+
+      cachedVouchers.forEach(v => {
+        const isBulk = (v.generation_type === "BULK_UNIQUE") ||
+          (v.quota === 1 && (v.voucher_code || "").includes("-") && v.generation_type !== "GLOBAL");
+
+        if (isBulk) {
+          const camp = v.campaign_name || "Voucher Massal";
+          if (!bulkCampaignMap[camp]) {
+            bulkCampaignMap[camp] = {
+              _id: "CAMP-" + camp,
+              is_campaign_group: true,
+              campaign_name: camp,
+              generation_type: "BULK_UNIQUE",
+              display_type: "MASSAL (BULK UNIQUE)",
+              voucher_code: `[${camp}]`,
+              min_purchase: v.min_purchase || 0,
+              discount_type: v.discount_type || "NOMINAL",
+              discount_value: v.discount_value || 0,
+              total_coupons: 0,
+              used_count: 0,
+              valid_from: v.valid_from,
+              valid_until: v.valid_until,
+              is_active: false,
+              coupons: []
+            };
+            grouped.push(bulkCampaignMap[camp]);
+          }
+          const grp = bulkCampaignMap[camp];
+          grp.total_coupons += 1;
+          grp.used_count += (v.used_count || 0);
+          if (v.is_active) grp.is_active = true;
+          grp.coupons.push(v);
+        } else {
+          // Global Voucher (1 Kode)
+          grouped.push({
+            ...v,
+            is_campaign_group: false,
+            display_type: "VOUCHER BERSAMA (GLOBAL)",
+            total_coupons: 1,
+            coupons: [v]
+          });
+        }
+      });
+
+      cachedVoucherCampaigns = grouped;
+
+      if ($$("datatable_vouchers")) {
+        $$("datatable_vouchers").clearAll();
+        $$("datatable_vouchers").parse(cachedVoucherCampaigns);
+      }
+    }
+
+    // ==========================================
+    // 3. DETAIL MODALS (ON ITEM DBL CLICK)
+    // ==========================================
+
+    // Modal Rincian Penjualan Produk Per Cabang Toko
+    function showProductSalesDetailModal(productId) {
+      const prod = cachedProductSales.find(p => p.product_id === productId);
+      if (!prod) return;
+
+      const breakdown = prod.stores_breakdown_list || [];
+      const totalSold = prod.total_qty_sold || 0;
+      const totalRev = prod.total_revenue || 0;
+      const marginRp = prod.gross_profit || 0;
+      const marginPct = prod.margin_pct || 0;
+
+      let rowsHtml = "";
+      if (breakdown.length > 0) {
+        breakdown.forEach((b, idx) => {
+          const contrib = totalRev > 0 ? Math.round((b.revenue / totalRev) * 100) : 0;
+          rowsHtml += `
+            <tr>
+              <td style="padding:8px 10px;border-bottom:1px solid #F1F5F9;text-align:center;font-size:12px;color:#64748B;">${idx + 1}</td>
+              <td style="padding:8px 10px;border-bottom:1px solid #F1F5F9;font-weight:700;color:#0F172A;font-size:12px;">${escapeHtml(b.store_name || b.store_id)}</td>
+              <td style="padding:8px 10px;border-bottom:1px solid #F1F5F9;text-align:center;font-weight:700;">${b.qty_sold} Unit</td>
+              <td style="padding:8px 10px;border-bottom:1px solid #F1F5F9;text-align:right;font-weight:800;color:#ED1C24;font-family:monospace;">${formatRupiah(b.revenue)}</td>
+              <td style="padding:8px 10px;border-bottom:1px solid #F1F5F9;text-align:center;font-weight:700;color:#166534;">${contrib}%</td>
+            </tr>
+          `;
+        });
+      } else {
+        rowsHtml = `
+          <tr>
+            <td colspan="5" style="padding:16px;text-align:center;color:#64748B;background:#F8FAFC;font-size:12px;">
+              Belum ada riwayat penjualan produk ini di cabang toko pada periode yang dipilih.
+            </td>
+          </tr>
+        `;
+      }
+
+      const modalHtml = `
+        <div style="font-family:sans-serif;padding:4px;">
+          <div style="background:#F8FAFC;border:1px solid #E2E8F0;border-radius:6px;padding:12px 16px;margin-bottom:12px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <div>
+                <span style="font-size:11px;color:#64748B;font-weight:700;letter-spacing:0.5px;">SKU: ${escapeHtml(prod.barcode || prod.product_id)} | KATEGORI: ${escapeHtml(prod.category_name || '-')}</span>
+                <div style="font-size:17px;font-weight:900;color:#0F172A;margin-top:2px;">${escapeHtml(prod.product_name)}</div>
+              </div>
+              <span class="status-badge ${prod.is_active ? 'status-active' : 'status-inactive'}">${prod.is_active ? 'AKTIF' : 'NONAKTIF'}</span>
+            </div>
+          </div>
+
+          <div style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:8px;margin-bottom:12px;">
+            <div style="background:#FFFFFF;border:1px solid #E2E8F0;border-radius:6px;padding:8px 10px;text-align:center;">
+              <div style="font-size:10px;font-weight:700;color:#64748B;">TOTAL TERJUAL</div>
+              <div style="font-size:16px;font-weight:900;color:#0F172A;margin-top:2px;">${totalSold} Unit</div>
+            </div>
+            <div style="background:#FFFFFF;border:1px solid #E2E8F0;border-radius:6px;padding:8px 10px;text-align:center;">
+              <div style="font-size:10px;font-weight:700;color:#64748B;">TOTAL OMZET</div>
+              <div style="font-size:16px;font-weight:900;color:#ED1C24;margin-top:2px;font-family:monospace;">${formatRupiah(totalRev)}</div>
+            </div>
+            <div style="background:#FFFFFF;border:1px solid #E2E8F0;border-radius:6px;padding:8px 10px;text-align:center;">
+              <div style="font-size:10px;font-weight:700;color:#64748B;">MODAL HPP</div>
+              <div style="font-size:16px;font-weight:900;color:#64748B;margin-top:2px;font-family:monospace;">${formatRupiah(prod.total_cogs || 0)}</div>
+            </div>
+            <div style="background:#F0FDF4;border:1px solid #BBF7D0;border-radius:6px;padding:8px 10px;text-align:center;">
+              <div style="font-size:10px;font-weight:700;color:#166534;">LABA (MARGIN %)</div>
+              <div style="font-size:16px;font-weight:900;color:#15803D;margin-top:2px;">${marginPct}% (${formatRupiah(marginRp)})</div>
+            </div>
+          </div>
+
+          <div style="font-size:12px;font-weight:800;color:#0F172A;margin-bottom:6px;text-transform:uppercase;letter-spacing:0.5px;">
+            Rincian Penjualan per Cabang Toko
+          </div>
+          <div style="max-height:220px;overflow-y:auto;border:1px solid #E2E8F0;border-radius:6px;">
+            <table style="width:100%;border-collapse:collapse;text-align:left;">
+              <thead>
+                <tr style="background:#F8FAFC;font-size:11px;color:#64748B;font-weight:700;">
+                  <th style="padding:8px 10px;border-bottom:1px solid #E2E8F0;text-align:center;width:35px;">#</th>
+                  <th style="padding:8px 10px;border-bottom:1px solid #E2E8F0;">Nama Toko Cabang</th>
+                  <th style="padding:8px 10px;border-bottom:1px solid #E2E8F0;text-align:center;">Unit Terjual</th>
+                  <th style="padding:8px 10px;border-bottom:1px solid #E2E8F0;text-align:right;">Omzet Penjualan</th>
+                  <th style="padding:8px 10px;border-bottom:1px solid #E2E8F0;text-align:center;">Kontribusi</th>
+                </tr>
+              </thead>
+              <tbody>${rowsHtml}</tbody>
+            </table>
+          </div>
+        </div>
+      `;
+
+      if (!$$("win_product_sales_detail")) {
+        webix.ui({
+          view: "window",
+          id: "win_product_sales_detail",
+          head: {
+            view: "toolbar",
+            margin: -4,
+            cols: [
+              { view: "label", label: "RINCIAN PENJUALAN PRODUK PER CABANG TOKO" },
+              { view: "icon", icon: "wxi-close", click: () => $$("win_product_sales_detail").hide() }
             ]
           },
+          modal: true,
+          position: "center",
+          width: 640,
+          body: {
+            padding: 14,
+            rows: [
+              { id: "disp_product_sales_detail_body", template: obj => obj.html || "", autoheight: true },
+              { height: 10 },
+              {
+                cols: [
+                  {},
+                  { view: "button", value: "TUTUP", width: 100, click: () => $$("win_product_sales_detail").hide() }
+                ]
+              }
+            ]
+          }
+        });
+      }
 
-          // Cells Multiview
+      $$("disp_product_sales_detail_body").setValues({ html: modalHtml });
+      $$("win_product_sales_detail").show();
+    }
+
+    // Modal Detail Produk & Promo Aktif Terkait
+    function showProductDetailModal(prodId) {
+      const prod = cachedProducts.find(p => p._id === prodId);
+      if (!prod) return;
+
+      // Cari promo aktif yang melibatkan produk ini (conditions, involved_product_ids, atau reward)
+      const relatedPromos = cachedPromotions.filter(pr => {
+        if (!pr.is_active) return false;
+
+        // 1. Cek involved_product_ids
+        if (pr.involved_product_ids && Array.isArray(pr.involved_product_ids) && pr.involved_product_ids.includes(prodId)) {
+          return true;
+        }
+
+        // 2. Cek conditions
+        const inConditions = (pr.conditions || []).some(ci => ci.product_id === prodId);
+        if (inConditions) return true;
+
+        // 3. Cek condition_items (dukungan variasi field)
+        const inCondItems = (pr.condition_items || []).some(ci => ci.product_id === prodId);
+        if (inCondItems) return true;
+
+        // 4. Cek reward
+        const rew = pr.reward || {};
+        if (rew.target_product_id === prodId || rew.product_id === prodId) return true;
+        const inFree = (rew.free_items || []).some(fi => fi.product_id === prodId);
+        if (inFree) return true;
+
+        return false;
+      });
+
+      const catName = (cachedCategories.find(c => c._id === prod.category_id) || {}).category_name || "-";
+      const hpp = Number(prod.average_cost) || 0;
+      const basePrice = Number(prod.base_price) || 0;
+      const marginRp = basePrice - hpp;
+      const marginPct = basePrice > 0 ? Math.round((marginRp / basePrice) * 100) : 0;
+
+      let promoRowsHtml = "";
+      if (relatedPromos.length > 0) {
+        relatedPromos.forEach((p, idx) => {
+          const tier = p.priority_tier || p.tier || 1;
+          const tierClass = tier === 1 ? "tier-1" : (tier === 2 ? "tier-2" : "tier-3");
+          const tierLabel = tier === 1 ? "Tier 1: Combo" : (tier === 2 ? "Tier 2: Grosir" : "Tier 3: Diskon");
+          promoRowsHtml += `
+            <tr>
+              <td style="padding:8px 10px;border-bottom:1px solid #F1F5F9;text-align:center;font-size:12px;color:#64748B;">${idx + 1}</td>
+              <td style="padding:8px 10px;border-bottom:1px solid #F1F5F9;font-weight:700;color:#0F172A;font-size:12px;">${escapeHtml(p.promo_name)}</td>
+              <td style="padding:8px 10px;border-bottom:1px solid #F1F5F9;text-align:center;"><span class="tier-badge ${tierClass}">${tierLabel}</span></td>
+              <td style="padding:8px 10px;border-bottom:1px solid #F1F5F9;font-size:11px;color:#475569;">${escapeHtml((p.valid_from || "").slice(0, 10))} s/d ${escapeHtml((p.valid_until || "").slice(0, 10))}</td>
+            </tr>
+          `;
+        });
+      } else {
+        promoRowsHtml = `
+          <tr>
+            <td colspan="4" style="padding:16px;text-align:center;color:#16A34A;background:#F0FDF4;font-size:12px;font-weight:700;">
+              ✅ Belum Ada Promo Terikat (Produk ini bebas didaftarkan ke promosi baru).
+            </td>
+          </tr>
+        `;
+      }
+
+      const modalHtml = `
+        <div style="font-family:sans-serif;padding:4px;">
+          <div style="background:#F8FAFC;border:1px solid #E2E8F0;border-radius:6px;padding:12px 16px;margin-bottom:14px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <div>
+                <span style="font-size:11px;color:#64748B;font-weight:700;letter-spacing:0.5px;">SKU / BARCODE: ${escapeHtml(prod.barcode || prod._id)}</span>
+                <div style="font-size:16px;font-weight:800;color:#0F172A;margin-top:2px;">${escapeHtml(prod.product_name)}</div>
+                <div style="font-size:12px;color:#475569;margin-top:2px;">Kategori: <strong>${escapeHtml(catName)}</strong></div>
+              </div>
+              <span class="status-badge ${prod.is_active ? 'status-active' : 'status-inactive'}">
+                ${prod.is_active ? 'AKTIF' : 'NONAKTIF'}
+              </span>
+            </div>
+          </div>
+
+          <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:14px;">
+            <div style="background:#FFFFFF;border:1px solid #E2E8F0;border-radius:6px;padding:10px 12px;text-align:center;">
+              <div style="font-size:10px;font-weight:700;color:#64748B;text-transform:uppercase;">HPP PUSAT (MODAL)</div>
+              <div style="font-size:15px;font-weight:800;color:#1E293B;margin-top:3px;font-family:monospace;">${formatRupiah(hpp)}</div>
+            </div>
+            <div style="background:#FFFFFF;border:1px solid #E2E8F0;border-radius:6px;padding:10px 12px;text-align:center;">
+              <div style="font-size:10px;font-weight:700;color:#64748B;text-transform:uppercase;">HARGA JUAL BASE</div>
+              <div style="font-size:15px;font-weight:800;color:#ED1C24;margin-top:3px;font-family:monospace;">${formatRupiah(basePrice)}</div>
+            </div>
+            <div style="background:#F0FDF4;border:1px solid #BBF7D0;border-radius:6px;padding:10px 12px;text-align:center;">
+              <div style="font-size:10px;font-weight:700;color:#166534;text-transform:uppercase;">MARGIN LABA</div>
+              <div style="font-size:15px;font-weight:800;color:#15803D;margin-top:3px;">${marginPct}% (${formatRupiah(marginRp)})</div>
+            </div>
+          </div>
+
+          <div style="font-size:12px;font-weight:800;color:#0F172A;margin-bottom:6px;text-transform:uppercase;letter-spacing:0.5px;">
+            Daftar Promo & Bundling Aktif yang Melibatkan Produk Ini
+          </div>
+          <div style="max-height:180px;overflow-y:auto;border:1px solid #E2E8F0;border-radius:6px;">
+            <table style="width:100%;border-collapse:collapse;font-size:12px;">
+              <thead>
+                <tr style="background:#F1F5F9;color:#475569;font-size:11px;font-weight:700;">
+                  <th style="padding:7px 10px;width:30px;text-align:center;">#</th>
+                  <th style="padding:7px 10px;text-align:left;">Nama Program Promosi</th>
+                  <th style="padding:7px 10px;width:110px;text-align:center;">Tier Promo</th>
+                  <th style="padding:7px 10px;width:160px;text-align:left;">Masa Berlaku</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${promoRowsHtml}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+
+      if (!$$("win_product_detail")) {
+        webix.ui({
+          view: "window",
+          id: "win_product_detail",
+          head: "DETAIL PRODUK & STATUS PROMOSI",
+          modal: true,
+          close: true,
+          position: "center",
+          width: 580,
+          body: {
+            padding: 14,
+            rows: [
+              { id: "disp_product_detail_body", template: obj => obj.html || "", autoheight: true, data: { html: modalHtml } },
+              { height: 10 },
+              {
+                cols: [
+                  {},
+                  {
+                    view: "button",
+                    value: "TUTUP",
+                    width: 100,
+                    click: () => $$("win_product_detail").hide()
+                  }
+                ]
+              }
+            ]
+          }
+        });
+      }
+
+      $$("disp_product_detail_body").setValues({ html: modalHtml });
+      $$("win_product_detail").show();
+    }
+
+    // Modal Detail Promo & Rincian Penggunaan
+    function showPromoDetailModal(promoId) {
+      const p = cachedPromotions.find(pr => pr._id === promoId);
+      if (!p) return;
+
+      const tier = p.priority_tier || p.tier || 1;
+      const tierLabel = tier === 1 ? "Tier 1: Combo / Bundling" : (tier === 2 ? "Tier 2: Grosir / Beli X Dapat Y" : "Tier 3: Diskon Langsung");
+
+      // Rincian cabang
+      let storeBreakdownRows = "";
+      const sbList = p.store_breakdown_list || (p.store_breakdown ? Object.values(p.store_breakdown) : []);
+      if (sbList.length > 0) {
+        sbList.forEach(st => {
+          storeBreakdownRows += `
+            <tr>
+              <td style="padding:6px 10px;border-bottom:1px solid #F1F5F9;font-weight:600;color:#0F172A;">${escapeHtml(st.store_name || st.store_id)}</td>
+              <td style="padding:6px 10px;border-bottom:1px solid #F1F5F9;text-align:center;font-weight:700;">${st.times_used}x</td>
+              <td style="padding:6px 10px;border-bottom:1px solid #F1F5F9;text-align:right;font-family:monospace;font-weight:700;color:#ED1C24;">${formatRupiah(st.discount_amount)}</td>
+            </tr>
+          `;
+        });
+      } else {
+        storeBreakdownRows = `<tr><td colspan="3" style="padding:12px;text-align:center;color:#94A3B8;">Belum ada riwayat transaksi yang menggunakan promo ini.</td></tr>`;
+      }
+
+      const modalHtml = `
+        <div style="font-family:sans-serif;padding:4px;">
+          <div style="background:#F8FAFC;border:1px solid #E2E8F0;border-radius:6px;padding:12px 16px;margin-bottom:12px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <div>
+                <span class="tier-badge tier-${tier}">${tierLabel}</span>
+                <div style="font-size:16px;font-weight:800;color:#0F172A;margin-top:4px;">${escapeHtml(p.promo_name)}</div>
+                <div style="font-size:12px;color:#64748B;margin-top:2px;">Masa Berlaku: <strong>${escapeHtml((p.valid_from || '').slice(0, 10))} s/d ${escapeHtml((p.valid_until || '').slice(0, 10))}</strong></div>
+              </div>
+              <span class="status-badge ${p.is_active ? 'status-active' : 'status-inactive'}">${p.is_active ? 'AKTIF' : 'NONAKTIF'}</span>
+            </div>
+          </div>
+
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px;">
+            <div style="background:#FEF2F2;border:1px solid #FECACA;border-radius:6px;padding:12px;text-align:center;">
+              <div style="font-size:11px;font-weight:700;color:#991B1B;text-transform:uppercase;">TOTAL PENGGUNAAN</div>
+              <div style="font-size:22px;font-weight:900;color:#ED1C24;margin-top:2px;">${p.times_used || 0}x</div>
+              <div style="font-size:10px;color:#B91C1C;">Di seluruh cabang toko</div>
+            </div>
+            <div style="background:#F0FDF4;border:1px solid #BBF7D0;border-radius:6px;padding:12px;text-align:center;">
+              <div style="font-size:11px;font-weight:700;color:#166534;text-transform:uppercase;">SENJANG HARGA / DISKON TOTAL</div>
+              <div style="font-size:20px;font-weight:900;color:#15803D;margin-top:2px;font-family:monospace;">${formatRupiah(p.total_discount_amount || 0)}</div>
+              <div style="font-size:10px;color:#15803D;">Total penghematan pembeli</div>
+            </div>
+          </div>
+
+          <div style="font-size:12px;font-weight:800;color:#0F172A;margin-bottom:6px;text-transform:uppercase;">Performa Penggunaan per Toko Cabang</div>
+          <div style="max-height:160px;overflow-y:auto;border:1px solid #E2E8F0;border-radius:6px;">
+            <table style="width:100%;border-collapse:collapse;font-size:12px;">
+              <thead>
+                <tr style="background:#F1F5F9;color:#475569;font-size:11px;font-weight:700;">
+                  <th style="padding:6px 10px;text-align:left;">Nama Cabang Toko</th>
+                  <th style="padding:6px 10px;width:90px;text-align:center;">Digunakan</th>
+                  <th style="padding:6px 10px;width:140px;text-align:right;">Senjang Harga</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${storeBreakdownRows}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+
+      if (!$$("win_promo_detail")) {
+        webix.ui({
+          view: "window",
+          id: "win_promo_detail",
+          head: "DETAIL & ANALITIK PENGGUNAAN PROMOSI",
+          modal: true,
+          close: true,
+          position: "center",
+          width: 560,
+          body: {
+            padding: 14,
+            rows: [
+              { id: "disp_promo_detail_body", template: obj => obj.html || "", autoheight: true, data: { html: modalHtml } },
+              { height: 10 },
+              {
+                cols: [
+                  {},
+                  {
+                    view: "button",
+                    value: "TUTUP",
+                    width: 100,
+                    click: () => $$("win_promo_detail").hide()
+                  }
+                ]
+              }
+            ]
+          }
+        });
+      }
+
+      $$("disp_promo_detail_body").setValues({ html: modalHtml });
+      $$("win_promo_detail").show();
+    }
+
+    // Modal Detail Voucher
+    function showVoucherDetailModal(vchCode) {
+      const v = cachedVouchers.find(vc => vc._id === vchCode || vc.voucher_code === vchCode);
+      if (!v) return;
+
+      const quotaStr = v.quota ? `${v.quota}x` : "Unlimited (Tanpa Batas)";
+      const usedPct = v.quota ? Math.min(100, Math.round((v.used_count / v.quota) * 100)) : "-";
+      const discStr = v.discount_type === "PERCENTAGE" ? `${v.discount_value}%` : formatRupiah(v.discount_value);
+
+      const modalHtml = `
+        <div style="font-family:sans-serif;padding:4px;">
+          <div style="background:#F8FAFC;border:1px solid #E2E8F0;border-radius:6px;padding:12px 16px;margin-bottom:12px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <div>
+                <span style="font-size:11px;font-weight:700;color:#64748B;letter-spacing:0.5px;">KAMPANYE: ${escapeHtml(v.campaign_name)}</span>
+                <div style="font-size:20px;font-weight:900;color:#0F172A;font-family:monospace;letter-spacing:1px;margin-top:3px;">${escapeHtml(v.voucher_code || v._id)}</div>
+                <div style="font-size:11px;color:#475569;margin-top:2px;">Tipe: <strong>${v.generation_type || 'GLOBAL'}</strong></div>
+              </div>
+              <span class="status-badge ${v.is_active ? 'status-active' : 'status-inactive'}">${v.is_active ? 'AKTIF' : 'NONAKTIF'}</span>
+            </div>
+          </div>
+
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px;">
+            <div style="background:#FFFFFF;border:1px solid #E2E8F0;border-radius:6px;padding:10px 12px;">
+              <div style="font-size:11px;font-weight:700;color:#64748B;">NILAI POTONGAN VOUCHER</div>
+              <div style="font-size:18px;font-weight:900;color:#ED1C24;margin-top:2px;font-family:monospace;">${discStr}</div>
+              <div style="font-size:10px;color:#94A3B8;margin-top:2px;">Min. Belanja: ${formatRupiah(v.min_purchase || 0)}</div>
+            </div>
+            <div style="background:#FFFFFF;border:1px solid #E2E8F0;border-radius:6px;padding:10px 12px;">
+              <div style="font-size:11px;font-weight:700;color:#64748B;">STATUS KUOTA TERPAKAI</div>
+              <div style="font-size:18px;font-weight:900;color:#0F172A;margin-top:2px;">${v.used_count || 0} / ${quotaStr}</div>
+              <div style="font-size:10px;color:#166534;margin-top:2px;">Tingkat Penyerapan: ${usedPct}%</div>
+            </div>
+          </div>
+
+          <div style="background:#FAFAFA;border:1px solid #E2E8F0;border-radius:6px;padding:10px 12px;font-size:12px;color:#475569;">
+            <div>Periode Berlaku: <strong>${escapeHtml((v.valid_from || '').slice(0, 10))} s/d ${escapeHtml((v.valid_until || '').slice(0, 10))}</strong></div>
+            <div style="font-size:11px;color:#94A3B8;margin-top:2px;">Dibuat pada: ${escapeHtml((v.created_at || '').slice(0, 19).replace('T', ' '))}</div>
+          </div>
+        </div>
+      `;
+
+      if (!$$("win_voucher_detail")) {
+        webix.ui({
+          view: "window",
+          id: "win_voucher_detail",
+          head: "DETAIL VOUCHER BELANJA",
+          modal: true,
+          close: true,
+          position: "center",
+          width: 520,
+          body: {
+            padding: 14,
+            rows: [
+              { id: "disp_voucher_detail_body", template: obj => obj.html || "", autoheight: true, data: { html: modalHtml } },
+              { height: 10 },
+              {
+                cols: [
+                  {},
+                  {
+                    view: "button",
+                    value: "TUTUP",
+                    width: 100,
+                    click: () => $$("win_voucher_detail").hide()
+                  }
+                ]
+              }
+            ]
+          }
+        });
+      }
+
+      $$("disp_voucher_detail_body").setValues({ html: modalHtml });
+      $$("win_voucher_detail").show();
+    }
+
+    // Helper: Salin 1 kode ke clipboard
+    function copyVoucherCode(code) {
+      if (!code) return;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(code).then(() => {
+          webix.message({ type: "success", text: `Kode '${code}' berhasil disalin ke clipboard!` });
+        }).catch(() => fallbackCopy(code));
+      } else {
+        fallbackCopy(code);
+      }
+    }
+
+    // Helper: Salin semua kode kampanye ke clipboard
+    function copyAllCampaignVoucherCodes(campaignName) {
+      const coupons = cachedVouchers.filter(v => v.campaign_name === campaignName);
+      if (coupons.length === 0) return;
+      const codesText = coupons.map(v => v.voucher_code || v._id).join("\n");
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(codesText).then(() => {
+          webix.message({ type: "success", text: `${coupons.length} kode voucher kampanye '${campaignName}' berhasil disalin!` });
+        }).catch(() => fallbackCopy(codesText));
+      } else {
+        fallbackCopy(codesText);
+      }
+    }
+
+    function fallbackCopy(text) {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand("copy");
+        webix.message({ type: "success", text: "Kode voucher berhasil disalin!" });
+      } catch (e) {
+        webix.message({ type: "error", text: "Gagal menyalin kode voucher otomatis." });
+      }
+      document.body.removeChild(ta);
+    }
+
+    // Modal Rincian Daftar Voucher Massal (Buka Saat Double-Click Kampanye Massal)
+    let currentViewingBulkCampaign = null;
+
+    function showBulkCampaignVouchersModal(campaignName) {
+      if (!campaignName) return;
+      currentViewingBulkCampaign = campaignName;
+
+      const coupons = cachedVouchers.filter(v => v.campaign_name === campaignName);
+      if (coupons.length === 0) {
+        webix.message({ type: "error", text: "Data kupon untuk kampanye ini tidak ditemukan." });
+        return;
+      }
+
+      const firstV = coupons[0] || {};
+      const totalCount = coupons.length;
+      const usedCount = coupons.filter(v => (v.used_count || 0) > 0).length;
+      const availCount = coupons.filter(v => (v.used_count || 0) === 0 && v.is_active).length;
+      const discStr = firstV.discount_type === "PERCENTAGE" ? `${firstV.discount_value}%` : formatRupiah(firstV.discount_value);
+      const minSpendStr = formatRupiah(firstV.min_purchase || 0);
+
+      const headerSummaryHtml = `
+        <div style="background:#F8FAFC;border:1px solid #E2E8F0;border-radius:6px;padding:12px 16px;margin-bottom:10px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+            <div>
+              <span class="tier-badge tier-2">KAMPANYE VOUCHER MASSAL</span>
+              <div style="font-size:18px;font-weight:900;color:#0F172A;margin-top:2px;">${escapeHtml(campaignName)}</div>
+              <div style="font-size:12px;color:#64748B;margin-top:2px;">
+                Min. Belanja: <strong>${minSpendStr}</strong> | Potongan: <strong style="color:#ED1C24;">${discStr}</strong>
+              </div>
+            </div>
+            <div style="display:flex;gap:8px;">
+              <button type="button" class="btn-logout-head" onclick="copyAllCampaignVoucherCodes('${escapeHtml(campaignName)}')">📋 SALIN SEMUA KODE (${totalCount})</button>
+              <button type="button" class="btn-action-deact" onclick="confirmDeactivateVoucherCampaign('${escapeHtml(campaignName)}')">NONAKTIFKAN KAMPANYE</button>
+            </div>
+          </div>
+
+          <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;">
+            <div style="background:#FFFFFF;border:1px solid #E2E8F0;border-radius:4px;padding:8px 12px;text-align:center;">
+              <div style="font-size:10px;font-weight:700;color:#64748B;">TOTAL KUPON DIBUAT</div>
+              <div style="font-size:18px;font-weight:900;color:#0F172A;">${totalCount}</div>
+            </div>
+            <div style="background:#F0FDF4;border:1px solid #BBF7D0;border-radius:4px;padding:8px 12px;text-align:center;">
+              <div style="font-size:10px;font-weight:700;color:#166534;">TERSEDIA (BELUM PAKAI)</div>
+              <div style="font-size:18px;font-weight:900;color:#15803D;">${availCount}</div>
+            </div>
+            <div style="background:#FEF2F2;border:1px solid #FECACA;border-radius:4px;padding:8px 12px;text-align:center;">
+              <div style="font-size:10px;font-weight:700;color:#991B1B;">SUDAH DIGUNAKAN</div>
+              <div style="font-size:18px;font-weight:900;color:#DC2626;">${usedCount}</div>
+            </div>
+          </div>
+        </div>
+      `;
+
+      if (!$$("win_bulk_vouchers")) {
+        webix.ui({
+          view: "window",
+          id: "win_bulk_vouchers",
+          head: "RINCIAN KODE VOUCHER MASSAL (DOUBLE-CLICK)",
+          modal: true,
+          close: true,
+          position: "center",
+          width: 740,
+          height: 560,
+          body: {
+            padding: 14,
+            rows: [
+              {
+                id: "disp_bulk_vouchers_header",
+                template: obj => obj.html || "",
+                autoheight: true,
+                data: { html: headerSummaryHtml }
+              },
+              {
+                height: 38,
+                cols: [
+                  {
+                    view: "search",
+                    id: "search_bulk_modal",
+                    placeholder: "Cari kode voucher spesifik...",
+                    width: 280,
+                    on: {
+                      onTimedKeyPress: function () {
+                        const val = this.getValue().toLowerCase();
+                        $$("datatable_bulk_coupons").filter(obj => (obj.voucher_code || "").toLowerCase().includes(val));
+                      }
+                    }
+                  },
+                  {},
+                  {
+                    view: "button",
+                    value: "TUTUP",
+                    width: 100,
+                    click: () => $$("win_bulk_vouchers").hide()
+                  }
+                ]
+              },
+              { height: 6 },
+              {
+                view: "datatable",
+                id: "datatable_bulk_coupons",
+                borderless: true,
+                headerRowHeight: 32,
+                rowHeight: 38,
+                columns: [
+                  { id: "idx", header: "#", width: 45, css: { "text-align": "center", "color": "#64748B" } },
+                  { id: "voucher_code", header: "Kode Voucher Unik", fillspace: 2, css: { "font-weight": "800", "font-family": "monospace", "color": "#0F172A" } },
+                  {
+                    id: "status_badge",
+                    header: "Status Kupon",
+                    width: 170,
+                    css: { "text-align": "center" },
+                    template: function (obj) {
+                      if (!obj.is_active) {
+                        return `<span class="status-badge status-inactive">NONAKTIF</span>`;
+                      }
+                      if ((obj.used_count || 0) > 0) {
+                        return `<span class="status-badge" style="background:#E2E8F0;color:#475569;">SUDAH DIPAKAI (1x)</span>`;
+                      }
+                      return `<span class="status-badge status-active">TERSEDIA (BELUM PAKAI)</span>`;
+                    }
+                  },
+                  {
+                    id: "created_at",
+                    header: "Dibuat Pada",
+                    width: 130,
+                    template: obj => (obj.created_at || "").slice(0, 10)
+                  },
+                  {
+                    id: "actions",
+                    header: "Aksi",
+                    width: 150,
+                    css: { "text-align": "center" },
+                    template: function (obj) {
+                      return `
+                        <button class="btn-action-edit" onclick="copyVoucherCode('${obj.voucher_code}')">SALIN</button>
+                        ${obj.is_active ? `<button class="btn-action-deact" onclick="confirmDeactivateVoucher('${obj.voucher_code}')">NONAKTIF</button>` : ''}
+                      `;
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        });
+      }
+
+      $$("disp_bulk_vouchers_header").setValues({ html: headerSummaryHtml });
+      const indexedCoupons = coupons.map((c, i) => ({ ...c, idx: i + 1 }));
+      $$("datatable_bulk_coupons").clearAll();
+      $$("datatable_bulk_coupons").parse(indexedCoupons);
+      if ($$("search_bulk_modal")) $$("search_bulk_modal").setValue("");
+      $$("win_bulk_vouchers").show();
+    }
+
+    // ==========================================
+    // 4. WEBIX MAIN UI INITIALIZATION
+    // ==========================================
+    webix.ready(function () {
+      webix.ui({
+        container: "webix-main-container",
+        rows: [
           {
+            view: "multiview",
+            id: "admin_multiview",
+            animate: false,
             cells: [
               // ==========================================
-              // TAB 1: CABANG TOKO
+              // MENU 1: DASHBOARD & LAPORAN ANTAR TOKO
               // ==========================================
               {
-                id: "tab_stores",
+                id: "menu_dashboard",
+                padding: 16,
+                rows: [
+                  // 4 Metric Cards (Clickable Quick Links)
+                  {
+                    height: 105,
+                    cols: [
+                      {
+                        template: function () {
+                          return `
+                            <div class="metric-card-link" onclick="switchNav('menu_produk')">
+                              <div class="metric-card-title">
+                                <span>JUMLAH SKU PRODUK</span>
+                                <svg style="width:14px;height:14px;stroke:#94A3B8;" viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+                              </div>
+                              <div class="metric-card-value" id="val_sku_count">-</div>
+                              <div class="metric-card-sub">Katalog Nasional Aktif &rarr;</div>
+                            </div>
+                          `;
+                        },
+                        borderless: true
+                      },
+                      { width: 12 },
+                      {
+                        template: function () {
+                          return `
+                            <div class="metric-card-link" onclick="switchNav('menu_kategori')">
+                              <div class="metric-card-title">
+                                <span>TOTAL KATEGORI</span>
+                                <svg style="width:14px;height:14px;stroke:#94A3B8;" viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+                              </div>
+                              <div class="metric-card-value" id="val_cat_count">-</div>
+                              <div class="metric-card-sub">Kategori Aktif &rarr;</div>
+                            </div>
+                          `;
+                        },
+                        borderless: true
+                      },
+                      { width: 12 },
+                      {
+                        template: function () {
+                          return `
+                            <div class="metric-card-link" onclick="switchNav('menu_promo')">
+                              <div class="metric-card-title">
+                                <span>PROMOSI AKTIF</span>
+                                <svg style="width:14px;height:14px;stroke:#94A3B8;" viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+                              </div>
+                              <div class="metric-card-value" id="val_promo_count">-</div>
+                              <div class="metric-card-sub">Program Promo Berjalan &rarr;</div>
+                            </div>
+                          `;
+                        },
+                        borderless: true
+                      },
+                      { width: 12 },
+                      {
+                        template: function () {
+                          return `
+                            <div class="metric-card-link" onclick="switchNav('menu_voucher')">
+                              <div class="metric-card-title">
+                                <span>VOUCHER AKTIF</span>
+                                <svg style="width:14px;height:14px;stroke:#94A3B8;" viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+                              </div>
+                              <div class="metric-card-value" id="val_vch_count">-</div>
+                              <div class="metric-card-sub">Voucher Siap Pakai &rarr;</div>
+                            </div>
+                          `;
+                        },
+                        borderless: true
+                      }
+                    ]
+                  },
+
+                  { height: 12 },
+
+                  // Summary Bar Antar Toko
+                  {
+                    height: 64,
+                    template: function () {
+                      return `
+                        <div class="summary-bar">
+                          <div class="summary-item">
+                            <span class="summary-item-label">TOTAL OMZET RIIL NASIONAL (DIBAYAR CUSTOMER)</span>
+                            <span class="summary-item-val" id="sum_total_rev">Rp 0</span>
+                          </div>
+                          <div class="summary-item" style="text-align:center;">
+                            <span class="summary-item-label">TOTAL TRANSAKSI BERHASIL</span>
+                            <span class="summary-item-val" id="sum_total_trx">0 Struk</span>
+                          </div>
+                          <div class="summary-item" style="text-align:right;">
+                            <span class="summary-item-label">SALES PER CUSTOMER (RATA-RATA BASKET SIZE)</span>
+                            <span class="summary-item-val" style="color:#4ADE80;" id="sum_avg_basket">Rp 0 / Customer</span>
+                          </div>
+                        </div>
+                      `;
+                    },
+                    borderless: true
+                  },
+
+                  // Toolbar Tabel Kinerja Antar Toko
+                  {
+                    height: 38,
+                    cols: [
+                      {
+                        template: "<div style='font-size:13px;font-weight:800;color:#0F172A;line-height:36px;letter-spacing:0.3px;'>LAPORAN PENDAPATAN & BASKET SIZE ANTAR CABANG TOKO</div>",
+                        borderless: true
+                      },
+                      {
+                        view: "segmented",
+                        id: "filter_dash_period",
+                        width: 280,
+                        options: [
+                          { id: "all", value: "Semua" },
+                          { id: "month", value: "Bulan Ini" },
+                          { id: "today", value: "Hari Ini" }
+                        ],
+                        on: {
+                          onChange: function (newVal) {
+                            loadDashboardReport(newVal);
+                          }
+                        }
+                      }
+                    ]
+                  },
+                  { height: 6 },
+
+                  // Datatable Kinerja Antar Toko
+                  {
+                    view: "datatable",
+                    id: "datatable_cross_stores",
+                    borderless: true,
+                    headerRowHeight: 34,
+                    rowHeight: 40,
+                    columns: [
+                      { id: "store_id", header: "ID Cabang", width: 120 },
+                      { id: "store_name", header: "Nama Toko Cabang", fillspace: 2, css: { "font-weight": "700" } },
+                      { id: "city", header: "Kota", width: 130 },
+                      { id: "total_transactions", header: "Total Transaksi", width: 130, css: { "text-align": "center", "font-weight": "700" } },
+                      { id: "total_items_sold", header: "Item Terjual", width: 110, css: { "text-align": "center" } },
+                      {
+                        id: "total_discount_given",
+                        header: "Diskon Diberikan",
+                        width: 140,
+                        css: { "text-align": "right", "color": "#991B1B" },
+                        template: function (obj) { return formatRupiah(obj.total_discount_given); }
+                      },
+                      {
+                        id: "sales_per_customer",
+                        header: "Sales / Customer",
+                        width: 160,
+                        css: { "text-align": "right", "font-weight": "800", "color": "#166534" },
+                        template: function (obj) { return formatRupiah(obj.sales_per_customer); }
+                      },
+                      {
+                        id: "total_revenue",
+                        header: "Omzet Penjualan Riil",
+                        width: 170,
+                        css: { "text-align": "right", "font-weight": "900", "color": "#ED1C24" },
+                        template: function (obj) { return formatRupiah(obj.total_revenue); }
+                      }
+                    ]
+                  }
+                ]
+              },
+
+              // ==========================================
+              // MENU 2: LAPORAN PENJUALAN DETAIL PER-PRODUK
+              // ==========================================
+              {
+                id: "menu_laporan",
+                padding: 16,
+                rows: [
+                  // Filter Toolbar
+                  {
+                    height: 40,
+                    cols: [
+                      {
+                        view: "search",
+                        id: "search_laporan_prod",
+                        placeholder: "Cari produk, SKU, kategori...",
+                        width: 250,
+                        on: {
+                          onTimedKeyPress: function () {
+                            applyProductSalesFilter();
+                          }
+                        }
+                      },
+                      { width: 8 },
+                      {
+                        view: "combo",
+                        id: "filter_laporan_store",
+                        placeholder: "Semua Cabang",
+                        width: 200,
+                        options: [{ id: "all", value: "Semua Toko Cabang" }],
+                        value: "all",
+                        on: {
+                          onChange: function () {
+                            loadProductSalesReport();
+                          }
+                        }
+                      },
+                      { width: 8 },
+                      {
+                        view: "segmented",
+                        id: "filter_laporan_period",
+                        width: 230,
+                        options: [
+                          { id: "all", value: "Semua" },
+                          { id: "month", value: "Bulan Ini" },
+                          { id: "today", value: "Hari Ini" }
+                        ],
+                        value: "all",
+                        on: {
+                          onChange: function () {
+                            loadProductSalesReport();
+                          }
+                        }
+                      },
+                      { width: 8 },
+                      {
+                        view: "combo",
+                        id: "filter_laporan_sort",
+                        width: 230,
+                        options: [
+                          { id: "qty_desc", value: "Terbanyak Pembelian (Qty ↓)" },
+                          { id: "qty_asc", value: "Terendah Pembelian (Qty ↑)" },
+                          { id: "rev_desc", value: "Omzet Tertinggi (Rp ↓)" },
+                          { id: "profit_desc", value: "Margin Terbesar (Rp ↓)" },
+                          { id: "margin_pct_desc", value: "Margin % Tertinggi (↓)" }
+                        ],
+                        value: "qty_desc",
+                        on: {
+                          onChange: function () {
+                            applyProductSalesFilter();
+                          }
+                        }
+                      },
+                      {},
+                      {
+                        view: "button",
+                        value: "🔄 REFRESH",
+                        width: 110,
+                        click: function () {
+                          loadProductSalesReport();
+                        }
+                      }
+                    ]
+                  },
+                  { height: 8 },
+
+                  // 4 Summary Metric Ribbon Laporan
+                  {
+                    height: 64,
+                    template: function () {
+                      return `
+                        <div class="summary-bar" style="padding:10px 18px;">
+                          <div class="summary-item">
+                            <span class="summary-item-label">TOTAL UNIT TERJUAL</span>
+                            <span class="summary-item-val" id="sum_lap_qty">0 Unit</span>
+                          </div>
+                          <div class="summary-item">
+                            <span class="summary-item-label">TOTAL OMZET KOTOR (PENJUALAN)</span>
+                            <span class="summary-item-val" style="color:#ED1C24;" id="sum_lap_rev">Rp 0</span>
+                          </div>
+                          <div class="summary-item">
+                            <span class="summary-item-label">TOTAL MODAL HPP (COGS PUSAT)</span>
+                            <span class="summary-item-val" style="color:#94A3B8;" id="sum_lap_cogs">Rp 0</span>
+                          </div>
+                          <div class="summary-item" style="text-align:right;">
+                            <span class="summary-item-label">TOTAL LABA KOTOR (MARGIN NASIONAL)</span>
+                            <span class="summary-item-val" style="color:#4ADE80;" id="sum_lap_profit">Rp 0 (0%)</span>
+                          </div>
+                        </div>
+                      `;
+                    },
+                    borderless: true
+                  },
+                  { height: 6 },
+
+                  // Datatable Laporan Penjualan Per-Produk
+                  {
+                    view: "datatable",
+                    id: "datatable_product_sales",
+                    borderless: true,
+                    headerRowHeight: 34,
+                    rowHeight: 40,
+                    columns: [
+                      { id: "barcode", header: "SKU / Barcode", width: 135, css: { "font-family": "monospace", "color": "#0F172A" } },
+                      {
+                        id: "product_name",
+                        header: "Nama Produk (Klik 2x Rincian Toko)",
+                        fillspace: 2,
+                        css: { "font-weight": "700" },
+                        template: function (obj) {
+                          return `${escapeHtml(obj.product_name)} <span style="color:#ED1C24;font-size:11px;font-weight:600;cursor:pointer;">[Rincian Toko &rarr;]</span>`;
+                        }
+                      },
+                      { id: "category_name", header: "Kategori", width: 120 },
+                      {
+                        id: "average_cost",
+                        header: "HPP Pusat (Modal)",
+                        width: 135,
+                        css: { "text-align": "right", "font-family": "monospace", "color": "#64748B" },
+                        template: obj => formatRupiah(obj.average_cost)
+                      },
+                      {
+                        id: "base_price",
+                        header: "Harga Base",
+                        width: 125,
+                        css: { "text-align": "right", "font-family": "monospace" },
+                        template: obj => formatRupiah(obj.base_price)
+                      },
+                      {
+                        id: "total_qty_sold",
+                        header: "Qty Terjual",
+                        width: 115,
+                        css: { "text-align": "center", "font-weight": "800", "font-size": "13px" },
+                        template: function (obj) {
+                          const badgeClass = obj.total_qty_sold > 0 ? "status-active" : "status-inactive";
+                          return `<span class="status-badge ${badgeClass}">${(obj.total_qty_sold || 0).toLocaleString("id-ID")} Unit</span>`;
+                        }
+                      },
+                      {
+                        id: "total_revenue",
+                        header: "Omzet Penjualan",
+                        width: 155,
+                        css: { "text-align": "right", "font-weight": "800", "color": "#ED1C24", "font-family": "monospace" },
+                        template: obj => formatRupiah(obj.total_revenue)
+                      },
+                      {
+                        id: "total_cogs",
+                        header: "Total Modal HPP",
+                        width: 135,
+                        css: { "text-align": "right", "color": "#64748B", "font-family": "monospace" },
+                        template: obj => formatRupiah(obj.total_cogs)
+                      },
+                      {
+                        id: "gross_profit",
+                        header: "Total Margin (Laba)",
+                        width: 150,
+                        css: { "text-align": "right", "font-weight": "800", "color": "#166534", "font-family": "monospace" },
+                        template: obj => formatRupiah(obj.gross_profit)
+                      },
+                      {
+                        id: "margin_pct",
+                        header: "Margin %",
+                        width: 100,
+                        css: { "text-align": "center", "font-weight": "800" },
+                        template: function (obj) {
+                          const p = obj.margin_pct || 0;
+                          const color = p >= 40 ? "#16A34A" : (p >= 20 ? "#D97706" : "#DC2626");
+                          return `<span style="color:${color};font-weight:800;">${p}%</span>`;
+                        }
+                      },
+                      {
+                        id: "actions",
+                        header: "Aksi",
+                        width: 110,
+                        css: { "text-align": "center" },
+                        template: function (obj) {
+                          return `<button class="btn-action-edit" onclick="showProductSalesDetailModal('${obj.product_id}')">RINCIAN</button>`;
+                        }
+                      }
+                    ],
+                    on: {
+                      onItemDblClick: function (id) {
+                        const item = this.getItem(id);
+                        if (item && item.product_id) {
+                          showProductSalesDetailModal(item.product_id);
+                        }
+                      }
+                    }
+                  }
+                ]
+              },
+
+              // ==========================================
+              // MENU 2: KATEGORI PRODUK
+              // ==========================================
+              {
+                id: "menu_kategori",
                 padding: 16,
                 rows: [
                   {
                     height: 40,
                     cols: [
-                      { template: "<div style='font-size:14px;font-weight:700;'>DAFTAR CABANG RITEL NASIONAL</div>", borderless: true },
+                      {
+                        view: "search",
+                        id: "search_category",
+                        placeholder: "Cari nama kategori...",
+                        width: 280,
+                        on: {
+                          onTimedKeyPress: function () {
+                            const val = this.getValue().toLowerCase();
+                            $$("datatable_categories").filter(obj => (obj.category_name || "").toLowerCase().includes(val));
+                          }
+                        }
+                      },
+                      {},
                       {
                         view: "button",
-                        value: "+ TAMBAH CABANG BARU",
-                        width: 190,
-                        css: "webix_primary",
-                        click: function() {
-                          webix.message("Fitur penambahan cabang khusus SYS_ADMIN via API.");
+                        value: "+ TAMBAH KATEGORI BARU",
+                        width: 210,
+                        css: "btn-alfa-solid",
+                        click: function () {
+                          openCategoryModal();
                         }
                       }
                     ]
@@ -197,87 +2020,447 @@
                   { height: 8 },
                   {
                     view: "datatable",
-                    id: "table_stores",
+                    id: "datatable_categories",
+                    borderless: true,
                     headerRowHeight: 34,
                     rowHeight: 40,
                     columns: [
-                      { id: "id", header: "ID CABANG", width: 140 },
-                      { id: "name", header: "NAMA TOKO", fillspace: true },
-                      { id: "city", header: "KOTA", width: 140 },
-                      { id: "phone", header: "TELEPON", width: 140 },
-                      { id: "status", header: "STATUS", width: 120, template: function(obj) {
-                        return `<span style="color:#16A34A;font-weight:700;">AKTIF</span>`;
-                      }}
-                    ],
-                    data: [
-                      { id: "STR-JKT-001", name: "Cabang Sudirman Jakarta", city: "Jakarta", phone: "021-5551234", status: true },
-                      { id: "STR-BYL-001", name: "Cabang Boyolali", city: "Boyolali", phone: "0276-321456", status: true },
-                      { id: "STR-SBY-001", name: "Cabang Surabaya Gubeng", city: "Surabaya", phone: "031-7788990", status: true }
+                      { id: "_id", header: "ID Kategori", width: 140 },
+                      { id: "category_name", header: "Nama Kategori", fillspace: true, css: { "font-weight": "700" } },
+                      {
+                        id: "is_active",
+                        header: "Status",
+                        width: 120,
+                        css: { "text-align": "center" },
+                        template: function (obj) {
+                          return `<span class="status-badge ${obj.is_active ? 'status-active' : 'status-inactive'}">${obj.is_active ? 'AKTIF' : 'NONAKTIF'}</span>`;
+                        }
+                      },
+                      {
+                        id: "actions",
+                        header: "Aksi",
+                        width: 160,
+                        css: { "text-align": "center" },
+                        template: function (obj) {
+                          return `
+                            <button class="btn-action-edit" onclick="openCategoryModal('${obj._id}')">EDIT</button>
+                            ${obj.is_active ? `<button class="btn-action-deact" onclick="confirmDeactivateCategory('${obj._id}', '${escapeHtml(obj.category_name)}')">NONAKTIFKAN</button>` : ''}
+                          `;
+                        }
+                      }
                     ]
                   }
                 ]
               },
 
               // ==========================================
-              // TAB 2: KATALOG PRODUK PUSAT
+              // MENU 3: KATALOG & HARGA PRODUK
               // ==========================================
               {
-                id: "tab_products",
+                id: "menu_produk",
                 padding: 16,
                 rows: [
                   {
+                    height: 40,
+                    cols: [
+                      {
+                        view: "search",
+                        id: "search_product",
+                        placeholder: "Cari nama produk atau SKU...",
+                        width: 260,
+                        on: {
+                          onTimedKeyPress: function () {
+                            applyProductFilter();
+                          }
+                        }
+                      },
+                      { width: 8 },
+                      {
+                        view: "combo",
+                        id: "filter_prod_cat",
+                        placeholder: "Semua Kategori",
+                        width: 200,
+                        options: [{ id: "all", value: "Semua Kategori" }],
+                        value: "all",
+                        on: {
+                          onChange: function () {
+                            applyProductFilter();
+                          }
+                        }
+                      },
+                      {},
+                      {
+                        view: "button",
+                        value: "+ TAMBAH PRODUK BARU",
+                        width: 190,
+                        css: "btn-alfa-solid",
+                        click: function () {
+                          openProductModal();
+                        }
+                      }
+                    ]
+                  },
+                  { height: 6 },
+                  {
                     view: "datatable",
-                    id: "table_admin_prods",
+                    id: "datatable_products",
+                    borderless: true,
                     headerRowHeight: 34,
                     rowHeight: 40,
                     columns: [
-                      { id: "id", header: "KODE", width: 140 },
-                      { id: "name", header: "NAMA PRODUK", fillspace: true },
-                      { id: "cat", header: "KATEGORI", width: 120 },
-                      { id: "cost", header: "HPP PUSAT", width: 130, template: function(obj) { return formatRupiah(obj.cost); } },
-                      { id: "price", header: "HARGA JUAL", width: 130, template: function(obj) { return formatRupiah(obj.price); } },
-                      { id: "margin", header: "MARGIN", width: 110, template: function(obj) {
-                        const m = Math.round(((obj.price - obj.cost) / obj.price) * 100);
-                        return `<span style="color:#16A34A;font-weight:700;">${m}%</span>`;
-                      }}
+                      { id: "barcode", header: "SKU / Barcode", width: 140, template: obj => obj.barcode || obj._id },
+                      { id: "product_name", header: "Nama Produk (Klik 2x Detail & Promo)", fillspace: 2, css: { "font-weight": "700" } },
+                      {
+                        id: "category_id",
+                        header: "Kategori",
+                        width: 140,
+                        template: function (obj) {
+                          const c = cachedCategories.find(cat => cat._id === obj.category_id);
+                          return c ? c.category_name : "-";
+                        }
+                      },
+                      {
+                        id: "average_cost",
+                        header: "HPP Pusat (Modal)",
+                        width: 140,
+                        css: { "text-align": "right", "font-family": "monospace" },
+                        template: obj => formatRupiah(obj.average_cost)
+                      },
+                      {
+                        id: "base_price",
+                        header: "Harga Jual Retail",
+                        width: 140,
+                        css: { "text-align": "right", "font-weight": "700", "font-family": "monospace", "color": "#0F172A" },
+                        template: obj => formatRupiah(obj.base_price)
+                      },
+                      {
+                        id: "margin",
+                        header: "Margin (%)",
+                        width: 110,
+                        css: { "text-align": "center", "font-weight": "800", "color": "#166534" },
+                        template: function (obj) {
+                          const cost = Number(obj.average_cost) || 0;
+                          const price = Number(obj.base_price) || 0;
+                          if (price <= 0) return "0%";
+                          const m = Math.round(((price - cost) / price) * 100);
+                          return `${m}%`;
+                        }
+                      },
+                      {
+                        id: "is_active",
+                        header: "Status",
+                        width: 105,
+                        css: { "text-align": "center" },
+                        template: function (obj) {
+                          return `<span class="status-badge ${obj.is_active ? 'status-active' : 'status-inactive'}">${obj.is_active ? 'AKTIF' : 'NONAKTIF'}</span>`;
+                        }
+                      },
+                      {
+                        id: "actions",
+                        header: "Aksi",
+                        width: 160,
+                        css: { "text-align": "center" },
+                        template: function (obj) {
+                          return `
+                            <button class="btn-action-edit" onclick="openProductModal('${obj._id}')">EDIT</button>
+                            ${obj.is_active ? `<button class="btn-action-deact" onclick="confirmDeactivateProduct('${obj._id}', '${escapeHtml(obj.product_name)}')">NONAKTIFKAN</button>` : ''}
+                          `;
+                        }
+                      }
                     ],
-                    data: [
-                      { id: "PROD-KOP-001", name: "Kopi Susu Gula Aren", cat: "Minuman", cost: 8000, price: 18000 },
-                      { id: "PROD-TEH-001", name: "Teh Tarik Melati", cat: "Minuman", cost: 5000, price: 12000 },
-                      { id: "PROD-ROT-001", name: "Roti Coklat Keju", cat: "Makanan", cost: 7000, price: 15000 },
-                      { id: "PROD-CRN-001", name: "Croissant Butter", cat: "Makanan", cost: 10000, price: 22000 },
-                      { id: "PROD-DON-001", name: "Donat Gula Klasik", cat: "Makanan", cost: 4000, price: 10000 }
-                    ]
+                    on: {
+                      onItemDblClick: function (id) {
+                        const item = this.getItem(id);
+                        if (item && item._id) {
+                          showProductDetailModal(item._id);
+                        }
+                      }
+                    }
                   }
                 ]
               },
 
               // ==========================================
-              // TAB 3: PROMOSI & VOUCHER
+              // MENU 4: MANAJEMEN PROMOSI
               // ==========================================
               {
-                id: "tab_promos",
+                id: "menu_promo",
                 padding: 16,
                 rows: [
                   {
+                    height: 40,
+                    cols: [
+                      {
+                        view: "segmented",
+                        id: "filter_promo_status",
+                        width: 220,
+                        options: [
+                          { id: "all", value: "Semua" },
+                          { id: "active", value: "Aktif" },
+                          { id: "inactive", value: "Nonaktif" }
+                        ],
+                        on: { onChange: () => applyPromoFilters() }
+                      },
+                      { width: 8 },
+                      {
+                        view: "combo",
+                        id: "filter_promo_store",
+                        placeholder: "Filter Toko Cabang",
+                        width: 210,
+                        options: [{ id: "all", value: "Semua Toko Cabang" }],
+                        value: "all",
+                        on: { onChange: () => applyPromoFilters() }
+                      },
+                      { width: 8 },
+                      {
+                        view: "combo",
+                        id: "filter_promo_sort",
+                        width: 210,
+                        options: [
+                          { id: "desc", value: "Tingkat Penggunaan (Terbanyak)" },
+                          { id: "asc", value: "Tingkat Penggunaan (Tersedikit)" }
+                        ],
+                        value: "desc",
+                        on: { onChange: () => applyPromoFilters() }
+                      },
+                      {},
+                      {
+                        view: "button",
+                        value: "+ BUAT PROMO BARU",
+                        width: 180,
+                        css: "btn-alfa-solid",
+                        click: function () {
+                          openPromotionModal();
+                        }
+                      }
+                    ]
+                  },
+                  { height: 6 },
+                  {
                     view: "datatable",
-                    id: "table_admin_promos",
+                    id: "datatable_promos",
+                    borderless: true,
                     headerRowHeight: 34,
                     rowHeight: 40,
                     columns: [
-                      { id: "id", header: "KODE PROMO / VOUCHER", width: 180 },
-                      { id: "name", header: "NAMA PROGRAM", fillspace: true },
-                      { id: "tier", header: "TIER", width: 90 },
-                      { id: "discount", header: "NILAI REWARD", width: 160 },
-                      { id: "status", header: "STATUS", width: 120, template: function(obj) {
-                        return `<span style="color:#16A34A;font-weight:700;">AKTIF</span>`;
-                      }}
+                      { id: "_id", header: "ID Promo", width: 140 },
+                      { id: "promo_name", header: "Nama Program (Klik 2x Detail)", fillspace: 2, css: { "font-weight": "700" } },
+                      {
+                        id: "priority_tier",
+                        header: "Tier Promo",
+                        width: 120,
+                        css: { "text-align": "center" },
+                        template: function (obj) {
+                          const t = obj.priority_tier || obj.tier || 1;
+                          const lbl = t === 1 ? "Tier 1: Combo" : (t === 2 ? "Tier 2: Grosir" : "Tier 3: Diskon");
+                          return `<span class="tier-badge tier-${t}">${lbl}</span>`;
+                        }
+                      },
+                      {
+                        id: "valid_period",
+                        header: "Periode Berlaku",
+                        width: 170,
+                        template: obj => `${(obj.valid_from || '').slice(0, 10)} s/d ${(obj.valid_until || '').slice(0, 10)}`
+                      },
+                      {
+                        id: "times_used",
+                        header: "Digunakan",
+                        width: 110,
+                        css: { "text-align": "center", "font-weight": "800", "color": "#0F172A" },
+                        template: obj => (obj.times_used || 0) + "x"
+                      },
+                      {
+                        id: "total_discount_amount",
+                        header: "Senjang Harga (Diskon)",
+                        width: 160,
+                        css: { "text-align": "right", "font-weight": "800", "color": "#ED1C24", "font-family": "monospace" },
+                        template: obj => formatRupiah(obj.total_discount_amount || 0)
+                      },
+                      {
+                        id: "is_active",
+                        header: "Status",
+                        width: 105,
+                        css: { "text-align": "center" },
+                        template: function (obj) {
+                          return `<span class="status-badge ${obj.is_active ? 'status-active' : 'status-inactive'}">${obj.is_active ? 'AKTIF' : 'NONAKTIF'}</span>`;
+                        }
+                      },
+                      {
+                        id: "actions",
+                        header: "Aksi",
+                        width: 160,
+                        css: { "text-align": "center" },
+                        template: function (obj) {
+                          return `
+                            <button class="btn-action-edit" onclick="openPromotionModal('${obj._id}')">EDIT</button>
+                            ${obj.is_active ? `<button class="btn-action-deact" onclick="confirmDeactivatePromotion('${obj._id}', '${escapeHtml(obj.promo_name)}')">NONAKTIFKAN</button>` : ''}
+                          `;
+                        }
+                      }
                     ],
-                    data: [
-                      { id: "PROMO-COMBO-01", name: "Paket Sarapan Kopi + Roti Coklat", tier: "Tier 1", discount: "Diskon Paket Rp 5.000", status: true },
-                      { id: "PROMO-GROSIR-01", name: "Beli 5 Donat Gula Diskon 15%", tier: "Tier 2", discount: "Persentase 15%", status: true },
-                      { id: "VOUCHER-HEMAT10", name: "Voucher Diskon Belanja Ritel", tier: "Tier 4", discount: "Potongan Rp 10.000", status: true }
+                    on: {
+                      onItemDblClick: function (id) {
+                        const item = this.getItem(id);
+                        if (item && item._id) {
+                          showPromoDetailModal(item._id);
+                        }
+                      }
+                    }
+                  }
+                ]
+              },
+
+              // ==========================================
+              // MENU 5: VOUCHER BELANJA
+              // ==========================================
+              {
+                id: "menu_voucher",
+                padding: 16,
+                rows: [
+                  {
+                    height: 40,
+                    cols: [
+                      {
+                        view: "search",
+                        id: "search_voucher",
+                        placeholder: "Cari kode voucher atau campaign...",
+                        width: 280,
+                        on: {
+                          onTimedKeyPress: function () {
+                            const val = this.getValue().toLowerCase();
+                            $$("datatable_vouchers").filter(obj => {
+                              return (obj.voucher_code || "").toLowerCase().includes(val) ||
+                                (obj.campaign_name || "").toLowerCase().includes(val);
+                            });
+                          }
+                        }
+                      },
+                      {},
+                      {
+                        view: "button",
+                        value: "+ BUAT VOUCHER BARU",
+                        width: 190,
+                        css: "btn-alfa-solid",
+                        click: function () {
+                          openVoucherModal();
+                        }
+                      }
                     ]
+                  },
+                  { height: 6 },
+                  {
+                    view: "datatable",
+                    id: "datatable_vouchers",
+                    borderless: true,
+                    headerRowHeight: 34,
+                    rowHeight: 40,
+                    columns: [
+                      {
+                        id: "campaign_name",
+                        header: "Nama Kampanye (Klik 2x Buka Rincian)",
+                        fillspace: 2,
+                        css: { "font-weight": "700" }
+                      },
+                      {
+                        id: "display_type",
+                        header: "Tipe Pembuatan",
+                        width: 175,
+                        css: { "text-align": "center" },
+                        template: function (obj) {
+                          if (obj.generation_type === "BULK_UNIQUE" || obj.is_campaign_group) {
+                            return `<span class="tier-badge tier-2">MASSAL (${obj.total_coupons || 0} KUPON)</span>`;
+                          }
+                          return `<span class="tier-badge tier-1">GLOBAL (1 KODE)</span>`;
+                        }
+                      },
+                      {
+                        id: "voucher_code",
+                        header: "Kode / Keterangan",
+                        width: 180,
+                        css: { "font-family": "monospace", "font-weight": "800", "color": "#0F172A" },
+                        template: function (obj) {
+                          if (obj.generation_type === "BULK_UNIQUE" || obj.is_campaign_group) {
+                            return `<span style="color:#ED1C24;cursor:pointer;">[Klik 2x: ${obj.total_coupons} Kupon] &rarr;</span>`;
+                          }
+                          return escapeHtml(obj.voucher_code || obj._id);
+                        }
+                      },
+                      {
+                        id: "min_purchase",
+                        header: "Min. Belanja",
+                        width: 130,
+                        css: { "text-align": "right", "font-family": "monospace" },
+                        template: obj => formatRupiah(obj.min_purchase)
+                      },
+                      {
+                        id: "discount_value",
+                        header: "Potongan Voucher",
+                        width: 140,
+                        css: { "text-align": "right", "font-weight": "800", "color": "#ED1C24", "font-family": "monospace" },
+                        template: obj => obj.discount_type === "PERCENTAGE" ? `${obj.discount_value}%` : formatRupiah(obj.discount_value)
+                      },
+                      {
+                        id: "quota_usage",
+                        header: "Terpakai / Total",
+                        width: 155,
+                        css: { "text-align": "center", "font-weight": "700" },
+                        template: function (obj) {
+                          if (obj.generation_type === "BULK_UNIQUE" || obj.is_campaign_group) {
+                            const total = obj.total_coupons || 0;
+                            const used = obj.used_count || 0;
+                            const pct = total > 0 ? Math.round((used / total) * 100) : 0;
+                            return `${used} / ${total} Kupon (${pct}%)`;
+                          }
+                          const quotaStr = obj.quota ? `${obj.quota}x` : "Unlimited";
+                          return `${obj.used_count || 0} / ${quotaStr}`;
+                        }
+                      },
+                      {
+                        id: "valid_until",
+                        header: "Berlaku Sampai",
+                        width: 120,
+                        template: obj => (obj.valid_until || "").slice(0, 10)
+                      },
+                      {
+                        id: "is_active",
+                        header: "Status",
+                        width: 105,
+                        css: { "text-align": "center" },
+                        template: function (obj) {
+                          return `<span class="status-badge ${obj.is_active ? 'status-active' : 'status-inactive'}">${obj.is_active ? 'AKTIF' : 'NONAKTIF'}</span>`;
+                        }
+                      },
+                      {
+                        id: "actions",
+                        header: "Aksi",
+                        width: 250,
+                        css: { "text-align": "center" },
+                        template: function (obj) {
+                          if (obj.generation_type === "BULK_UNIQUE" || obj.is_campaign_group) {
+                            return `
+                              <button class="btn-action-edit" onclick="openVoucherEditModal('${escapeHtml(obj.campaign_name)}', true)">EDIT KAMPANYE</button>
+                              <button class="btn-action-edit" onclick="showBulkCampaignVouchersModal('${escapeHtml(obj.campaign_name)}')">DAFTAR KODE</button>
+                              ${obj.is_active ? `<button class="btn-action-deact" onclick="confirmDeactivateVoucherCampaign('${escapeHtml(obj.campaign_name)}')">NONAKTIFKAN</button>` : ''}
+                            `;
+                          }
+                          return `
+                            <button class="btn-action-edit" onclick="openVoucherEditModal('${escapeHtml(obj.voucher_code || obj._id)}')">EDIT</button>
+                            ${obj.is_active ? `<button class="btn-action-deact" onclick="confirmDeactivateVoucher('${escapeHtml(obj.voucher_code || obj._id)}')">NONAKTIFKAN</button>` : ''}
+                          `;
+                        }
+                      }
+                    ],
+                    on: {
+                      onItemDblClick: function (id) {
+                        const item = this.getItem(id);
+                        if (!item) return;
+                        if (item.generation_type === "BULK_UNIQUE" || item.is_campaign_group) {
+                          showBulkCampaignVouchersModal(item.campaign_name);
+                        } else {
+                          showVoucherDetailModal(item.voucher_code || item._id);
+                        }
+                      }
+                    }
                   }
                 ]
               }
@@ -285,7 +2468,1413 @@
           }
         ]
       });
+
+      // Initial Data Loading
+      loadDashboardReport();
+      loadProductSalesReport();
+      loadCategories();
+      loadProducts();
+      loadPromotions();
+      loadVouchers();
+      loadStoresDropdown();
     });
+
+    async function loadStoresDropdown() {
+      const res = await apiCall("/api/stores");
+      if (!res || !res.ok) return;
+      const stores = res.data.data || [];
+      const opts = [{ id: "all", value: "Semua Toko Cabang" }, ...stores.map(s => ({ id: s._id, value: s.store_name }))];
+      if ($$("filter_promo_store")) {
+        $$("filter_promo_store").define("options", opts);
+        $$("filter_promo_store").refresh();
+      }
+      if ($$("filter_laporan_store")) {
+        $$("filter_laporan_store").define("options", opts);
+        $$("filter_laporan_store").refresh();
+      }
+    }
+
+    function applyProductFilter() {
+      const searchVal = ($$("search_product") ? $$("search_product").getValue() : "").toLowerCase();
+      const catVal = $$("filter_prod_cat") ? $$("filter_prod_cat").getValue() : "all";
+
+      $$("datatable_products").filter(obj => {
+        const matchesName = (obj.product_name || "").toLowerCase().includes(searchVal) ||
+          (obj.barcode || "").toLowerCase().includes(searchVal) ||
+          (obj._id || "").toLowerCase().includes(searchVal);
+        const matchesCat = (catVal === "all") || (obj.category_id === catVal);
+        return matchesName && matchesCat;
+      });
+    }
+
+    // ==========================================
+    // 5. CRUD MODALS (KATEGORI, PRODUK, PROMO, VOUCHER)
+    // ==========================================
+
+    // --- MODAL KATEGORI ---
+    let editingCategoryId = null;
+    function openCategoryModal(catId = null) {
+      editingCategoryId = catId;
+      if (!$$("win_category_form")) {
+        webix.ui({
+          view: "window",
+          id: "win_category_form",
+          head: {
+            view: "toolbar",
+            margin: -4,
+            cols: [
+              { view: "label", id: "lbl_win_cat", label: "TAMBAH KATEGORI BARU" },
+              { view: "icon", icon: "wxi-close", click: () => $$("win_category_form").hide() }
+            ]
+          },
+          modal: true,
+          position: "center",
+          width: 420,
+          body: {
+            view: "form",
+            id: "form_category",
+            padding: 16,
+            elements: [
+              { view: "text", id: "input_cat_name", label: "Nama Kategori", labelPosition: "top", required: true, placeholder: "Contoh: Makanan / Minuman" },
+              { height: 12 },
+              {
+                cols: [
+                  { view: "button", value: "BATAL", click: () => $$("win_category_form").hide() },
+                  { width: 8 },
+                  {
+                    view: "button",
+                    value: "SIMPAN",
+                    css: "btn-alfa-solid",
+                    click: async function () {
+                      const name = ($$("input_cat_name").getValue() || "").trim();
+                      if (!name) {
+                        webix.message({ type: "error", text: "Nama kategori wajib diisi!" });
+                        return;
+                      }
+
+                      let res;
+                      if (editingCategoryId) {
+                        res = await apiCall(`/api/categories/${editingCategoryId}`, "PUT", { category_name: name });
+                      } else {
+                        res = await apiCall("/api/categories", "POST", { category_name: name });
+                      }
+
+                      if (res && res.ok) {
+                        webix.message({ type: "success", text: editingCategoryId ? "Kategori berhasil diperbarui!" : "Kategori baru berhasil ditambahkan!" });
+                        $$("win_category_form").hide();
+                        loadCategories();
+                        loadDashboardReport();
+                      } else {
+                        webix.message({ type: "error", text: (res && res.data && res.data.message) || (res && res.data && res.data.error) || "Gagal menyimpan kategori" });
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        });
+      }
+
+      if ($$("lbl_win_cat")) {
+        $$("lbl_win_cat").setValue(catId ? "EDIT KATEGORI" : "TAMBAH KATEGORI BARU");
+      }
+      if (catId) {
+        const cat = cachedCategories.find(c => c._id === catId);
+        $$("input_cat_name").setValue(cat ? cat.category_name : "");
+      } else {
+        $$("input_cat_name").setValue("");
+      }
+      $$("win_category_form").show();
+    }
+
+    // ==========================================
+    // DIALOG KONFIRMASI NONAKTIFKAN DATA (LEBAR & JELAS)
+    // ==========================================
+    let currentDeactConfig = null;
+
+    function showDeactivateConfirmationDialog(config) {
+      currentDeactConfig = config;
+
+      if (!$$("win_deactivate_confirm")) {
+        webix.ui({
+          view: "window",
+          id: "win_deactivate_confirm",
+          head: {
+            view: "toolbar",
+            css: "head-danger-toolbar",
+            cols: [
+              { view: "label", id: "lbl_deact_dialog_title", label: "⚠️ KONFIRMASI NONAKTIFKAN DATA", css: "lbl-danger-head" },
+              { view: "icon", icon: "wxi-close", click: () => $$("win_deactivate_confirm").hide() }
+            ]
+          },
+          modal: true,
+          position: "center",
+          width: 580,
+          body: {
+            padding: 20,
+            rows: [
+              {
+                id: "disp_deact_dialog_content",
+                template: obj => obj.html || "",
+                autoheight: true,
+                borderless: true
+              },
+              { height: 8 },
+              {
+                view: "text",
+                id: "input_deact_dialog_val",
+                label: "Ketik Ulang Teks Di Atas Persis Sama:",
+                labelPosition: "top",
+                placeholder: "Ketik atau paste teks konfirmasi di sini...",
+                height: 42
+              },
+              { height: 16 },
+              {
+                cols: [
+                  {
+                    view: "button",
+                    value: "BATAL",
+                    width: 120,
+                    click: () => $$("win_deactivate_confirm").hide()
+                  },
+                  {},
+                  {
+                    view: "button",
+                    id: "btn_deact_dialog_submit",
+                    value: "NONAKTIFKAN SEKARANG",
+                    css: "btn-danger-solid",
+                    width: 230,
+                    click: async function () {
+                      if (!currentDeactConfig) return;
+                      const inputVal = ($$("input_deact_dialog_val").getValue() || "").trim();
+                      const expectedVal = (currentDeactConfig.expectedText || "").trim();
+
+                      const isMatch = currentDeactConfig.caseInsensitive
+                        ? inputVal.toUpperCase() === expectedVal.toUpperCase()
+                        : inputVal === expectedVal;
+
+                      if (!inputVal) {
+                        webix.message({ type: "error", text: "Teks konfirmasi wajib diisi!" });
+                        return;
+                      }
+
+                      if (!isMatch) {
+                        webix.alert({
+                          title: "Konfirmasi Tidak Cocok",
+                          text: `Teks yang Anda masukkan ("${escapeHtml(inputVal)}") tidak sama dengan teks yang diminta ("${escapeHtml(expectedVal)}"). Deaktivasi dibatalkan demi keamanan.`,
+                          type: "alert-error"
+                        });
+                        return;
+                      }
+
+                      const onConfirmFn = currentDeactConfig.onConfirm;
+                      $$("win_deactivate_confirm").hide();
+                      if (typeof onConfirmFn === "function") {
+                        await onConfirmFn(inputVal);
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        });
+      }
+
+      if ($$("lbl_deact_dialog_title")) {
+        $$("lbl_deact_dialog_title").setValue(config.title || "⚠️ KONFIRMASI NONAKTIFKAN DATA");
+      }
+
+      const infoHtml = `
+        <div style="font-size:13px;color:#334155;line-height:1.6;margin-bottom:12px;">
+          ${config.message || `Anda akan menonaktifkan <strong>${escapeHtml(config.itemType || 'data')}</strong> ini.`}
+          ${config.warning ? `<div style="color:#B91C1C;font-weight:700;margin-top:4px;">⚠️ ${config.warning}</div>` : ''}
+        </div>
+        <div style="background:#FFF1F2;border:2px dashed #F43F5E;border-radius:8px;padding:14px 16px;margin-bottom:14px;">
+          <div style="font-size:11px;font-weight:800;color:#9F1239;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:6px;">
+            ⚠️ KETIK ULANG TEKS DI BAWAH INI PERSIS SAMA UNTUK KONFIRMASI:
+          </div>
+          <div style="font-size:16px;font-weight:900;color:#BE123C;font-family:monospace;background:#FFFFFF;border:1px solid #FECDD3;border-radius:6px;padding:10px 14px;word-break:break-all;user-select:all;text-align:center;">
+            ${escapeHtml(config.expectedText || '')}
+          </div>
+          <div style="font-size:11px;color:#E11D48;margin-top:6px;text-align:center;">
+            (Tips: Klik dua kali atau blok teks di dalam kotak putih di atas untuk menyalin)
+          </div>
+        </div>
+      `;
+
+      $$("disp_deact_dialog_content").setValues({ html: infoHtml });
+      $$("input_deact_dialog_val").setValue("");
+      $$("win_deactivate_confirm").show();
+      setTimeout(() => {
+        if ($$("input_deact_dialog_val")) $$("input_deact_dialog_val").focus();
+      }, 100);
+    }
+
+    function confirmDeactivateCategory(catId, catName) {
+      showDeactivateConfirmationDialog({
+        title: "KONFIRMASI NONAKTIFKAN KATEGORI",
+        itemType: "Kategori Produk",
+        expectedText: catName,
+        message: `Kategori <strong>"${escapeHtml(catName)}"</strong> akan dinonaktifkan dari sistem pusat POS.`,
+        warning: "Kategori ini tidak dapat dipilih lagi saat membuat produk baru.",
+        onConfirm: async function (confirmedText) {
+          const res = await apiCall(`/api/categories/${catId}`, "DELETE", { category_name: confirmedText });
+          if (res && res.ok) {
+            webix.message({ type: "success", text: "Kategori berhasil dinonaktifkan." });
+            loadCategories();
+            loadDashboardReport();
+          } else {
+            webix.message({ type: "error", text: (res && res.data && res.data.message) || (res && res.data && res.data.error) || "Gagal menonaktifkan kategori" });
+          }
+        }
+      });
+    }
+
+    // --- MODAL PRODUK ---
+    let editingProductId = null;
+    function openProductModal(prodId = null) {
+      editingProductId = prodId;
+      const catOptions = cachedCategories.filter(c => c.is_active).map(c => ({ id: c._id, value: c.category_name }));
+
+      if (!$$("win_product_form")) {
+        webix.ui({
+          view: "window",
+          id: "win_product_form",
+          head: {
+            view: "toolbar",
+            margin: -4,
+            cols: [
+              { view: "label", id: "lbl_win_prod", label: "TAMBAH PRODUK BARU" },
+              { view: "icon", icon: "wxi-close", click: () => $$("win_product_form").hide() }
+            ]
+          },
+          modal: true,
+          position: "center",
+          width: 480,
+          body: {
+            view: "form",
+            id: "form_product",
+            padding: 16,
+            elements: [
+              { view: "text", id: "input_prod_name", label: "Nama Produk", labelPosition: "top", required: true, placeholder: "Contoh: Kopi Susu Gula Aren" },
+              { view: "combo", id: "combo_prod_category", label: "Kategori Produk", labelPosition: "top", options: catOptions, required: true },
+              { view: "text", id: "input_prod_price", label: "Harga Jual Retail (Base Price Rp)", labelPosition: "top", type: "number", required: true, placeholder: "Contoh: 18000" },
+              {
+                id: "row_prod_add_only",
+                rows: [
+                  { view: "text", id: "input_prod_barcode", label: "SKU / Barcode (Wajib Unik)", labelPosition: "top", placeholder: "Contoh: 8991234567890 (otomatis jika kosong)" },
+                  { view: "text", id: "input_prod_cost", label: "HPP Pusat (Modal Awal Rp - Hanya Saat Buat Produk)", labelPosition: "top", type: "number", placeholder: "Contoh: 8000" }
+                ]
+              },
+              { height: 12 },
+              {
+                cols: [
+                  { view: "button", value: "BATAL", click: () => $$("win_product_form").hide() },
+                  { width: 8 },
+                  {
+                    view: "button",
+                    value: "SIMPAN PRODUK",
+                    css: "btn-alfa-solid",
+                    click: async function () {
+                      const name = ($$("input_prod_name").getValue() || "").trim();
+                      const catId = $$("combo_prod_category").getValue();
+                      const price = Number($$("input_prod_price").getValue());
+
+                      if (!name || !catId || price < 0 || isNaN(price)) {
+                        webix.message({ type: "error", text: "Nama, Kategori, dan Harga Jual wajib diisi dengan benar!" });
+                        return;
+                      }
+
+                      let res;
+                      if (editingProductId) {
+                        // Sesuai instruksi: Saat edit produk, HANYA edit nama, kategori, dan base harga.
+                        // HPP / average_cost TIDAK BOLEH diedit sama sekali.
+                        const payload = {
+                          product_name: name,
+                          category_id: catId,
+                          base_price: price
+                        };
+                        res = await apiCall(`/api/products/${editingProductId}`, "PUT", payload);
+                      } else {
+                        // Buat produk baru
+                        let barcode = ($$("input_prod_barcode").getValue() || "").trim();
+                        if (!barcode) {
+                          barcode = "899" + Math.floor(1000000000 + Math.random() * 9000000000);
+                        }
+                        const cost = Number($$("input_prod_cost").getValue()) || 0;
+                        const payload = {
+                          product_name: name,
+                          barcode: barcode,
+                          category_id: catId,
+                          average_cost: cost >= 0 ? cost : 0,
+                          base_price: price
+                        };
+                        res = await apiCall("/api/products", "POST", payload);
+                      }
+
+                      if (res && res.ok) {
+                        webix.message({ type: "success", text: editingProductId ? "Data produk berhasil diperbarui!" : "Produk baru berhasil ditambahkan!" });
+                        $$("win_product_form").hide();
+                        loadProducts();
+                        loadDashboardReport();
+                      } else {
+                        const errMsg = (res && res.data && (res.data.error || res.data.message)) || "Gagal menyimpan produk";
+                        webix.alert({ title: "Gagal Menyimpan Produk", text: errMsg, type: "alert-warning" });
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        });
+      }
+
+      $$("combo_prod_category").define("options", catOptions);
+      $$("combo_prod_category").refresh();
+
+      if (prodId) {
+        if ($$("lbl_win_prod")) {
+          $$("lbl_win_prod").setValue("EDIT PRODUK (NAMA, KATEGORI, HARGA JUAL)");
+        }
+        if ($$("row_prod_add_only")) $$("row_prod_add_only").hide();
+        const p = cachedProducts.find(pr => pr._id === prodId);
+        if (p) {
+          $$("input_prod_name").setValue(p.product_name || "");
+          $$("combo_prod_category").setValue(p.category_id || "");
+          $$("input_prod_price").setValue(p.base_price || 0);
+        }
+      } else {
+        if ($$("lbl_win_prod")) {
+          $$("lbl_win_prod").setValue("TAMBAH PRODUK BARU");
+        }
+        if ($$("row_prod_add_only")) $$("row_prod_add_only").show();
+        $$("input_prod_name").setValue("");
+        $$("combo_prod_category").setValue(catOptions.length > 0 ? catOptions[0].id : "");
+        $$("input_prod_price").setValue("");
+        $$("input_prod_barcode").setValue("");
+        $$("input_prod_cost").setValue("");
+      }
+      $$("win_product_form").show();
+    }
+
+    function confirmDeactivateProduct(prodId, prodName) {
+      showDeactivateConfirmationDialog({
+        title: "KONFIRMASI NONAKTIFKAN PRODUK",
+        itemType: "Produk Katalog",
+        expectedText: prodName,
+        message: `Produk <strong>"${escapeHtml(prodName)}"</strong> akan dinonaktifkan dari katalog aktif POS nasional.`,
+        warning: "Kasir di seluruh toko cabang tidak akan dapat lagi menjual atau memindai barcode produk ini.",
+        onConfirm: async function (confirmedText) {
+          const res = await apiCall(`/api/products/${prodId}`, "DELETE", { product_name: confirmedText });
+          if (res && res.ok) {
+            webix.message({ type: "success", text: "Produk berhasil dinonaktifkan." });
+            loadProducts();
+            loadDashboardReport();
+            if (typeof loadProductSalesReport === "function") loadProductSalesReport();
+          } else {
+            webix.message({ type: "error", text: (res && res.data && res.data.message) || (res && res.data && res.data.error) || "Gagal menonaktifkan produk" });
+          }
+        }
+      });
+    }
+
+    // --- MODAL PROMOSI DENGAN DETEKSI PROMO EKSIS INTERAKTIF (TIER 1 - 3) ---
+    let editingPromoId = null;
+
+    // Helper: Periksa promo aktif pada produk yang dipilih
+    function checkProductPromoConflicts(prodId) {
+      if (!prodId) return [];
+      return cachedPromotions.filter(p => {
+        if (!p.is_active) return false;
+        if (editingPromoId && p._id === editingPromoId) return false;
+        if (p.involved_product_ids && p.involved_product_ids.includes(prodId)) return true;
+        if ((p.conditions || []).some(ci => ci.product_id === prodId)) return true;
+        const rew = p.reward || {};
+        if (rew.target_product_id === prodId || rew.product_id === prodId) return true;
+        if ((rew.free_items || []).some(fi => fi.product_id === prodId)) return true;
+        return false;
+      });
+    }
+
+    function updatePromoConflictDisplay() {
+      const activeTier = $$("seg_promo_tier") ? $$("seg_promo_tier").getValue() : "TIER_1";
+      const tierNum = activeTier === "TIER_1" ? 1 : (activeTier === "TIER_2" ? 2 : 3);
+
+      let targetProductIds = [];
+
+      if (activeTier === "TIER_1") {
+        const p1 = $$("combo_t1_prod1") ? $$("combo_t1_prod1").getValue() : null;
+        const p2 = $$("combo_t1_prod2") ? $$("combo_t1_prod2").getValue() : null;
+        if (p1) targetProductIds.push({ id: p1, label: "Produk Pertama (A)" });
+        if (p2 && p2 !== p1) targetProductIds.push({ id: p2, label: "Produk Kedua (B)" });
+      } else if (activeTier === "TIER_2") {
+        const p = $$("combo_t2_prod") ? $$("combo_t2_prod").getValue() : null;
+        if (p) targetProductIds.push({ id: p, label: "Produk Syarat Grosir" });
+        const rType = $$("combo_t2_reward_type") ? $$("combo_t2_reward_type").getValue() : null;
+        if (rType === "FREE_PRODUCT") {
+          const fp = $$("combo_t2_free_prod") ? $$("combo_t2_free_prod").getValue() : null;
+          if (fp && fp !== p) targetProductIds.push({ id: fp, label: "Produk Gratis Hadiah (Y)" });
+        }
+      } else {
+        const p = $$("combo_t3_prod") ? $$("combo_t3_prod").getValue() : null;
+        if (p) targetProductIds.push({ id: p, label: "Produk Diskon Satuan" });
+      }
+
+      let conflictHtml = "";
+
+      if (targetProductIds.length === 0) {
+        conflictHtml = "<div style='font-size:11px;color:#94A3B8;padding:4px 0;'>Pilih produk di atas untuk melihat status promo aktif.</div>";
+      } else {
+        targetProductIds.forEach(item => {
+          const pDoc = cachedProducts.find(pr => pr._id === item.id) || {};
+          const pName = pDoc.product_name || item.id;
+          const conflicts = checkProductPromoConflicts(item.id);
+
+          if (conflicts && conflicts.length > 0) {
+            const listStr = conflicts.map(c => {
+              const cTier = c.priority_tier || c.tier || 1;
+              return `<span class="tier-badge tier-${cTier}" style="margin:2px 4px 2px 0;display:inline-block;">Tier ${cTier}: ${escapeHtml(c.promo_name)}</span>`;
+            }).join("");
+
+            const hasSameTier = conflicts.some(c => (c.priority_tier || c.tier || 1) === tierNum);
+
+            conflictHtml += `
+              <div style="background:#FFFBEB;border:1px solid #FCD34D;border-radius:5px;padding:8px 10px;margin-bottom:6px;font-size:11px;color:#92400E;">
+                <div style="font-weight:700;margin-bottom:3px;">⚠️ <strong>${item.label} (${escapeHtml(pName)}):</strong> Promo aktif saat ini:</div>
+                <div>${listStr}</div>
+                ${hasSameTier ? `<div style="color:#DC2626;font-weight:800;margin-top:4px;">🚨 [PERINGATAN BENTURAN TIER ${tierNum}] Produk ini sudah memiliki promo aktif di Tier ${tierNum}! Overlap Blocker di backend akan menolak pembuatan jika rentang tanggal beririsan.</div>` : ''}
+              </div>
+            `;
+          } else {
+            conflictHtml += `
+              <div style="background:#F0FDF4;border:1px solid #BBF7D0;border-radius:5px;padding:6px 10px;margin-bottom:6px;font-size:11px;color:#166534;">
+                ✅ <strong>${item.label} (${escapeHtml(pName)}):</strong> Belum ada promo aktif (Aman didaftarkan ke Tier ${tierNum}).
+              </div>
+            `;
+          }
+        });
+      }
+
+      if ($$("disp_promo_conflicts")) {
+        $$("disp_promo_conflicts").setValues({ html: conflictHtml });
+      }
+    }
+
+    function refreshAllPromoProductCombos() {
+      const prodOptions = cachedProducts.filter(p => p.is_active).map(p => ({
+        id: p._id,
+        value: `${p.product_name} (${p.barcode || p._id})`
+      }));
+      ["combo_t1_prod1", "combo_t1_prod2", "combo_t2_prod", "combo_t2_free_prod", "combo_t3_prod"].forEach(id => {
+        if ($$(id)) {
+          $$(id).define("options", prodOptions);
+          $$(id).refresh();
+        }
+      });
+      return prodOptions;
+    }
+
+    function openPromotionModal(promoId = null) {
+      editingPromoId = promoId;
+
+      const prodOptions = refreshAllPromoProductCombos();
+
+      if (!$$("win_promotion_form")) {
+        webix.ui({
+          view: "window",
+          id: "win_promotion_form",
+          head: {
+            view: "toolbar",
+            margin: -4,
+            cols: [
+              { view: "label", id: "lbl_win_promo", label: "BUAT PROGRAM PROMOSI BARU" },
+              { view: "icon", icon: "wxi-close", click: () => $$("win_promotion_form").hide() }
+            ]
+          },
+          modal: true,
+          position: "center",
+          width: 580,
+          body: {
+            view: "form",
+            id: "form_promotion",
+            padding: 16,
+            elements: [
+              { view: "text", id: "input_promo_name", label: "Nama Program Promosi", labelPosition: "top", required: true, placeholder: "Contoh: Combo Sarapan Kopi + Croissant / Diskon Roti" },
+              {
+                view: "segmented",
+                id: "seg_promo_tier",
+                label: "Pilihan Skema Promosi (Tier 1 - 3)",
+                labelPosition: "top",
+                options: [
+                  { id: "TIER_1", value: "🎯 Tier 1: Combo Berbeda" },
+                  { id: "TIER_2", value: "📦 Tier 2: Grosir / Multi-Qty" },
+                  { id: "TIER_3", value: "🏷️ Tier 3: Diskon Satuan" }
+                ],
+                value: "TIER_1",
+                on: {
+                  onChange: function(newVal) {
+                    if (newVal === "TIER_1") {
+                      $$("sec_promo_tier1").show();
+                      $$("sec_promo_tier2").hide();
+                      $$("sec_promo_tier3").hide();
+                    } else if (newVal === "TIER_2") {
+                      $$("sec_promo_tier1").hide();
+                      $$("sec_promo_tier2").show();
+                      $$("sec_promo_tier3").hide();
+                    } else {
+                      $$("sec_promo_tier1").hide();
+                      $$("sec_promo_tier2").hide();
+                      $$("sec_promo_tier3").show();
+                    }
+                    updatePromoConflictDisplay();
+                  }
+                }
+              },
+
+              // ==========================================
+              // SECTION TIER 1: COMBO PRODUK BERBEDA
+              // ==========================================
+              {
+                id: "sec_promo_tier1",
+                rows: [
+                  {
+                    cols: [
+                      { view: "combo", id: "combo_t1_prod1", label: "Produk Pertama (A)", labelPosition: "top", options: prodOptions, required: true, on: { onChange: updatePromoConflictDisplay } },
+                      { width: 8 },
+                      { view: "text", id: "input_t1_qty1", label: "Qty A", labelPosition: "top", type: "number", value: 1, width: 80 }
+                    ]
+                  },
+                  {
+                    cols: [
+                      { view: "combo", id: "combo_t1_prod2", label: "Produk Kedua (B)", labelPosition: "top", options: prodOptions, required: true, on: { onChange: updatePromoConflictDisplay } },
+                      { width: 8 },
+                      { view: "text", id: "input_t1_qty2", label: "Qty B", labelPosition: "top", type: "number", value: 1, width: 80 }
+                    ]
+                  },
+                  {
+                    cols: [
+                      {
+                        view: "combo",
+                        id: "combo_t1_reward_type",
+                        label: "Tipe Hadiah / Diskon",
+                        labelPosition: "top",
+                        options: [
+                          { id: "NOMINAL_OFF", value: "Potongan Harga Paket (Nominal Rp)" },
+                          { id: "FIXED_PRICE", value: "Harga Paket Jadi (Fixed Rp)" },
+                          { id: "PERCENTAGE", value: "Persentase Diskon Paket (%)" }
+                        ],
+                        value: "NOMINAL_OFF"
+                      },
+                      { width: 10 },
+                      { view: "text", id: "input_t1_reward_val", label: "Nilai Diskon / Harga Jadi", labelPosition: "top", type: "number", placeholder: "Contoh: 5000", required: true }
+                    ]
+                  }
+                ]
+              },
+
+              // ==========================================
+              // SECTION TIER 2: GROSIR / MULTI-QTY
+              // ==========================================
+              {
+                id: "sec_promo_tier2",
+                hidden: true,
+                rows: [
+                  {
+                    cols: [
+                      { view: "combo", id: "combo_t2_prod", label: "Produk Syarat Grosir", labelPosition: "top", options: prodOptions, on: { onChange: updatePromoConflictDisplay } },
+                      { width: 8 },
+                      { view: "text", id: "input_t2_min_qty", label: "Min. Beli", labelPosition: "top", type: "number", value: 2, width: 85 }
+                    ]
+                  },
+                  {
+                    cols: [
+                      {
+                        view: "combo",
+                        id: "combo_t2_reward_type",
+                        label: "Tipe Hadiah",
+                        labelPosition: "top",
+                        options: [
+                          { id: "NOMINAL_OFF", value: "Potongan Total (Nominal Rp)" },
+                          { id: "PERCENTAGE", value: "Diskon Persentase (%)" },
+                          { id: "FREE_PRODUCT", value: "Hadiah Produk (Beli X Gratis Y)" }
+                        ],
+                        value: "NOMINAL_OFF",
+                        on: {
+                          onChange: function(val) {
+                            if (val === "FREE_PRODUCT") {
+                              $$("row_t2_free_prod").show();
+                              $$("input_t2_reward_val").hide();
+                            } else {
+                              $$("row_t2_free_prod").hide();
+                              $$("input_t2_reward_val").show();
+                            }
+                            updatePromoConflictDisplay();
+                          }
+                        }
+                      },
+                      { width: 10 },
+                      { view: "text", id: "input_t2_reward_val", label: "Nilai Diskon", labelPosition: "top", type: "number", placeholder: "Contoh: 3000" }
+                    ]
+                  },
+                  {
+                    id: "row_t2_free_prod",
+                    hidden: true,
+                    cols: [
+                      { view: "combo", id: "combo_t2_free_prod", label: "Produk Hadiah Gratis (Y)", labelPosition: "top", options: prodOptions, on: { onChange: updatePromoConflictDisplay } },
+                      { width: 8 },
+                      { view: "text", id: "input_t2_free_qty", label: "Qty Gratis", labelPosition: "top", type: "number", value: 1, width: 85 }
+                    ]
+                  }
+                ]
+              },
+
+              // ==========================================
+              // SECTION TIER 3: DISKON SATUAN LANGSUNG
+              // ==========================================
+              {
+                id: "sec_promo_tier3",
+                hidden: true,
+                rows: [
+                  {
+                    view: "combo",
+                    id: "combo_t3_prod",
+                    label: "Produk Promo Satuan (Qty = 1)",
+                    labelPosition: "top",
+                    options: prodOptions,
+                    on: { onChange: updatePromoConflictDisplay }
+                  },
+                  {
+                    cols: [
+                      {
+                        view: "combo",
+                        id: "combo_t3_reward_type",
+                        label: "Tipe Potongan Satuan",
+                        labelPosition: "top",
+                        options: [
+                          { id: "NOMINAL_OFF", value: "Potongan Diskon Langsung (Rp)" },
+                          { id: "PERCENTAGE", value: "Diskon Persentase (%)" }
+                        ],
+                        value: "NOMINAL_OFF"
+                      },
+                      { width: 10 },
+                      { view: "text", id: "input_t3_reward_val", label: "Nilai Potongan Diskon", labelPosition: "top", type: "number", placeholder: "Contoh: 2000" }
+                    ]
+                  }
+                ]
+              },
+
+              // Kotak Status Peringatan Promo Terikat & Benturan
+              {
+                id: "disp_promo_conflicts",
+                template: obj => obj.html || "",
+                autoheight: true,
+                data: { html: "<div style='font-size:11px;color:#94A3B8;padding:4px 0;'>Pilih produk untuk melihat status promo aktif.</div>" }
+              },
+
+              {
+                cols: [
+                  { view: "datepicker", id: "input_promo_from", label: "Mulai Berlaku", labelPosition: "top", stringResult: true, format: "%Y-%m-%d" },
+                  { width: 10 },
+                  { view: "datepicker", id: "input_promo_until", label: "Selesai Berlaku", labelPosition: "top", stringResult: true, format: "%Y-%m-%d" }
+                ]
+              },
+              { height: 12 },
+              {
+                cols: [
+                  { view: "button", value: "BATAL", click: () => $$("win_promotion_form").hide() },
+                  { width: 8 },
+                  {
+                    view: "button",
+                    value: "SIMPAN PROMOSI",
+                    css: "btn-alfa-solid",
+                    click: async function () {
+                      const name = ($$("input_promo_name").getValue() || "").trim();
+                      const tierMode = $$("seg_promo_tier").getValue();
+                      const dFrom = ($$("input_promo_from").getValue() || "").slice(0, 10);
+                      const dUntil = ($$("input_promo_until").getValue() || "").slice(0, 10);
+
+                      if (!name) {
+                        webix.message({ type: "error", text: "Nama program promosi wajib diisi!" });
+                        return;
+                      }
+                      if (!dFrom || !dUntil) {
+                        webix.message({ type: "error", text: "Rentang tanggal berlaku wajib diisi!" });
+                        return;
+                      }
+
+                      let conditions = [];
+                      let reward = {};
+
+                      if (tierMode === "TIER_1") {
+                        const p1 = $$("combo_t1_prod1").getValue();
+                        const q1 = Number($$("input_t1_qty1").getValue()) || 1;
+                        const p2 = $$("combo_t1_prod2").getValue();
+                        const q2 = Number($$("input_t1_qty2").getValue()) || 1;
+                        const rType = $$("combo_t1_reward_type").getValue();
+                        const rVal = Number($$("input_t1_reward_val").getValue());
+
+                        if (!p1 || !p2 || p1 === p2) {
+                          webix.message({ type: "error", text: "Pilih 2 produk berbeda untuk promo combo!" });
+                          return;
+                        }
+                        if (rVal <= 0) {
+                          webix.message({ type: "error", text: "Nilai potongan diskon combo harus lebih besar dari 0!" });
+                          return;
+                        }
+
+                        conditions = [
+                          { product_id: p1, min_qty: q1 },
+                          { product_id: p2, min_qty: q2 }
+                        ];
+                        reward = {
+                          reward_type: rType,
+                          discount_value: rVal,
+                          free_items: [],
+                          applies_to_multiply: true
+                        };
+                      } else if (tierMode === "TIER_2") {
+                        const p = $$("combo_t2_prod").getValue();
+                        const minQty = Number($$("input_t2_min_qty").getValue()) || 2;
+                        const rType = $$("combo_t2_reward_type").getValue();
+                        const rVal = Number($$("input_t2_reward_val").getValue()) || 0;
+
+                        if (!p) {
+                          webix.message({ type: "error", text: "Pilih produk syarat grosir!" });
+                          return;
+                        }
+                        if (minQty <= 1) {
+                          webix.message({ type: "error", text: "Jumlah minimal beli grosir harus lebih besar dari 1 unit!" });
+                          return;
+                        }
+
+                        conditions = [{ product_id: p, min_qty: minQty }];
+
+                        if (rType === "FREE_PRODUCT") {
+                          const fp = $$("combo_t2_free_prod").getValue();
+                          const fq = Number($$("input_t2_free_qty").getValue()) || 1;
+                          if (!fp) {
+                            webix.message({ type: "error", text: "Pilih produk hadiah gratis yang diberikan!" });
+                            return;
+                          }
+                          reward = {
+                            reward_type: "FREE_PRODUCT",
+                            discount_value: 0,
+                            free_items: [{ product_id: fp, free_qty: fq }],
+                            applies_to_multiply: true
+                          };
+                        } else {
+                          if (rVal <= 0) {
+                            webix.message({ type: "error", text: "Nilai diskon grosir harus lebih besar dari 0!" });
+                            return;
+                          }
+                          reward = {
+                            reward_type: rType,
+                            discount_value: rVal,
+                            free_items: [],
+                            applies_to_multiply: true
+                          };
+                        }
+                      } else {
+                        // TIER_3: Diskon Satuan Langsung
+                        const p = $$("combo_t3_prod").getValue();
+                        const rType = $$("combo_t3_reward_type").getValue();
+                        const rVal = Number($$("input_t3_reward_val").getValue());
+
+                        if (!p) {
+                          webix.message({ type: "error", text: "Pilih produk yang mendapat diskon satuan!" });
+                          return;
+                        }
+                        if (rVal <= 0) {
+                          webix.message({ type: "error", text: "Nilai potongan diskon satuan harus lebih besar dari 0!" });
+                          return;
+                        }
+
+                        conditions = [{ product_id: p, min_qty: 1 }];
+                        reward = {
+                          reward_type: rType,
+                          discount_value: rVal,
+                          free_items: [],
+                          applies_to_multiply: true
+                        };
+                      }
+
+                      const payload = {
+                        promo_name: name,
+                        conditions: conditions,
+                        reward: reward,
+                        valid_from: dFrom + "T00:00:00",
+                        valid_until: dUntil + "T23:59:59"
+                      };
+
+                      let res;
+                      if (editingPromoId) {
+                        res = await apiCall(`/api/promotions/${editingPromoId}`, "PUT", payload);
+                      } else {
+                        res = await apiCall("/api/promotions", "POST", payload);
+                      }
+
+                      if (res && res.ok) {
+                        webix.message({ type: "success", text: editingPromoId ? "Promosi berhasil diperbarui!" : "Promosi baru berhasil dibuat!" });
+                        $$("win_promotion_form").hide();
+                        loadPromotions();
+                        loadDashboardReport();
+                      } else {
+                        const errMsg = (res && res.data && (res.data.error || res.data.message)) || "Gagal menyimpan promosi";
+                        webix.alert({
+                          title: "Gagal Menyimpan Promosi",
+                          text: errMsg,
+                          type: "alert-warning"
+                        });
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        });
+      }
+
+      if ($$("lbl_win_promo")) {
+        $$("lbl_win_promo").setValue(promoId ? "EDIT PROGRAM PROMOSI" : "BUAT PROGRAM PROMOSI BARU");
+      }
+
+      // Refresh product dropdown options
+      refreshAllPromoProductCombos();
+
+      if (promoId) {
+        const pr = cachedPromotions.find(p => p._id === promoId);
+        if (pr) {
+          $$("input_promo_name").setValue(pr.promo_name || "");
+          $$("input_promo_from").setValue((pr.valid_from || "").slice(0, 10));
+          $$("input_promo_until").setValue((pr.valid_until || "").slice(0, 10));
+
+          const conds = pr.conditions || [];
+          const rew = pr.reward || {};
+
+          if (conds.length > 1) {
+            // TIER 1: COMBO
+            $$("seg_promo_tier").setValue("TIER_1");
+            $$("sec_promo_tier1").show();
+            $$("sec_promo_tier2").hide();
+            $$("sec_promo_tier3").hide();
+
+            $$("combo_t1_prod1").setValue(conds[0].product_id);
+            $$("input_t1_qty1").setValue(conds[0].min_qty || 1);
+            $$("combo_t1_prod2").setValue(conds[1].product_id);
+            $$("input_t1_qty2").setValue(conds[1].min_qty || 1);
+            $$("combo_t1_reward_type").setValue(rew.reward_type || "NOMINAL_OFF");
+            $$("input_t1_reward_val").setValue(rew.discount_value || "");
+          } else if (conds.length === 1 && (conds[0].min_qty || 1) > 1) {
+            // TIER 2: GROSIR
+            $$("seg_promo_tier").setValue("TIER_2");
+            $$("sec_promo_tier1").hide();
+            $$("sec_promo_tier2").show();
+            $$("sec_promo_tier3").hide();
+
+            $$("combo_t2_prod").setValue(conds[0].product_id);
+            $$("input_t2_min_qty").setValue(conds[0].min_qty || 2);
+            $$("combo_t2_reward_type").setValue(rew.reward_type || "NOMINAL_OFF");
+            if (rew.reward_type === "FREE_PRODUCT") {
+              $$("row_t2_free_prod").show();
+              $$("input_t2_reward_val").hide();
+              const fi = (rew.free_items && rew.free_items[0]) || {};
+              $$("combo_t2_free_prod").setValue(fi.product_id || "");
+              $$("input_t2_free_qty").setValue(fi.free_qty || 1);
+            } else {
+              $$("row_t2_free_prod").hide();
+              $$("input_t2_reward_val").show();
+              $$("input_t2_reward_val").setValue(rew.discount_value || "");
+            }
+          } else {
+            // TIER 3: DISKON SATUAN
+            $$("seg_promo_tier").setValue("TIER_3");
+            $$("sec_promo_tier1").hide();
+            $$("sec_promo_tier2").hide();
+            $$("sec_promo_tier3").show();
+
+            const pid = (conds.length > 0) ? conds[0].product_id : (pr.involved_product_ids && pr.involved_product_ids[0]) || "";
+            $$("combo_t3_prod").setValue(pid);
+            $$("combo_t3_reward_type").setValue(rew.reward_type || "NOMINAL_OFF");
+            $$("input_t3_reward_val").setValue(rew.discount_value || "");
+          }
+        }
+      } else {
+        $$("input_promo_name").setValue("");
+        $$("seg_promo_tier").setValue("TIER_1");
+        $$("sec_promo_tier1").show();
+        $$("sec_promo_tier2").hide();
+        $$("sec_promo_tier3").hide();
+
+        const p1 = prodOptions.length > 0 ? prodOptions[0].id : "";
+        const p2 = prodOptions.length > 1 ? prodOptions[1].id : p1;
+
+        $$("combo_t1_prod1").setValue(p1);
+        $$("input_t1_qty1").setValue(1);
+        $$("combo_t1_prod2").setValue(p2);
+        $$("input_t1_qty2").setValue(1);
+        $$("combo_t1_reward_type").setValue("NOMINAL_OFF");
+        $$("input_t1_reward_val").setValue("");
+
+        $$("combo_t2_prod").setValue(p1);
+        $$("input_t2_min_qty").setValue(2);
+        $$("combo_t2_reward_type").setValue("NOMINAL_OFF");
+        $$("input_t2_reward_val").setValue("");
+        $$("row_t2_free_prod").hide();
+        $$("combo_t2_free_prod").setValue(p2);
+        $$("input_t2_free_qty").setValue(1);
+
+        $$("combo_t3_prod").setValue(p1);
+        $$("combo_t3_reward_type").setValue("NOMINAL_OFF");
+        $$("input_t3_reward_val").setValue("");
+
+        const today = new Date().toISOString().slice(0, 10);
+        const nextMonth = new Date(Date.now() + 30 * 24 * 3600 * 1000).toISOString().slice(0, 10);
+        $$("input_promo_from").setValue(today);
+        $$("input_promo_until").setValue(nextMonth);
+      }
+
+      updatePromoConflictDisplay();
+      $$("win_promotion_form").show();
+    }
+
+    function confirmDeactivatePromotion(promoId, promoName) {
+      showDeactivateConfirmationDialog({
+        title: "KONFIRMASI NONAKTIFKAN PROGRAM PROMOSI",
+        itemType: "Program Promosi",
+        expectedText: promoName,
+        message: `Program promosi <strong>"${escapeHtml(promoName)}"</strong> akan dinonaktifkan dari sistem.`,
+        warning: "Diskon atau bundling promo ini tidak akan lagi diterapkan di mesin kasir cabang mana pun.",
+        onConfirm: async function (confirmedText) {
+          const res = await apiCall(`/api/promotions/${promoId}`, "DELETE", { promo_name: confirmedText });
+          if (res && res.ok) {
+            webix.message({ type: "success", text: "Promosi berhasil dinonaktifkan." });
+            loadPromotions();
+            loadDashboardReport();
+          } else {
+            webix.message({ type: "error", text: (res && res.data && res.data.message) || (res && res.data && res.data.error) || "Gagal menonaktifkan promosi" });
+          }
+        }
+      });
+    }
+
+    // --- MODAL VOUCHER (GLOBAL & BULK UNIQUE) ---
+    function openVoucherModal() {
+      if (!$$("win_voucher_form")) {
+        webix.ui({
+          view: "window",
+          id: "win_voucher_form",
+          head: {
+            view: "toolbar",
+            margin: -4,
+            cols: [
+              { view: "label", id: "lbl_win_voucher", label: "BUAT VOUCHER BELANJA BARU" },
+              { view: "icon", icon: "wxi-close", click: () => $$("win_voucher_form").hide() }
+            ]
+          },
+          modal: true,
+          position: "center",
+          width: 480,
+          body: {
+            view: "form",
+            id: "form_voucher",
+            padding: 16,
+            elements: [
+              { view: "text", id: "input_vch_campaign", label: "Nama Kampanye Voucher", labelPosition: "top", required: true },
+              {
+                view: "segmented",
+                id: "seg_vch_mode",
+                label: "Pilihan Tipe Pembuatan",
+                labelPosition: "top",
+                options: [
+                  { id: "GLOBAL", value: "Voucher Bersama (1 Kode)" },
+                  { id: "BULK", value: "Generate Massal (Unik)" }
+                ],
+                value: "GLOBAL",
+                on: {
+                  onChange: function (newVal) {
+                    if (newVal === "GLOBAL") {
+                      $$("row_vch_global").show();
+                      $$("row_vch_bulk").hide();
+                    } else {
+                      $$("row_vch_global").hide();
+                      $$("row_vch_bulk").show();
+                    }
+                  }
+                }
+              },
+
+              // Sub-form Global
+              {
+                id: "row_vch_global",
+                rows: [
+                  { view: "text", id: "input_vch_code", label: "Kode Voucher (Contoh: HEMAT10K)", labelPosition: "top" },
+                  { view: "text", id: "input_vch_quota", label: "Batas Kuota Pemakaian (Kosongkan jika Tanpa Batas)", labelPosition: "top", type: "number", placeholder: "Misal 100 atau biarkan kosong" }
+                ]
+              },
+
+              // Sub-form Bulk Massal
+              {
+                id: "row_vch_bulk",
+                hidden: true,
+                rows: [
+                  {
+                    cols: [
+                      { view: "text", id: "input_vch_prefix", label: "Prefix Kode", labelPosition: "top", value: "VCH", width: 140 },
+                      { width: 10 },
+                      { view: "text", id: "input_vch_amount", label: "Jumlah Kupon yang Dibuat", labelPosition: "top", type: "number", value: 50 }
+                    ]
+                  }
+                ]
+              },
+
+              // Syarat Belanja & Potongan
+              {
+                cols: [
+                  { view: "text", id: "input_vch_min_spend", label: "Min. Belanja (Rp)", labelPosition: "top", type: "number", value: 50000, required: true },
+                  { width: 10 },
+                  { view: "text", id: "input_vch_discount", label: "Potongan Voucher (Rp)", labelPosition: "top", type: "number", value: 10000, required: true }
+                ]
+              },
+              {
+                cols: [
+                  { view: "datepicker", id: "input_vch_from", label: "Mulai Berlaku", labelPosition: "top", stringResult: true, format: "%Y-%m-%d" },
+                  { width: 10 },
+                  { view: "datepicker", id: "input_vch_until", label: "Selesai Berlaku", labelPosition: "top", stringResult: true, format: "%Y-%m-%d" }
+                ]
+              },
+              { height: 12 },
+              {
+                cols: [
+                  { view: "button", value: "BATAL", click: () => $$("win_voucher_form").hide() },
+                  { width: 8 },
+                  {
+                    view: "button",
+                    value: "SIMPAN & TERBITKAN",
+                    css: "btn-alfa-solid",
+                    click: async function () {
+                      const campaign = ($$("input_vch_campaign").getValue() || "").trim();
+                      const mode = $$("seg_vch_mode").getValue();
+                      const minSpend = Number($$("input_vch_min_spend").getValue()) || 0;
+                      const discVal = Number($$("input_vch_discount").getValue()) || 0;
+                      const dFrom = ($$("input_vch_from").getValue() || "").slice(0, 10);
+                      const dUntil = ($$("input_vch_until").getValue() || "").slice(0, 10);
+
+                      if (!campaign || discVal <= 0 || !dFrom || !dUntil) {
+                        webix.message({ type: "error", text: "Nama Kampanye, Potongan Voucher, dan Tanggal wajib diisi!" });
+                        return;
+                      }
+
+                      if (mode === "GLOBAL") {
+                        const code = ($$("input_vch_code").getValue() || "").trim().toUpperCase();
+                        const quotaRaw = $$("input_vch_quota").getValue();
+                        const quota = quotaRaw ? Number(quotaRaw) : null;
+
+                        if (!code) {
+                          webix.message({ type: "error", text: "Kode voucher wajib diisi untuk mode Voucher Bersama!" });
+                          return;
+                        }
+
+                        const payload = {
+                          campaign_name: campaign,
+                          voucher_code: code,
+                          discount_type: "NOMINAL",
+                          discount_value: discVal,
+                          min_purchase: minSpend,
+                          quota: quota,
+                          valid_from: dFrom + "T00:00:00",
+                          valid_until: dUntil + "T23:59:59"
+                        };
+
+                        const res = await apiCall("/api/vouchers", "POST", payload);
+                        if (res && res.ok) {
+                          webix.message({ type: "success", text: `Voucher '${code}' berhasil diterbitkan!` });
+                          $$("win_voucher_form").hide();
+                          loadVouchers();
+                          loadDashboardReport();
+                        } else {
+                          webix.message({ type: "error", text: (res && res.data && res.data.message) || (res && res.data && res.data.error) || "Gagal membuat voucher" });
+                        }
+                      } else {
+                        // Bulk Generate
+                        const prefix = ($$("input_vch_prefix").getValue() || "VCH").trim().toUpperCase();
+                        const amount = Number($$("input_vch_amount").getValue()) || 50;
+
+                        const payload = {
+                          campaign_name: campaign,
+                          prefix: prefix,
+                          amount: amount,
+                          discount_type: "NOMINAL",
+                          discount_value: discVal,
+                          min_purchase: minSpend,
+                          valid_from: dFrom + "T00:00:00",
+                          valid_until: dUntil + "T23:59:59"
+                        };
+
+                        const res = await apiCall("/api/vouchers/bulk-generate", "POST", payload);
+                        if (res && res.ok) {
+                          webix.message({ type: "success", text: `Berhasil generate ${amount} kupon unik massal!` });
+                          $$("win_voucher_form").hide();
+                          loadVouchers();
+                          loadDashboardReport();
+                        } else {
+                          webix.message({ type: "error", text: (res && res.data && res.data.message) || (res && res.data && res.data.error) || "Gagal generate voucher massal" });
+                        }
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        });
+      }
+
+      $$("input_vch_campaign").setValue("");
+      $$("input_vch_code").setValue("");
+      $$("input_vch_quota").setValue("");
+      $$("input_vch_prefix").setValue("VCH");
+      $$("input_vch_amount").setValue(50);
+      $$("input_vch_min_spend").setValue(50000);
+      $$("input_vch_discount").setValue(10000);
+      const today = new Date().toISOString().slice(0, 10);
+      $$("input_vch_from").setValue(today);
+      $$("input_vch_until").setValue(today);
+      $$("seg_vch_mode").setValue("GLOBAL");
+      $$("row_vch_global").show();
+      $$("row_vch_bulk").hide();
+      $$("win_voucher_form").show();
+    }
+
+    function confirmDeactivateVoucher(vchCode) {
+      showDeactivateConfirmationDialog({
+        title: "KONFIRMASI NONAKTIFKAN VOUCHER BELANJA",
+        itemType: "Voucher Belanja",
+        expectedText: vchCode,
+        caseInsensitive: true,
+        message: `Voucher dengan kode <strong>"${escapeHtml(vchCode)}"</strong> akan dinonaktifkan.`,
+        warning: "Voucher ini tidak akan dapat lagi diklaim atau digunakan dalam transaksi belanja kasir.",
+        onConfirm: async function (confirmedText) {
+          const res = await apiCall(`/api/vouchers/${vchCode}`, "DELETE", { voucher_code: confirmedText.toUpperCase() });
+          if (res && res.ok) {
+            webix.message({ type: "success", text: `Voucher '${vchCode}' berhasil dinonaktifkan.` });
+            loadVouchers();
+            loadDashboardReport();
+          } else {
+            webix.message({ type: "error", text: (res && res.data && res.data.message) || (res && res.data && res.data.error) || "Gagal menonaktifkan voucher" });
+          }
+        }
+      });
+    }
+
+    function confirmDeactivateVoucherCampaign(campaignName) {
+      showDeactivateConfirmationDialog({
+        title: "KONFIRMASI NONAKTIFKAN KAMPANYE VOUCHER MASSAL",
+        itemType: "Kampanye Voucher",
+        expectedText: campaignName,
+        message: `Seluruh kupon unik dalam kampanye <strong>"${escapeHtml(campaignName)}"</strong> akan dinonaktifkan secara serentak.`,
+        warning: "Tindakan ini tidak dapat dibatalkan dan seluruh sisa kupon massal ini tidak akan berlaku lagi.",
+        onConfirm: async function (confirmedText) {
+          const res = await apiCall("/api/vouchers/campaign/deactivate", "POST", {
+            campaign_name: campaignName,
+            confirmation_name: confirmedText
+          });
+          if (res && res.ok) {
+            webix.message({ type: "success", text: `Seluruh kupon dalam kampanye '${campaignName}' berhasil dinonaktifkan.` });
+            loadVouchers();
+            loadDashboardReport();
+            if ($$("win_bulk_vouchers") && $$("win_bulk_vouchers").isVisible()) {
+              $$("win_bulk_vouchers").hide();
+            }
+          } else {
+            webix.message({ type: "error", text: (res && res.data && res.data.message) || (res && res.data && res.data.error) || "Gagal menonaktifkan kampanye voucher" });
+          }
+        }
+      });
+    }
+
+    // --- MODAL EDIT VOUCHER / KAMPANYE ---
+    let editingVoucherTarget = null;
+    let editingVoucherIsCampaign = false;
+
+    function openVoucherEditModal(target, isCampaign = false) {
+      if (!target) return;
+      editingVoucherTarget = target;
+      editingVoucherIsCampaign = !!isCampaign;
+
+      if (!$$("win_voucher_edit")) {
+        webix.ui({
+          view: "window",
+          id: "win_voucher_edit",
+          head: {
+            view: "toolbar",
+            margin: -4,
+            cols: [
+              { view: "label", id: "lbl_win_voucher_edit", label: "EDIT VOUCHER BELANJA" },
+              { view: "icon", icon: "wxi-close", click: () => $$("win_voucher_edit").hide() }
+            ]
+          },
+          modal: true,
+          position: "center",
+          width: 480,
+          body: {
+            view: "form",
+            id: "form_voucher_edit",
+            padding: 16,
+            elements: [
+              {
+                id: "row_edit_vch_code",
+                rows: [
+                  {
+                    view: "text",
+                    id: "input_edit_vch_code",
+                    label: "Kode Voucher (Permanen / Tidak Dapat Diubah)",
+                    labelPosition: "top",
+                    readonly: true,
+                    disabled: true
+                  }
+                ]
+              },
+              { view: "text", id: "input_edit_vch_campaign", label: "Nama Kampanye Voucher", labelPosition: "top", required: true },
+              {
+                id: "row_edit_vch_quota",
+                rows: [
+                  {
+                    view: "text",
+                    id: "input_edit_vch_quota",
+                    label: "Batas Kuota Pemakaian (Kosongkan jika Tanpa Batas)",
+                    labelPosition: "top",
+                    type: "number",
+                    placeholder: "Misal 100 atau biarkan kosong"
+                  }
+                ]
+              },
+              {
+                cols: [
+                  { view: "text", id: "input_edit_vch_min_spend", label: "Min. Belanja (Rp)", labelPosition: "top", type: "number", required: true },
+                  { width: 10 },
+                  { view: "text", id: "input_edit_vch_discount", label: "Potongan Voucher (Rp)", labelPosition: "top", type: "number", required: true }
+                ]
+              },
+              {
+                cols: [
+                  { view: "datepicker", id: "input_edit_vch_from", label: "Mulai Berlaku", labelPosition: "top", stringResult: true, format: "%Y-%m-%d" },
+                  { width: 10 },
+                  { view: "datepicker", id: "input_edit_vch_until", label: "Selesai Berlaku", labelPosition: "top", stringResult: true, format: "%Y-%m-%d" }
+                ]
+              },
+              { height: 12 },
+              {
+                cols: [
+                  { view: "button", value: "BATAL", click: () => $$("win_voucher_edit").hide() },
+                  { width: 8 },
+                  {
+                    view: "button",
+                    value: "SIMPAN PERUBAHAN",
+                    css: "btn-alfa-solid",
+                    click: async function () {
+                      const campaign = ($$("input_edit_vch_campaign").getValue() || "").trim();
+                      const minSpend = Number($$("input_edit_vch_min_spend").getValue()) || 0;
+                      const discVal = Number($$("input_edit_vch_discount").getValue()) || 0;
+                      const dFrom = ($$("input_edit_vch_from").getValue() || "").slice(0, 10);
+                      const dUntil = ($$("input_edit_vch_until").getValue() || "").slice(0, 10);
+
+                      if (!campaign || discVal <= 0 || !dFrom || !dUntil) {
+                        webix.message({ type: "error", text: "Nama Kampanye, Potongan Voucher, dan Tanggal wajib diisi!" });
+                        return;
+                      }
+
+                      if (minSpend < discVal) {
+                        webix.message({ type: "error", text: "Min. Belanja harus lebih besar atau sama dengan Potongan Voucher!" });
+                        return;
+                      }
+
+                      let res;
+                      if (editingVoucherIsCampaign) {
+                        const payload = {
+                          campaign_name: campaign,
+                          discount_type: "NOMINAL",
+                          discount_value: discVal,
+                          min_purchase: minSpend,
+                          valid_from: dFrom + "T00:00:00",
+                          valid_until: dUntil + "T23:59:59"
+                        };
+                        res = await apiCall(`/api/vouchers/campaign/${encodeURIComponent(editingVoucherTarget)}`, "PUT", payload);
+                      } else {
+                        const quotaRaw = $$("input_edit_vch_quota").getValue();
+                        const quota = quotaRaw ? Number(quotaRaw) : null;
+                        const payload = {
+                          campaign_name: campaign,
+                          discount_type: "NOMINAL",
+                          discount_value: discVal,
+                          min_purchase: minSpend,
+                          quota: quota,
+                          valid_from: dFrom + "T00:00:00",
+                          valid_until: dUntil + "T23:59:59"
+                        };
+                        res = await apiCall(`/api/vouchers/${encodeURIComponent(editingVoucherTarget)}`, "PUT", payload);
+                      }
+
+                      if (res && res.ok) {
+                        webix.message({ type: "success", text: "Data voucher berhasil diperbarui!" });
+                        $$("win_voucher_edit").hide();
+                        loadVouchers();
+                        loadDashboardReport();
+                      } else {
+                        const errMsg = (res && res.data && (res.data.error || res.data.message)) || "Gagal memperbarui voucher";
+                        webix.alert({ title: "Gagal Memperbarui Voucher", text: errMsg, type: "alert-warning" });
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        });
+      }
+
+      if (isCampaign) {
+        if ($$("lbl_win_voucher_edit")) {
+          $$("lbl_win_voucher_edit").setValue(`EDIT KAMPANYE: ${target}`);
+        }
+        if ($$("row_edit_vch_code")) $$("row_edit_vch_code").hide();
+        if ($$("row_edit_vch_quota")) $$("row_edit_vch_quota").hide();
+
+        const item = cachedVouchers.find(v => v.campaign_name === target) ||
+                     cachedVoucherCampaigns.find(c => c.campaign_name === target);
+        if (item) {
+          $$("input_edit_vch_campaign").setValue(item.campaign_name || "");
+          $$("input_edit_vch_min_spend").setValue(item.min_purchase || 0);
+          $$("input_edit_vch_discount").setValue(item.discount_value || 0);
+          $$("input_edit_vch_from").setValue((item.valid_from || "").slice(0, 10));
+          $$("input_edit_vch_until").setValue((item.valid_until || "").slice(0, 10));
+        }
+      } else {
+        if ($$("lbl_win_voucher_edit")) {
+          $$("lbl_win_voucher_edit").setValue(`EDIT VOUCHER: ${target}`);
+        }
+        if ($$("row_edit_vch_code")) $$("row_edit_vch_code").show();
+        $$("input_edit_vch_code").setValue(target);
+        if ($$("row_edit_vch_quota")) $$("row_edit_vch_quota").show();
+
+        const item = cachedVouchers.find(v => (v.voucher_code || v._id) === target) ||
+                     cachedVoucherCampaigns.find(c => (c.voucher_code || c._id) === target);
+        if (item) {
+          $$("input_edit_vch_campaign").setValue(item.campaign_name || "");
+          $$("input_edit_vch_quota").setValue(item.quota || "");
+          $$("input_edit_vch_min_spend").setValue(item.min_purchase || 0);
+          $$("input_edit_vch_discount").setValue(item.discount_value || 0);
+          $$("input_edit_vch_from").setValue((item.valid_from || "").slice(0, 10));
+          $$("input_edit_vch_until").setValue((item.valid_until || "").slice(0, 10));
+        }
+      }
+
+      $$("win_voucher_edit").show();
+    }
   </script>
 </body>
+
 </html>
