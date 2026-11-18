@@ -5,8 +5,10 @@ transactions = db["transactions"]
 master_stores = db["master_stores"]
 master_products = db["master_products"]
 master_categories = db["master_categories"]
-promotions = db["promotions"]
-vouchers = db["vouchers"]
+master_promo = db["master_promo"]
+promotions = master_promo
+master_voucher = db["master_voucher"]
+vouchers = master_voucher
 
 
 def clean_text(value):

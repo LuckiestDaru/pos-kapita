@@ -381,14 +381,18 @@ def client(monkeypatch, fake_stores, fake_users, fake_categories, fake_products,
     monkeypatch.setattr(inventory_service, "store_inventory", fake_inventory)
 
     # Patch modul promosi dan voucher
+    monkeypatch.setattr(promotion_service, "master_promo", fake_promotions)
     monkeypatch.setattr(promotion_service, "promotions", fake_promotions)
     monkeypatch.setattr(promotion_service, "master_products", fake_products)
+    monkeypatch.setattr(voucher_service, "master_voucher", fake_vouchers)
     monkeypatch.setattr(voucher_service, "vouchers", fake_vouchers)
 
     # Patch modul cart service (kalkulator keranjang)
     monkeypatch.setattr(cart_service, "master_products", fake_products)
     monkeypatch.setattr(cart_service, "store_inventory", fake_inventory)
+    monkeypatch.setattr(cart_service, "master_promo", fake_promotions)
     monkeypatch.setattr(cart_service, "promotions", fake_promotions)
+    monkeypatch.setattr(cart_service, "master_voucher", fake_vouchers)
     monkeypatch.setattr(cart_service, "vouchers", fake_vouchers)
 
     # Patch modul transaksi POS & Register Sessions
@@ -397,6 +401,7 @@ def client(monkeypatch, fake_stores, fake_users, fake_categories, fake_products,
     monkeypatch.setattr(pos_transaction_service, "master_products", fake_products)
     monkeypatch.setattr(pos_transaction_service, "master_categories", fake_categories)
     monkeypatch.setattr(pos_transaction_service, "store_inventory", fake_inventory)
+    monkeypatch.setattr(pos_transaction_service, "master_voucher", fake_vouchers)
     monkeypatch.setattr(pos_transaction_service, "vouchers", fake_vouchers)
     monkeypatch.setattr(pos_transaction_service, "transactions", fake_transactions)
     monkeypatch.setattr(pos_transaction_service, "register_sessions", fake_register_sessions)
@@ -413,7 +418,9 @@ def client(monkeypatch, fake_stores, fake_users, fake_categories, fake_products,
     monkeypatch.setattr(admin_report_service, "master_stores", fake_stores)
     monkeypatch.setattr(admin_report_service, "master_products", fake_products)
     monkeypatch.setattr(admin_report_service, "master_categories", fake_categories)
+    monkeypatch.setattr(admin_report_service, "master_promo", fake_promotions)
     monkeypatch.setattr(admin_report_service, "promotions", fake_promotions)
+    monkeypatch.setattr(admin_report_service, "master_voucher", fake_vouchers)
     monkeypatch.setattr(admin_report_service, "vouchers", fake_vouchers)
 
     flask_app = create_app()

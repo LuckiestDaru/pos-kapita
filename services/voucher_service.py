@@ -3,7 +3,8 @@ import random
 from datetime import datetime, timezone
 from database import db
 
-vouchers = db["vouchers"]
+master_voucher = db["master_voucher"]
+vouchers = master_voucher
 
 
 def clean_text(value):

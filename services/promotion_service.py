@@ -2,7 +2,8 @@ from datetime import datetime, timezone
 import uuid
 from database import db
 
-promotions = db["promotions"]
+master_promo = db["master_promo"]
+promotions = master_promo
 master_products = db["master_products"]
 
 

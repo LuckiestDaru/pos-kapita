@@ -862,12 +862,9 @@
         $$("store_address_field").setValue(store.address || "");
         $$("store_phone_field").setValue(store.phone_number || store.phone || "");
         $$("store_city_field").setValue(store.city || "");
-        $$("store_is_active_field").setValue(store.is_active ? 1 : 0);
-        $$("store_is_active_field").show();
       } else {
         $$("win_store_modal").getHead().getChildViews()[0].setValue("TAMBAH CABANG TOKO BARU");
         $$("store_id_field").setValue("");
-        $$("store_is_active_field").hide();
       }
 
       $$("win_store_modal").show();
@@ -891,10 +888,6 @@
         phone: values.phone_number || "",
         city: values.city || ""
       };
-
-      if (isEdit) {
-        payload.is_active = Boolean(Number(values.is_active));
-      }
 
       const endpoint = isEdit ? `/api/pos/stores/${encodeURIComponent(storeId)}` : "/api/pos/stores";
       const method = isEdit ? "PUT" : "POST";
@@ -970,17 +963,6 @@
                       placeholder: "Contoh: 021-5551234"
                     }
                   ]
-                },
-                {
-                  view: "richselect",
-                  id: "store_is_active_field",
-                  name: "is_active",
-                  label: "Status Operasional",
-                  options: [
-                    { id: 1, value: "Aktif" },
-                    { id: 0, value: "Non-Aktif" }
-                  ],
-                  value: 1
                 },
                 { height: 12 },
                 {
@@ -1105,8 +1087,6 @@
         $$("user_fullname_field").setValue(user.full_name || "");
         $$("user_role_field").setValue(user.role || "KASIR");
         $$("user_store_id").setValue(user.store_id || "");
-        $$("user_is_active_field").setValue(user.is_active ? 1 : 0);
-        $$("user_is_active_field").show();
 
         if (user.role === "SYS_ADMIN" || user.role === "ADMIN_PRODUK") {
           $$("user_store_id").setValue("");
@@ -1125,7 +1105,6 @@
         $$("user_role_field").setValue("KASIR");
         $$("user_store_id").enable();
         $$("user_store_id").setValue("");
-        $$("user_is_active_field").hide();
       }
 
       $$("win_user_modal").show();
@@ -1185,10 +1164,6 @@
 
       if (password) {
         payload.password = password;
-      }
-
-      if (isEdit) {
-        payload.is_active = Boolean(Number(values.is_active));
       }
 
       const endpoint = isEdit ? `/api/pos/users/${encodeURIComponent(userId)}` : "/api/pos/users";
@@ -1292,17 +1267,6 @@
                       options: getStoreDropdownOptions()
                     }
                   ]
-                },
-                {
-                  view: "richselect",
-                  id: "user_is_active_field",
-                  name: "is_active",
-                  label: "Status Akun",
-                  options: [
-                    { id: 1, value: "Aktif" },
-                    { id: 0, value: "Non-Aktif" }
-                  ],
-                  value: 1
                 },
                 { height: 12 },
                 {

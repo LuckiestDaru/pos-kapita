@@ -16,8 +16,10 @@ sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")
 
 from database import db
 
-promotions = db["promotions"]
-vouchers = db["vouchers"]
+master_promo = db["master_promo"]
+promotions = master_promo
+master_voucher = db["master_voucher"]
+vouchers = master_voucher
 
 
 def seed_promotions_and_vouchers():

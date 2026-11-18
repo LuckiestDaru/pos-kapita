@@ -767,6 +767,7 @@
         $$("datatable_cross_stores").clearAll();
         $$("datatable_cross_stores").parse(report.stores_performance || []);
       }
+      loadStoresDropdown();
     }
 
     // Loader Laporan Penjualan Detail Per-Produk
@@ -1963,13 +1964,11 @@
                       { id: "product_id", header: "ID Produk", width: 140, css: { "font-family": "monospace", "color": "#0F172A" }, template: obj => obj.product_id || obj._id },
                       {
                         id: "product_name",
-                        header: "Nama Produk (Klik 2x Rincian Toko)",
+                        header: "Nama Produk",
                         minWidth: 260,
                         fillspace: true,
                         css: { "font-weight": "700" },
-                        template: function (obj) {
-                          return `${escapeHtml(obj.product_name)} <span style="color:#2563EB;font-size:11px;font-weight:600;cursor:pointer;">[Rincian Toko &rarr;]</span>`;
-                        }
+                        template: obj => escapeHtml(obj.product_name || "")
                       },
                       { id: "category_name", header: "Kategori", width: 120 },
                       {
@@ -2027,25 +2026,8 @@
                           const color = p >= 40 ? "#16A34A" : (p >= 20 ? "#D97706" : "#DC2626");
                           return `<span style="color:${color};font-weight:800;">${p}%</span>`;
                         }
-                      },
-                      {
-                        id: "actions",
-                        header: "Aksi",
-                        width: 110,
-                        css: { "text-align": "center" },
-                        template: function (obj) {
-                          return `<button class="btn-action-edit" onclick="showProductSalesDetailModal('${obj.product_id}')">RINCIAN</button>`;
-                        }
                       }
-                    ],
-                    on: {
-                      onItemDblClick: function (id) {
-                        const item = this.getItem(id);
-                        if (item && item.product_id) {
-                          showProductSalesDetailModal(item.product_id);
-                        }
-                      }
-                    }
+                    ]
                   }
                 ]
               },
@@ -2844,10 +2826,22 @@
     });
 
     async function loadStoresDropdown() {
-      const res = await apiCall("/api/stores");
-      if (!res || !res.ok) return;
-      const stores = res.data.data || [];
-      const opts = [{ id: "all", value: "Semua Toko Cabang" }, ...stores.map(s => ({ id: s._id, value: s.store_name }))];
+      let stores = [];
+      if (cachedReport && cachedReport.stores_performance && cachedReport.stores_performance.length > 0) {
+        stores = cachedReport.stores_performance;
+      } else {
+        const res = await apiCall("/api/pos/admin/cross_store_report?period=all");
+        if (res && res.ok && res.data && res.data.data) {
+          cachedReport = res.data.data;
+          stores = cachedReport.stores_performance || [];
+        }
+      }
+
+      const opts = [
+        { id: "all", value: "Semua Toko Cabang" },
+        ...stores.map(s => ({ id: s.store_id || s._id, value: s.store_name }))
+      ];
+
       if ($$("filter_promo_store")) {
         $$("filter_promo_store").define("options", opts);
         $$("filter_promo_store").refresh();

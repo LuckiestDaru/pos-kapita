@@ -3,8 +3,10 @@ from database import db
 
 master_products = db["master_products"]
 store_inventory = db["store_inventory"]
-promotions = db["promotions"]
-vouchers = db["vouchers"]
+master_promo = db["master_promo"]
+promotions = master_promo
+master_voucher = db["master_voucher"]
+vouchers = master_voucher
 
 
 # =========================================================================

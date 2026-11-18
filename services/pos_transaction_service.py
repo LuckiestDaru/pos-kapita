@@ -14,7 +14,8 @@ master_stores = db["master_stores"]
 master_products = db["master_products"]
 master_categories = db["master_categories"]
 store_inventory = db["store_inventory"]
-vouchers = db["vouchers"]
+master_voucher = db["master_voucher"]
+vouchers = master_voucher
 transactions = db["transactions"]
 register_sessions = db["register_sessions"]
 
