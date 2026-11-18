@@ -1290,14 +1290,15 @@
                           {
                             view: "search",
                             id: "search_product_box",
-                            placeholder: "Cari produk / SKU...",
-                            width: 220,
+                            placeholder: "Cari nama produk atau kategori...",
+                            width: 240,
                             on: {
                               onTimedKeyPress: function() {
                                 const val = this.getValue().toLowerCase();
                                 $$("datatable_manager_products").filter(function(obj) {
                                   return (obj.product_name || "").toLowerCase().indexOf(val) !== -1 ||
-                                         (obj.sku || "").toLowerCase().indexOf(val) !== -1;
+                                         (obj.category || "").toLowerCase().indexOf(val) !== -1 ||
+                                         (obj._id || "").toLowerCase().indexOf(val) !== -1;
                                 });
                               }
                             }
@@ -1330,7 +1331,7 @@
                         },
                         columns: [
                           { id: "product_name", header: "Nama Produk", fillspace: 3, css: { "font-weight": "600" } },
-                          { id: "sku", header: "SKU / Barcode", width: 180, css: { "color": "#64748B" } },
+                          { id: "category", header: "Kategori", width: 170, css: { "color": "#475569" } },
                           {
                             id: "price",
                             header: "Harga",

@@ -325,7 +325,7 @@ def test_cashier_midtrans_checkout_flow(client, cashier_headers, fake_register_s
     monkeypatch.setattr(
         pos_svc,
         "check_midtrans_status",
-        lambda oid: (200, {"transaction_status": "settlement", "fraud_status": "accept", "payment_type": "qris"}, None)
+        lambda oid: (200, {"transaction_status": "settlement", "fraud_status": "accept", "payment_type": "gopay"}, None)
     )
     resp_success = client.post("/api/pos/checkout/midtrans-finish", json={
         "store_id": "STR-JKT-001",

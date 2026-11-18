@@ -798,7 +798,7 @@
       }
       if (document.getElementById("badge_nav_laporan")) {
         const soldCount = cachedProductSales.filter(p => p.total_qty_sold > 0).length;
-        document.getElementById("badge_nav_laporan").textContent = `${soldCount} SKU`;
+        document.getElementById("badge_nav_laporan").textContent = `${soldCount} Produk`;
       }
 
       applyProductSalesFilter();
@@ -812,7 +812,7 @@
 
       let list = cachedProductSales.filter(p => {
         return (p.product_name || "").toLowerCase().includes(searchVal) ||
-          (p.barcode || "").toLowerCase().includes(searchVal) ||
+          (p.product_id || p._id || "").toLowerCase().includes(searchVal) ||
           (p.category_name || "").toLowerCase().includes(searchVal);
       });
 
@@ -868,7 +868,7 @@
       // Update product combo for promo creation
       const prodOptions = cachedProducts.filter(p => p.is_active).map(p => ({
         id: p._id,
-        value: `${p.product_name} (${p.barcode || p._id})`
+        value: `${p.product_name} (${p._id})`
       }));
       if ($$("combo_promo_cond_prod")) {
         $$("combo_promo_cond_prod").define("options", prodOptions);
@@ -885,6 +885,32 @@
       if (typeof refreshAllPromoProductCombos === "function") {
         refreshAllPromoProductCombos();
       }
+    }
+
+    // Helper Senjang Harga (Base Price - Average Cost/HPP)
+    function calculatePromoSenjangHarga(promo) {
+      if (!promo) return 0;
+      let productIds = [];
+      if (promo.conditions && promo.conditions.length > 0) {
+        productIds = promo.conditions.map(c => ({ id: c.product_id, qty: Number(c.min_qty) || 1 }));
+      } else if (promo.involved_product_ids && promo.involved_product_ids.length > 0) {
+        productIds = promo.involved_product_ids.map(id => ({ id: id, qty: 1 }));
+      }
+
+      if (productIds.length === 0) return 0;
+
+      let totalBasePrice = 0;
+      let totalAverageCost = 0;
+
+      productIds.forEach(item => {
+        const p = cachedProducts.find(prod => prod._id === item.id);
+        if (p) {
+          totalBasePrice += Number(p.base_price) || 0;
+          totalAverageCost += Number(p.average_cost) || 0;
+        }
+      });
+
+      return Math.max(0, totalBasePrice - totalAverageCost);
     }
 
     // Loader 4: Promosi
@@ -908,6 +934,7 @@
           ...p,
           times_used: pa.times_used || 0,
           total_discount_amount: pa.total_discount_amount || 0,
+          senjang_harga: pa.senjang_harga !== undefined ? pa.senjang_harga : calculatePromoSenjangHarga(p),
           store_breakdown: pa.store_breakdown || {}
         };
       });
@@ -1055,7 +1082,7 @@
           <div style="background:#F8FAFC;border:1px solid #E2E8F0;border-radius:6px;padding:12px 16px;margin-bottom:12px;">
             <div style="display:flex;justify-content:space-between;align-items:center;">
               <div>
-                <span style="font-size:11px;color:#64748B;font-weight:700;letter-spacing:0.5px;">SKU: ${escapeHtml(prod.barcode || prod.product_id)} | KATEGORI: ${escapeHtml(prod.category_name || '-')}</span>
+                <span style="font-size:11px;color:#64748B;font-weight:700;letter-spacing:0.5px;">ID: ${escapeHtml(prod.product_id || prod._id)} | KATEGORI: ${escapeHtml(prod.category_name || '-')}</span>
                 <div style="font-size:17px;font-weight:900;color:#0F172A;margin-top:2px;">${escapeHtml(prod.product_name)}</div>
               </div>
               <span class="status-badge ${prod.is_active ? 'status-active' : 'status-inactive'}">${prod.is_active ? 'AKTIF' : 'NONAKTIF'}</span>
@@ -1203,7 +1230,7 @@
           <div style="background:#F8FAFC;border:1px solid #E2E8F0;border-radius:6px;padding:12px 16px;margin-bottom:14px;">
             <div style="display:flex;justify-content:space-between;align-items:center;">
               <div>
-                <span style="font-size:11px;color:#64748B;font-weight:700;letter-spacing:0.5px;">SKU / BARCODE: ${escapeHtml(prod.barcode || prod._id)}</span>
+                <span style="font-size:11px;color:#64748B;font-weight:700;letter-spacing:0.5px;">ID PRODUK: ${escapeHtml(prod._id || prod.product_id)}</span>
                 <div style="font-size:16px;font-weight:800;color:#0F172A;margin-top:2px;">${escapeHtml(prod.product_name)}</div>
                 <div style="font-size:12px;color:#475569;margin-top:2px;">Kategori: <strong>${escapeHtml(catName)}</strong></div>
               </div>
@@ -1321,16 +1348,21 @@
             </div>
           </div>
 
-          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px;">
+          <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:14px;">
             <div style="background:#FFFFFF;border:1px solid #E2E8F0;border-radius:6px;padding:12px;text-align:center;">
-              <div style="font-size:11px;font-weight:700;color:#64748B;text-transform:uppercase;">TOTAL PENGGUNAAN</div>
-              <div style="font-size:22px;font-weight:900;color:#0F172A;margin-top:2px;">${p.times_used || 0}x</div>
+              <div style="font-size:10px;font-weight:700;color:#64748B;text-transform:uppercase;">TOTAL PENGGUNAAN</div>
+              <div style="font-size:20px;font-weight:900;color:#0F172A;margin-top:2px;">${p.times_used || 0}x</div>
               <div style="font-size:10px;color:#64748B;">Di seluruh cabang toko</div>
             </div>
-            <div style="background:#F0FDF4;border:1px solid #BBF7D0;border-radius:6px;padding:12px;text-align:center;">
-              <div style="font-size:11px;font-weight:700;color:#166534;text-transform:uppercase;">SENJANG HARGA / DISKON TOTAL</div>
-              <div style="font-size:20px;font-weight:900;color:#15803D;margin-top:2px;font-family:monospace;">${formatRupiah(p.total_discount_amount || 0)}</div>
-              <div style="font-size:10px;color:#15803D;">Total penghematan pembeli</div>
+            <div style="background:#FFFFFF;border:1px solid #E2E8F0;border-radius:6px;padding:12px;text-align:center;">
+              <div style="font-size:10px;font-weight:700;color:#64748B;text-transform:uppercase;">SENJANG HARGA (BASE - HPP)</div>
+              <div style="font-size:18px;font-weight:900;color:#0F172A;margin-top:2px;font-family:monospace;">${formatRupiah(calculatePromoSenjangHarga(p))}</div>
+              <div style="font-size:10px;color:#64748B;">Margin buffer produk</div>
+            </div>
+            <div style="background:#F8FAFF;border:1px solid #DBEAFE;border-radius:6px;padding:12px;text-align:center;">
+              <div style="font-size:10px;font-weight:700;color:#1D4ED8;text-transform:uppercase;">TOTAL DISKON TERPAKAI</div>
+              <div style="font-size:18px;font-weight:900;color:#2563EB;margin-top:2px;font-family:monospace;">${formatRupiah(p.total_discount_amount || 0)}</div>
+              <div style="font-size:10px;color:#2563EB;">Akumulasi diskon pelanggan</div>
             </div>
           </div>
 
@@ -1341,7 +1373,7 @@
                 <tr style="background:#F1F5F9;color:#475569;font-size:11px;font-weight:700;">
                   <th style="padding:6px 10px;text-align:left;">Nama Cabang Toko</th>
                   <th style="padding:6px 10px;width:90px;text-align:center;">Digunakan</th>
-                  <th style="padding:6px 10px;width:140px;text-align:right;">Senjang Harga</th>
+                  <th style="padding:6px 10px;width:140px;text-align:right;">Diskon Terpakai</th>
                 </tr>
               </thead>
               <tbody>
@@ -1684,7 +1716,7 @@
                           return `
                             <div class="metric-card-link" onclick="switchNav('menu_produk')">
                               <div class="metric-card-title">
-                                <span>JUMLAH SKU PRODUK</span>
+                                <span>TOTAL PRODUK</span>
                                 <svg style="width:14px;height:14px;stroke:#94A3B8;" viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
                               </div>
                               <div class="metric-card-value" id="val_sku_count">-</div>
@@ -1851,7 +1883,7 @@
                       {
                         view: "search",
                         id: "search_laporan_prod",
-                        placeholder: "Cari produk, SKU, kategori...",
+                        placeholder: "Cari produk, ID, kategori...",
                         width: 250,
                         on: {
                           onTimedKeyPress: function () {
@@ -1960,7 +1992,7 @@
                     rowHeight: 40,
                     scroll: "xy",
                     columns: [
-                      { id: "barcode", header: "SKU / Barcode", width: 135, css: { "font-family": "monospace", "color": "#0F172A" } },
+                      { id: "product_id", header: "ID Produk", width: 140, css: { "font-family": "monospace", "color": "#0F172A" }, template: obj => obj.product_id || obj._id },
                       {
                         id: "product_name",
                         header: "Nama Produk (Klik 2x Rincian Toko)",
@@ -2149,7 +2181,7 @@
                       {
                         view: "search",
                         id: "search_product",
-                        placeholder: "Cari nama produk atau SKU...",
+                        placeholder: "Cari nama produk atau ID...",
                         width: 260,
                         on: {
                           onTimedKeyPress: function () {
@@ -2191,7 +2223,7 @@
                     headerRowHeight: 34,
                     rowHeight: 40,
                     columns: [
-                      { id: "barcode", header: "SKU / Barcode", width: 140, template: obj => obj.barcode || obj._id },
+                      { id: "_id", header: "ID Produk", width: 140, css: { "font-family": "monospace", "color": "#0F172A" }, template: obj => obj._id || obj.product_id },
                       { id: "product_name", header: "Nama Produk (Klik 2x Detail & Promo)", fillspace: 2, css: { "font-weight": "700" } },
                       {
                         id: "category_id",
@@ -2334,9 +2366,10 @@
                             borderless: true,
                             headerRowHeight: 34,
                             rowHeight: 40,
+                            scroll: "xy",
                             columns: [
                               { id: "_id", header: "ID Promo", width: 140 },
-                              { id: "promo_name", header: "Nama Program (Klik 2x Detail)", fillspace: 2, css: { "font-weight": "700" } },
+                              { id: "promo_name", header: "Nama Program (Klik 2x Detail)", minWidth: 200, fillspace: true, css: { "font-weight": "700" } },
                               {
                                 id: "priority_tier",
                                 header: "Tier Promo",
@@ -2357,21 +2390,28 @@
                               {
                                 id: "times_used",
                                 header: "Digunakan",
-                                width: 110,
+                                width: 100,
                                 css: { "text-align": "center", "font-weight": "800", "color": "#0F172A" },
                                 template: obj => (obj.times_used || 0) + "x"
                               },
                               {
-                                id: "total_discount_amount",
-                                header: "Senjang Harga (Diskon)",
-                                width: 160,
+                                id: "senjang_harga",
+                                header: "Senjang Harga",
+                                width: 140,
                                 css: { "text-align": "right", "font-weight": "800", "color": "#0F172A", "font-family": "monospace" },
+                                template: obj => formatRupiah(obj.senjang_harga !== undefined ? obj.senjang_harga : calculatePromoSenjangHarga(obj))
+                              },
+                              {
+                                id: "total_discount_amount",
+                                header: "Diskon Terpakai",
+                                width: 145,
+                                css: { "text-align": "right", "font-weight": "800", "color": "#2563EB", "font-family": "monospace" },
                                 template: obj => formatRupiah(obj.total_discount_amount || 0)
                               },
                               {
                                 id: "is_active",
                                 header: "Status",
-                                width: 105,
+                                width: 95,
                                 css: { "text-align": "center" },
                                 template: function (obj) {
                                   return `<span class="status-badge ${obj.is_active ? 'status-active' : 'status-inactive'}">${obj.is_active ? 'AKTIF' : 'NONAKTIF'}</span>`;
@@ -2491,14 +2531,14 @@
                                     rows: [
                                       {
                                         cols: [
-                                          { view: "combo", id: "combo_t1_prod1", label: "Produk Pertama (A)", labelPosition: "top", options: [], required: true, on: { onChange: updatePromoConflictDisplay } },
+                                          { view: "combo", id: "combo_t1_prod1", label: "Produk Pertama (A)", labelPosition: "top", placeholder: "Pilih produk pertama (A)...", options: [], required: true, on: { onChange: updatePromoConflictDisplay } },
                                           { width: 8 },
                                           { view: "text", id: "input_t1_qty1", label: "Qty A", labelPosition: "top", type: "number", value: 1, width: 80 }
                                         ]
                                       },
                                       {
                                         cols: [
-                                          { view: "combo", id: "combo_t1_prod2", label: "Produk Kedua (B)", labelPosition: "top", options: [], required: true, on: { onChange: updatePromoConflictDisplay } },
+                                          { view: "combo", id: "combo_t1_prod2", label: "Produk Kedua (B)", labelPosition: "top", placeholder: "Pilih produk kedua (B)...", options: [], required: true, on: { onChange: updatePromoConflictDisplay } },
                                           { width: 8 },
                                           { view: "text", id: "input_t1_qty2", label: "Qty B", labelPosition: "top", type: "number", value: 1, width: 80 }
                                         ]
@@ -2530,7 +2570,7 @@
                                     rows: [
                                       {
                                         cols: [
-                                          { view: "combo", id: "combo_t2_prod", label: "Produk Syarat Grosir", labelPosition: "top", options: [], on: { onChange: updatePromoConflictDisplay } },
+                                          { view: "combo", id: "combo_t2_prod", label: "Produk Syarat Grosir", labelPosition: "top", placeholder: "Pilih produk syarat grosir...", options: [], on: { onChange: updatePromoConflictDisplay } },
                                           { width: 8 },
                                           { view: "text", id: "input_t2_min_qty", label: "Min. Beli", labelPosition: "top", type: "number", value: 2, width: 85 }
                                         ]
@@ -2569,7 +2609,7 @@
                                         id: "row_t2_free_prod",
                                         hidden: true,
                                         cols: [
-                                          { view: "combo", id: "combo_t2_free_prod", label: "Produk Hadiah Gratis (Y)", labelPosition: "top", options: [], on: { onChange: updatePromoConflictDisplay } },
+                                          { view: "combo", id: "combo_t2_free_prod", label: "Produk Hadiah Gratis (Y)", labelPosition: "top", placeholder: "Pilih produk hadiah gratis...", options: [], on: { onChange: updatePromoConflictDisplay } },
                                           { width: 8 },
                                           { view: "text", id: "input_t2_free_qty", label: "Qty Gratis", labelPosition: "top", type: "number", value: 1, width: 85 }
                                         ]
@@ -2586,6 +2626,7 @@
                                         id: "combo_t3_prod",
                                         label: "Produk Promo Satuan (Qty = 1)",
                                         labelPosition: "top",
+                                        placeholder: "Pilih produk diskon satuan...",
                                         options: [],
                                         on: { onChange: updatePromoConflictDisplay }
                                       },
@@ -2862,7 +2903,6 @@
 
       $$("datatable_products").filter(obj => {
         const matchesName = (obj.product_name || "").toLowerCase().includes(searchVal) ||
-          (obj.barcode || "").toLowerCase().includes(searchVal) ||
           (obj._id || "").toLowerCase().includes(searchVal);
         const matchesCat = (catVal === "all") || (obj.category_id === catVal);
         return matchesName && matchesCat;
@@ -3166,7 +3206,7 @@
               {
                 id: "row_prod_add_only",
                 rows: [
-                  { view: "text", id: "input_prod_barcode", label: "SKU / Barcode (Wajib Unik)", labelPosition: "top", placeholder: "Contoh: 8991234567890 (otomatis jika kosong)" },
+                  { view: "text", id: "input_prod_id", label: "ID Produk", labelPosition: "top", required: true, placeholder: "Contoh: PROD-KOPI-001" },
                   { view: "text", id: "input_prod_cost", label: "HPP Pusat (Modal Awal Rp - Hanya Saat Buat Produk)", labelPosition: "top", type: "number", placeholder: "Contoh: 8000" }
                 ]
               },
@@ -3201,14 +3241,16 @@
                         res = await apiCall(`/api/products/${editingProductId}`, "PUT", payload);
                       } else {
                         // Buat produk baru
-                        let barcode = ($$("input_prod_barcode").getValue() || "").trim();
-                        if (!barcode) {
-                          barcode = "899" + Math.floor(1000000000 + Math.random() * 9000000000);
+                        const prodId = ($$("input_prod_id").getValue() || "").trim();
+                        if (!prodId) {
+                          webix.message({ type: "error", text: "ID Produk wajib diisi!" });
+                          return;
                         }
                         const cost = Number($$("input_prod_cost").getValue()) || 0;
                         const payload = {
+                          _id: prodId,
+                          product_id: prodId,
                           product_name: name,
-                          barcode: barcode,
                           category_id: catId,
                           average_cost: cost >= 0 ? cost : 0,
                           base_price: price
@@ -3256,7 +3298,7 @@
         $$("input_prod_name").setValue("");
         $$("combo_prod_category").setValue(catOptions.length > 0 ? catOptions[0].id : "");
         $$("input_prod_price").setValue("");
-        $$("input_prod_barcode").setValue("");
+        $$("input_prod_id").setValue("");
         $$("input_prod_cost").setValue("");
       }
       $$("win_product_form").show();
@@ -3268,7 +3310,7 @@
         itemType: "Produk Katalog",
         expectedText: prodName,
         message: `Produk <strong>"${escapeHtml(prodName)}"</strong> akan dinonaktifkan dari katalog aktif POS nasional.`,
-        warning: "Kasir di seluruh toko cabang tidak akan dapat lagi menjual atau memindai barcode produk ini.",
+        warning: "Kasir di seluruh toko cabang tidak akan dapat lagi menjual produk ini.",
         onConfirm: async function (confirmedText) {
           const res = await apiCall(`/api/products/${prodId}`, "DELETE", { product_name: confirmedText });
           if (res && res.ok) {
@@ -3303,7 +3345,7 @@
     function refreshAllPromoProductCombos() {
       const prodOptions = cachedProducts.filter(p => p.is_active).map(p => ({
         id: p._id,
-        value: `${p.product_name} (${p.barcode || p._id})`
+        value: `${p.product_name} (${p._id})`
       }));
       ["combo_t1_prod1", "combo_t1_prod2", "combo_t2_prod", "combo_t2_free_prod", "combo_t3_prod"].forEach(id => {
         if ($$(id)) {
@@ -3355,7 +3397,6 @@
         targetProductIds.forEach(item => {
           const pDoc = cachedProducts.find(pr => pr._id === item.id) || {};
           const pName = pDoc.product_name || item.id;
-          const pBarcode = pDoc.barcode || item.id;
           const allPromos = getAllProductPromotions(item.id);
 
           conflictHtml += `
@@ -3364,7 +3405,7 @@
                 <div>
                   <div style="font-size:10px;font-weight:800;color:#2563EB;text-transform:uppercase;letter-spacing:0.5px;">${item.label}</div>
                   <div style="font-size:13px;font-weight:800;color:#0F172A;margin-top:1px;">${escapeHtml(pName)}</div>
-                  <div style="font-size:11px;color:#64748B;font-family:monospace;">SKU: ${escapeHtml(pBarcode)}</div>
+                  <div style="font-size:11px;color:#64748B;font-family:monospace;">ID: ${escapeHtml(item.id)}</div>
                 </div>
                 <div style="text-align:right;">
                   <span style="font-size:11px;font-weight:700;color:#475569;background:#F1F5F9;padding:3px 8px;border-radius:4px;">

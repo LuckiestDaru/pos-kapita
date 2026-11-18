@@ -54,7 +54,6 @@ def get_pos_catalog(store_id):
             "_id": p_id,
             "name": p.get("product_name", ""),
             "product_name": p.get("product_name", ""),
-            "barcode": p.get("barcode", ""),
             "category": cat_name,
             "category_id": cat_id,
             "price": float(p.get("base_price", 0.0)),

@@ -9,6 +9,7 @@ transactions = db["transactions"]
 register_sessions = db["register_sessions"]
 store_inventory = db["store_inventory"]
 master_products = db["master_products"]
+master_categories = db["master_categories"]
 master_stores = db["master_stores"]
 
 
@@ -23,7 +24,7 @@ def get_manager_sales_report(store_id, period="today", start_date=None, end_date
     - Rincian Metrik:
       1. total_revenue: Total nominal omzet penjualan
       2. total_cash: Total pembayaran tunai (CASH)
-      3. total_digital: Total pembayaran non-tunai / digital (MIDTRANS, QRIS, dll)
+      3. total_digital: Total pembayaran non-tunai / digital (MIDTRANS, DIGITAL, E-WALLET, dll)
       4. total_transactions: Total struk penjualan sah
       5. total_items_sold: Total kuantitas item terjual
     - transactions_detail: Rincian transaksi per struk (Cash vs Digital).
@@ -459,17 +460,23 @@ def get_manager_products(store_id):
     # Ambil produk aktif yang terdaftar di inventory toko
     products = list(master_products.find({"_id": {"$in": list(stock_map.keys())}, "is_active": True}))
 
+    # Map nama kategori
+    cat_map = {c["_id"]: c.get("category_name", "-") for c in master_categories.find()}
+
     product_rows = []
     for p in products:
         p_id = p["_id"]
         stock_qty = int(stock_map.get(p_id, 0))
-        sku = p.get("sku") or p.get("barcode") or p_id
+        cat_id = p.get("category_id", "")
+        cat_name = cat_map.get(cat_id, "-")
 
         product_rows.append({
             "_id": p_id,
             "product_id": p_id,
             "product_name": p.get("product_name", ""),
-            "sku": sku,
+            "category": cat_name,
+            "category_name": cat_name,
+            "sku": p_id,
             "price": float(p.get("base_price", 0.0)),
             "stock_qty": stock_qty,
             "stock": stock_qty

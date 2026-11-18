@@ -53,17 +53,16 @@ def create_product(data):
     Membuat produk baru di master_products.
     
     Skema:
-    - _id: String
+    - _id: String (Wajib unik)
     - category_id: String (Wajib valid di master_categories)
     - product_name: String
-    - barcode: String (Wajib unik)
     - base_price: Float/Int (Harga jual >= 0)
     - average_cost: Float/Int (HPP terpusat >= 0)
     - is_active: Boolean
     """
+
     raw_name = data.get("product_name")
     raw_category = data.get("category_id")
-    raw_barcode = data.get("barcode")
     raw_price = data.get("base_price")
     raw_cost = data.get("average_cost")
 
@@ -74,12 +73,8 @@ def create_product(data):
     if not isinstance(raw_category, str) or not raw_category.strip():
         return {"error": "Kategori produk (category_id) wajib diisi"}, 400
 
-    if not isinstance(raw_barcode, str) or not raw_barcode.strip():
-        return {"error": "Barcode produk (barcode) wajib diisi"}, 400
-
     product_name = clean_text(raw_name)
     category_id = clean_text(raw_category)
-    barcode = clean_text(raw_barcode)
 
     # 2. Cek apakah category_id ada dan aktif di master_categories
     kategori = master_categories.find_one({"_id": category_id, "is_active": True})
@@ -88,12 +83,7 @@ def create_product(data):
             "error": f"Kategori dengan ID '{category_id}' tidak ditemukan atau sedang tidak aktif"
         }, 400
 
-    # 3. Cek keunikan barcode
-    barcode_ada = master_products.find_one({"barcode": barcode})
-    if barcode_ada:
-        return {"error": f"Produk dengan barcode '{barcode}' sudah terdaftar"}, 409
-
-    # 4. Validasi angka: base_price dan average_cost
+    # 3. Validasi angka: base_price dan average_cost
     base_price = parse_numeric(raw_price)
     if base_price is None:
         return {"error": "Harga jual (base_price) harus berupa angka positif atau nol"}, 400
@@ -102,7 +92,7 @@ def create_product(data):
     if average_cost is None:
         return {"error": "HPP terpusat (average_cost) harus berupa angka positif atau nol"}, 400
 
-    # 5. Tentukan ID Produk (bisa custom atau auto-generate)
+    # 4. Tentukan ID Produk (bisa custom atau auto-generate)
     raw_id = data.get("_id") or data.get("product_id")
     if raw_id:
         if not isinstance(raw_id, str) or not raw_id.strip():
@@ -118,12 +108,11 @@ def create_product(data):
     if id_ada:
         return {"error": f"Produk dengan ID '{product_id}' sudah terdaftar"}, 409
 
-    # 6. Susun dokumen master_products
+    # 5. Susun dokumen master_products
     dokumen_produk = {
         "_id": product_id,
         "category_id": category_id,
         "product_name": product_name,
-        "barcode": barcode,
         "base_price": base_price,
         "average_cost": average_cost,
         "is_active": True
@@ -163,17 +152,6 @@ def update_product(product_id, data):
         if not kategori:
             return {"error": f"Kategori '{cat_id}' tidak ditemukan atau tidak aktif"}, 400
         update_fields["category_id"] = cat_id
-
-    # Update barcode
-    if "barcode" in data:
-        raw_barcode = data.get("barcode")
-        if not isinstance(raw_barcode, str) or not raw_barcode.strip():
-            return {"error": "Barcode tidak boleh kosong"}, 400
-        barcode = clean_text(raw_barcode)
-        duplikat = master_products.find_one({"barcode": barcode, "_id": {"$ne": product_id}})
-        if duplikat:
-            return {"error": f"Barcode '{barcode}' sudah digunakan produk lain"}, 409
-        update_fields["barcode"] = barcode
 
     # Update harga jual
     if "base_price" in data:

@@ -782,8 +782,7 @@
         const itemCat = (item.category || "").trim();
         const matchCat = (!cat || cat === "all") || (itemCat === cat);
         const matchQ = !q || (item.name || "").toLowerCase().includes(q) ||
-                       (item.id || "").toLowerCase().includes(q) ||
-                       (item.barcode || "").includes(q);
+                       (item.id || "").toLowerCase().includes(q);
         return matchCat && matchQ;
       });
     }
@@ -1108,7 +1107,7 @@
                 value: "cash",
                 options: [
                   { id: "cash", value: "💵 TUNAI (CASH)" },
-                  { id: "midtrans", value: "💳 MIDTRANS (ONLINE / QRIS)" }
+                  { id: "midtrans", value: "💳 MIDTRANS (ONLINE / DIGITAL)" }
                 ],
                 on: {
                   onChange: function(val) {
@@ -1207,7 +1206,7 @@
                 ]
               },
 
-              // SECTION 2: PEMBAYARAN MIDTRANS (ONLINE / QRIS)
+              // SECTION 2: PEMBAYARAN MIDTRANS (ONLINE / DIGITAL)
               {
                 id: "section_payment_midtrans",
                 hidden: true,
@@ -1219,7 +1218,7 @@
                     data: {
                       order_id: "-",
                       status: "SIAP",
-                      sub: "Klik tombol di bawah untuk memanggil panel pembayaran Midtrans (QRIS / GoPay / E-Wallet / Card)."
+                      sub: "Klik tombol di bawah untuk memanggil panel pembayaran Midtrans (GoPay / E-Wallet / Card / Transfer)."
                     },
                     template: function(obj) {
                       return `
@@ -1229,7 +1228,7 @@
                             <span style="font-size:10px;background:#DBEAFE;color:#1E40AF;padding:2px 6px;border-radius:3px;font-weight:700;">SANDBOX</span>
                           </div>
                           <div style="font-size:11px;color:#475569;margin-bottom:6px;">
-                            Mendukung QRIS (GoPay, OVO, Dana, ShopeePay), Transfer Bank (BCA, BNI, BRI, Mandiri), dan Kartu Debit/Kredit.
+                            Mendukung GoPay, OVO, Dana, ShopeePay, Transfer Bank (BCA, BNI, BRI, Mandiri), dan Kartu Debit/Kredit.
                           </div>
                           <div style="font-size:11px;color:#1E293B;background:#FFFFFF;border:1px solid #E2E8F0;padding:8px 10px;border-radius:4px;margin-top:6px;">
                             <div>ID Pesanan: <strong style="font-family:monospace;color:#2563EB;">${obj.order_id || "-"}</strong></div>
@@ -1283,7 +1282,7 @@
         $$("disp_midtrans_status").setValues({
           order_id: "-",
           status: "SIAP",
-          sub: "Klik tombol di bawah untuk memanggil panel pembayaran Midtrans (QRIS / GoPay / E-Wallet / Card)."
+          sub: "Klik tombol di bawah untuk memanggil panel pembayaran Midtrans (GoPay / E-Wallet / Card / Transfer)."
         });
       }
 
@@ -1377,7 +1376,7 @@
     }
 
     // =========================================================================
-    // I2. EKSEKUSI PEMBAYARAN MIDTRANS (ONLINE / QRIS) - AMAN & WAJIB PANEL
+    // I2. EKSEKUSI PEMBAYARAN MIDTRANS (ONLINE / DIGITAL) - AMAN & WAJIB PANEL
     // =========================================================================
     let currentMidtransOrderId = null;
 
@@ -2052,7 +2051,7 @@
                           {
                             view: "text",
                             id: "catalog_search",
-                            placeholder: "Cari produk berdasarkan nama atau ketik barcode...",
+                            placeholder: "Cari produk berdasarkan nama...",
                             height: 38,
                             on: {
                               onTimedKeyPress: function() {
@@ -2085,14 +2084,12 @@
                         select: false,
                         type: {
                           width: 176,
-                          height: 86,
+                          height: 76,
                           template: function(obj) {
-                            const barcodeText = obj.barcode ? obj.barcode : (obj.id || "");
                             const stockCount = obj.stock !== undefined ? obj.stock : (obj.stock_qty !== undefined ? obj.stock_qty : 0);
                             return `
                               <div class="product-card-item">
-                                <div style="font-size:10px;font-weight:600;color:#9CA3AF;font-family:monospace;letter-spacing:0.3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${barcodeText}</div>
-                                <div class="prod-title" style="font-size:12px;font-weight:700;color:#111827;line-height:1.2;margin:2px 0 3px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" title="${escapeHtml(obj.name)}">${escapeHtml(obj.name)}</div>
+                                <div class="prod-title" style="font-size:13px;font-weight:700;color:#111827;line-height:1.25;margin:0 0 6px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" title="${escapeHtml(obj.name)}">${escapeHtml(obj.name)}</div>
                                 <div class="prod-bottom-row" style="margin-top:2px;padding-top:4px;">
                                   <span class="prod-stock-lbl" style="font-size:11px;color:#6B7280;">Stok: ${stockCount}</span>
                                   <span class="prod-price-red" style="font-size:13px;font-weight:800;color:#0F172A;font-family:monospace;">${formatRupiah(obj.price)}</span>
@@ -2482,7 +2479,7 @@
                                 <div class="stat-icon-wrap" style="background:#DBEAFE;color:#1D4ED8;">💳</div>
                                 <div class="stat-meta">
                                   <div class="stat-title" style="color:#1D4ED8;">ONLINE (NON-TUNAI / DIGITAL)</div>
-                                  <div class="stat-caption">Midtrans, QRIS, & Kartu Debit/Kredit</div>
+                                  <div class="stat-caption">Midtrans, E-Wallet, & Kartu Debit/Kredit</div>
                                 </div>
                               </div>
                               <div class="stat-value" style="color:#2563EB;font-size:28px;">${digitalFormatted}</div>

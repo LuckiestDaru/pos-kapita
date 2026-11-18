@@ -570,7 +570,7 @@ def test_tutup_sesi_kasir_dan_kalkulasi_total_cash_total_digital(client, cashier
     client.post("/api/pos/transactions", json={
         "store_id": "STR-JKT-001",
         "items": [{"product_id": "PROD-ROT-001", "qty": 1}],
-        "payment_method": "QRIS"
+        "payment_method": "DIGITAL"
     }, headers=cashier_headers)
 
     # 3. Cek status sebelum tutup (realtime aggregation)

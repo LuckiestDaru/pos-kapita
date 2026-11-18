@@ -42,13 +42,12 @@ def test_admin_hq_sukses_melihat_daftar_produk(client, admin_hq_headers):
 def test_admin_hq_sukses_membuat_produk_baru(client, admin_hq_headers):
     """
     Skema master_products sesuai Blueprint:
-    _id, category_id, product_name, barcode, base_price, average_cost, is_active
+    _id, category_id, product_name, base_price, average_cost, is_active
     """
     payload = {
         "_id": "PROD-TEH-002",
         "category_id": "CAT-MNM",
         "product_name": "Teh Manis Dingin",
-        "barcode": "8999999990001",
         "base_price": 8000.0,
         "average_cost": 3000.0
     }
@@ -59,7 +58,6 @@ def test_admin_hq_sukses_membuat_produk_baru(client, admin_hq_headers):
     assert data["_id"] == "PROD-TEH-002"
     assert data["product_name"] == "Teh Manis Dingin"
     assert data["category_id"] == "CAT-MNM"
-    assert data["barcode"] == "8999999990001"
     assert data["base_price"] == 8000.0
     assert data["average_cost"] == 3000.0
     assert data["is_active"] is True
@@ -69,7 +67,6 @@ def test_gagal_buat_produk_jika_kategori_tidak_ada(client, admin_hq_headers):
     payload = {
         "category_id": "CAT-FIKTIF-999",
         "product_name": "Produk Kategori Palsu",
-        "barcode": "8991234560000",
         "base_price": 10000.0,
         "average_cost": 5000.0
     }
@@ -78,11 +75,11 @@ def test_gagal_buat_produk_jika_kategori_tidak_ada(client, admin_hq_headers):
     assert "tidak ditemukan" in response.get_json()["error"]
 
 
-def test_gagal_buat_produk_jika_barcode_duplikat(client, admin_hq_headers):
+def test_gagal_buat_produk_jika_id_duplikat(client, admin_hq_headers):
     payload = {
+        "_id": "PROD-KOP-001",  # ID sudah ada di fixture
         "category_id": "CAT-MNM",
         "product_name": "Kopi Lain",
-        "barcode": "8991234567890",  # Barcode sudah ada di fixture
         "base_price": 20000.0,
         "average_cost": 9000.0
     }
@@ -95,7 +92,6 @@ def test_gagal_buat_produk_jika_harga_negatif(client, admin_hq_headers):
     payload = {
         "category_id": "CAT-MNM",
         "product_name": "Kopi Minus",
-        "barcode": "8991234569999",
         "base_price": -5000.0,
         "average_cost": 2000.0
     }
@@ -155,7 +151,6 @@ def test_produk_kebal_nosql_injection(client, admin_hq_headers):
     payload = {
         "category_id": "CAT-MNM",
         "product_name": {"$gt": ""},
-        "barcode": "8999999999999",
         "base_price": 10000.0,
         "average_cost": 5000.0
     }
@@ -169,7 +164,6 @@ def test_produk_simpan_raw_data_asli(client, admin_hq_headers):
         "_id": "PROD-RAW-001",
         "category_id": "CAT-MNM",
         "product_name": "Kopi & Cincau <Spesial>",
-        "barcode": "8990000000001",
         "base_price": 17500.0,
         "average_cost": 7500.0
     }

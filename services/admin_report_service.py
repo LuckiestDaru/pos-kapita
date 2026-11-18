@@ -85,10 +85,30 @@ def get_cross_store_and_promo_analytics(period="all", filter_store_id=None):
 
     # 4. Agregasi Penggunaan Promo
     promo_stats = {}
+    # Cache produk untuk kalkulasi senjang harga (base_price - average_cost)
+    prod_cache = {
+        pr["_id"]: (float(pr.get("base_price", 0.0)), float(pr.get("average_cost", 0.0)))
+        for pr in master_products.find()
+    }
+
     # Inisialisasi seluruh promo yang ada
     all_promos_list = list(promotions.find({}))
     for p in all_promos_list:
         p_id = p.get("_id") or p.get("promo_id")
+        conds = p.get("conditions", [])
+        involved_ids = [c.get("product_id") for c in conds if c.get("product_id")]
+        if not involved_ids:
+            involved_ids = p.get("involved_product_ids", [])
+
+        total_base = 0.0
+        total_cost = 0.0
+        for pid in involved_ids:
+            if pid in prod_cache:
+                b_pr, a_cs = prod_cache[pid]
+                total_base += b_pr
+                total_cost += a_cs
+        senjang_harga = round(max(0.0, total_base - total_cost), 2)
+
         promo_stats[p_id] = {
             "promo_id": p_id,
             "promo_name": p.get("promo_name", p_id),
@@ -99,6 +119,7 @@ def get_cross_store_and_promo_analytics(period="all", filter_store_id=None):
             "valid_until": p.get("valid_until", "-"),
             "times_used": 0,
             "total_discount_amount": 0.0,
+            "senjang_harga": senjang_harga,
             "store_breakdown": {}
         }
 
@@ -255,8 +276,8 @@ def get_product_sales_analytics(period="all", filter_store_id=None):
         average_cost = float(p.get("average_cost", 0.0))
         product_map[pid] = {
             "product_id": pid,
+            "_id": pid,
             "product_name": p.get("product_name", pid),
-            "barcode": p.get("barcode", pid),
             "category_id": cat_id,
             "category_name": all_categories.get(cat_id, "-"),
             "base_price": base_price,
@@ -290,8 +311,8 @@ def get_product_sales_analytics(period="all", filter_store_id=None):
             if pid not in product_map:
                 product_map[pid] = {
                     "product_id": pid,
+                    "_id": pid,
                     "product_name": it.get("product_name", pid),
-                    "barcode": pid,
                     "category_id": "",
                     "category_name": "-",
                     "base_price": float(it.get("base_price", 0.0)),
