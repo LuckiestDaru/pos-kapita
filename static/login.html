@@ -216,45 +216,6 @@
       box-shadow: none;
     }
 
-    /* Pembatas Tipis & Tombol Seeder */
-    .seeder-divider {
-      margin: 28px 0 16px 0;
-      border-top: 1px solid #E2E8F0;
-    }
-
-    .seeder-label {
-      font-size: 11px;
-      font-weight: 700;
-      color: #64748B;
-      letter-spacing: 0.5px;
-      text-transform: uppercase;
-      margin-bottom: 10px;
-    }
-
-    .seeder-buttons {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 8px;
-    }
-
-    .btn-seeder {
-      height: 36px;
-      background-color: #F8FAFC;
-      border: 1px solid #CBD5E1;
-      color: #334155;
-      font-size: 11px;
-      font-weight: 700;
-      letter-spacing: 0.3px;
-      border-radius: 5px;
-      cursor: pointer;
-      transition: all 0.15s ease;
-    }
-
-    .btn-seeder:hover {
-      border-color: #2563EB;
-      color: #2563EB;
-      background-color: #EFF6FF;
-    }
   </style>
 </head>
 <body>
@@ -310,16 +271,6 @@
 
           <button type="submit" id="btnSubmit" class="btn-submit">MASUK TERMINAL</button>
         </form>
-
-        <!-- Pembatas Tipis & Tombol Cepat Seeder -->
-        <div class="seeder-divider"></div>
-        <div class="seeder-label">PENGUJIAN CEPAT (SEEDER RESMI):</div>
-        <div class="seeder-buttons">
-          <button type="button" class="btn-seeder" onclick="fillSeeder('kasir', 'kasir123')">[KASIR]</button>
-          <button type="button" class="btn-seeder" onclick="fillSeeder('manager', 'manager123')">[MANAGER]</button>
-          <button type="button" class="btn-seeder" onclick="fillSeeder('adminproduk', 'adminproduk123')">[ADMIN_PRODUK]</button>
-          <button type="button" class="btn-seeder" onclick="fillSeeder('sysadmin', 'admin123')">[SYS_ADMIN]</button>
-        </div>
       </div>
     </div>
   </div>
@@ -341,14 +292,6 @@
         }
       }
     })();
-
-    // Autofill data seeder resmi
-    function fillSeeder(u, p) {
-      document.getElementById('username').value = u;
-      document.getElementById('password').value = p;
-      document.getElementById('loginAlert').style.display = 'none';
-      document.getElementById('password').focus();
-    }
 
     // Eksekusi Login Terintegrasi Backend Flask JWT (/api/auth/login)
     async function handleLogin(e) {

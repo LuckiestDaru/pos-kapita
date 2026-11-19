@@ -425,7 +425,6 @@ def execute_void_transaction(transaction_id, voided_by, void_reason, manager_sto
 
 def get_today_transactions_summary(cashier_id=None, store_id=None, role="KASIR"):
     """
-    Mengambil daftar transaksi hari ini (00:00:00 s/d 23:59:59) dan ringkasan pendapatan:
     - Jika role 'KASIR': dipaksa filter cashier_id milik kasir yang login.
     - Jika role 'MANAGER' / 'ADMIN_PRODUK': menampilkan seluruh transaksi cabang terkait.
     - Rangkuman summary HANYA menghitung transaksi dengan status 'SUCCESS' (mengabaikan 'VOIDED').

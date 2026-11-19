@@ -374,7 +374,7 @@ class PosSessionOpenResource(Resource):
 
 
 class PosSessionCloseResource(Resource):
-    """
+    """ 
     Controller Tutup Sesi Kasir:
     - POST /api/pos/session/close
     Mengubah sesi OPEN menjadi CLOSED, mencatat end_time, dan menyimpan permanen total_cash & total_digital.

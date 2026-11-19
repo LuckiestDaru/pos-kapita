@@ -14,7 +14,6 @@ from services.audit_service import record_audit_log
 
 class ManagerSalesReportResource(Resource):
     """
-    Endpoint Laporan Penjualan & Top 10 Produk Terlaris untuk Manager:
     - GET /api/pos/manager/sales_report
     Otomatis difilter berdasarkan store_id dari token JWT manager.
     """

@@ -174,69 +174,69 @@ def apply_promotions_waterfall(item_map, now_dt):
         free_items = reward.get("free_items", [])
         applies_to_multiply = reward.get("applies_to_multiply", True)
 
-        # a. Hitung kebutuhan unit per 1x paket promo
+        # 1. require ptomo item
         required_map = {}
         for cond in promo.get("conditions", []):
-            c_pid = cond["product_id"]
-            required_map[c_pid] = required_map.get(c_pid, 0) + int(cond.get("min_qty", 1))
+            pid = cond["product_id"]
+            qty_syarat = int(cond.get("min_qty", 1))
+            required_map[pid] = required_map.get(pid, 0) + qty_syarat
 
         if reward_type == "FREE_PRODUCT":
             for f_item in free_items:
-                f_pid = f_item["product_id"]
-                required_map[f_pid] = required_map.get(f_pid, 0) + int(f_item.get("free_qty", 1))
+                pid = f_item["product_id"]
+                qty_gratis = int(f_item.get("free_qty", 1))
+                required_map[pid] = required_map.get(pid, 0) + qty_gratis
 
-        # b. Cek apakah setiap barang di required_map ready unitnya
-        can_apply = True
-        for req_pid, req_qty in required_map.items():
-            if req_pid not in item_map:
-                can_apply = False
-                break
-            if item_map[req_pid]["available_qty"] < req_qty:
-                can_apply = False
+        # 2. cek avail di item_map
+        bisa_dipakai = True
+        for pid, butuh_qty in required_map.items():
+            if pid not in item_map or item_map[pid]["available_qty"] < butuh_qty:
+                bisa_dipakai = False
                 break
 
-        if not can_apply:
+        if not bisa_dipakai:
             continue
 
-        # c. Hitung berapa kali paket promo dapat diterapkan (multiplier)
-        multipliers = [
-            item_map[req_pid]["available_qty"] // req_qty
-            for req_pid, req_qty in required_map.items()
-        ]
-        multiplier = min(multipliers)
-        if not applies_to_multiply:
-            multiplier = min(multiplier, 1)
+        # 3. hitung multiplier
+        daftar_kelipatan = []
+        for pid, butuh_qty in required_map.items():
+            stok_keranjang = item_map[pid]["available_qty"]
+            daftar_kelipatan.append(stok_keranjang // butuh_qty)
+
+        multiplier = min(daftar_kelipatan)
+        if not applies_to_multiply and multiplier > 1:
+            multiplier = 1
 
         if multiplier < 1:
             continue
 
-        # d. Kunci unit (Lock) agar tidak terkena diskon ganda di tier bawahnya
-        for req_pid, req_qty in required_map.items():
-            locked_units = req_qty * multiplier
-            item_map[req_pid]["available_qty"] -= locked_units
+        # 4. lock available qty
+        for pid, butuh_qty in required_map.items():
+            item_map[pid]["available_qty"] -= (butuh_qty * multiplier)
 
-        # e. Hitung nominal rupiah diskon promo
+
+        package_discount = 0.0
         if reward_type == "PERCENTAGE":
-            base_sum = sum(
-                cond["min_qty"] * item_map[cond["product_id"]]["base_price"]
-                for cond in promo.get("conditions", [])
-            )
-            package_discount = (base_sum * (discount_value / 100.0)) * multiplier
+            harga_normal = 0.0
+            for cond in promo.get("conditions", []):
+                harga_normal += cond["min_qty"] * item_map[cond["product_id"]]["base_price"]
+            package_discount = (harga_normal * (discount_value / 100.0)) * multiplier
+
         elif reward_type in ["NOMINAL_OFF", "DISCOUNT_AMOUNT"]:
             package_discount = discount_value * multiplier
+
         elif reward_type == "FIXED_PRICE":
-            base_sum = sum(
-                cond["min_qty"] * item_map[cond["product_id"]]["base_price"]
-                for cond in promo.get("conditions", [])
-            )
-            package_discount = max(0.0, base_sum - discount_value) * multiplier
+            harga_normal = 0.0
+            for cond in promo.get("conditions", []):
+                harga_normal += cond["min_qty"] * item_map[cond["product_id"]]["base_price"]
+            potongan_per_paket = max(0.0, harga_normal - discount_value)
+            package_discount = potongan_per_paket * multiplier
+
         elif reward_type == "FREE_PRODUCT":
-            package_discount = sum(
-                f_it["free_qty"] * item_map[f_it["product_id"]]["base_price"]
-                for f_it in free_items
-            ) * multiplier
-        else:
-            package_discount = 0.0
+            harga_bonus = 0.0
+            for f_item in free_items:
+                harga_bonus += f_item["free_qty"] * item_map[f_item["product_id"]]["base_price"]
+            package_discount = harga_bonus * multiplier
 
         total_promo_discount += package_discount
         applied_promos.append({
