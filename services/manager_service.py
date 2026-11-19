@@ -13,7 +13,7 @@ master_stores = db["master_stores"]
 
 
 # =========================================================================
-# 1. LAPORAN PENJUALAN (HANYA METRIK OMZET & GRAFIK TAMPILAN DASHBOARD)
+# 1. LAPORAN PENJUALAN 
 # =========================================================================
 
 import calendar

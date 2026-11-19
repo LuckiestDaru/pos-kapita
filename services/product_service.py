@@ -66,7 +66,6 @@ def create_product(data):
     raw_price = data.get("base_price")
     raw_cost = data.get("average_cost")
 
-    # 1. Validasi teks dasar
     if not isinstance(raw_name, str) or not raw_name.strip():
         return {"error": "Nama produk (product_name) wajib diisi dengan teks valid"}, 400
 
@@ -76,14 +75,14 @@ def create_product(data):
     product_name = clean_text(raw_name)
     category_id = clean_text(raw_category)
 
-    # 2. Cek apakah category_id ada dan aktif di master_categories
+    # Cek apakah category_id ada dan aktif di master_categories
     kategori = master_categories.find_one({"_id": category_id, "is_active": True})
     if not kategori:
         return {
             "error": f"Kategori dengan ID '{category_id}' tidak ditemukan atau sedang tidak aktif"
         }, 400
 
-    # 3. Validasi angka: base_price dan average_cost
+    # Validasi angka: base_price dan average_cost
     base_price = parse_numeric(raw_price)
     if base_price is None:
         return {"error": "Harga jual (base_price) harus berupa angka positif atau nol"}, 400
@@ -159,16 +158,6 @@ def update_product(product_id, data):
         if price is None:
             return {"error": "Harga jual (base_price) harus berupa angka positif atau nol"}, 400
         update_fields["base_price"] = price
-
-    # Update HPP terpusat
-    if "average_cost" in data:
-        cost = parse_numeric(data.get("average_cost"))
-        if cost is None:
-            return {"error": "HPP terpusat (average_cost) harus berupa angka positif atau nol"}, 400
-        update_fields["average_cost"] = cost
-
-    if "is_active" in data:
-        update_fields["is_active"] = bool(data.get("is_active"))
 
     if len(update_fields) > 0:
         master_products.update_one({"_id": product_id}, {"$set": update_fields})

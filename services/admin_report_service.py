@@ -85,9 +85,7 @@ def get_cross_store_and_promo_analytics(period="all", filter_store_id=None):
     total_national_transactions = 0
     total_national_items = 0
 
-    # 4. Agregasi Penggunaan Promo
     promo_stats = {}
-    # Cache produk untuk kalkulasi senjang harga (base_price - average_cost)
     prod_cache = {
         pr["_id"]: (float(pr.get("base_price", 0.0)), float(pr.get("average_cost", 0.0)))
         for pr in master_products.find()
