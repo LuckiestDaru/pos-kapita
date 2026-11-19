@@ -1520,6 +1520,7 @@
       const totalCount = coupons.length;
       const usedCount = coupons.filter(v => (v.used_count || 0) > 0).length;
       const availCount = coupons.filter(v => (v.used_count || 0) === 0 && v.is_active).length;
+      const isCampaignActive = coupons.some(v => v.is_active);
       const discStr = firstV.discount_type === "PERCENTAGE" ? `${firstV.discount_value}%` : formatRupiah(firstV.discount_value);
       const minSpendStr = formatRupiah(firstV.min_purchase || 0);
 
@@ -1535,7 +1536,9 @@
             </div>
             <div style="display:flex;gap:8px;">
               <button type="button" class="btn-logout-head" onclick="copyAllCampaignVoucherCodes('${escapeHtml(campaignName)}')">📋 SALIN SEMUA KODE (${totalCount})</button>
-              <button type="button" class="btn-action-deact" onclick="confirmDeactivateVoucherCampaign('${escapeHtml(campaignName)}')">NONAKTIFKAN KAMPANYE</button>
+              ${isCampaignActive
+                ? `<button type="button" class="btn-action-deact" onclick="confirmDeactivateVoucherCampaign('${escapeHtml(campaignName)}')">NONAKTIFKAN KAMPANYE</button>`
+                : `<button type="button" class="btn-action-act" onclick="confirmActivateVoucherCampaign('${escapeHtml(campaignName)}')">AKTIFKAN KAMPANYE</button>`}
             </div>
           </div>
 
@@ -1633,13 +1636,10 @@
                   {
                     id: "actions",
                     header: "Aksi",
-                    width: 150,
+                    width: 90,
                     css: { "text-align": "center" },
                     template: function (obj) {
-                      return `
-                        <button class="btn-action-edit" onclick="copyVoucherCode('${obj.voucher_code}')">SALIN</button>
-                        ${obj.is_active ? `<button class="btn-action-deact" onclick="confirmDeactivateVoucher('${obj.voucher_code}')">NONAKTIF</button>` : ''}
-                      `;
+                      return `<button class="btn-action-edit" onclick="copyVoucherCode('${obj.voucher_code}')">SALIN</button>`;
                     }
                   }
                 ]
@@ -2223,12 +2223,14 @@
                       {
                         id: "actions",
                         header: "Aksi",
-                        width: 160,
+                        width: 175,
                         css: { "text-align": "center" },
                         template: function (obj) {
                           return `
                             <button class="btn-action-edit" onclick="openProductModal('${obj._id}')">EDIT</button>
-                            ${obj.is_active ? `<button class="btn-action-deact" onclick="confirmDeactivateProduct('${obj._id}', '${escapeHtml(obj.product_name)}')">NONAKTIFKAN</button>` : ''}
+                            ${obj.is_active 
+                              ? `<button class="btn-action-deact" onclick="confirmDeactivateProduct('${obj._id}', '${escapeHtml(obj.product_name)}')">NONAKTIFKAN</button>` 
+                              : `<button class="btn-action-act" onclick="confirmActivateProduct('${obj._id}', '${escapeHtml(obj.product_name)}')">AKTIFKAN</button>`}
                           `;
                         }
                       }
@@ -2780,18 +2782,22 @@
                       {
                         id: "actions",
                         header: "Aksi",
-                        width: 190,
+                        width: 210,
                         css: { "text-align": "center" },
                         template: function (obj) {
                           if (obj.generation_type === "BULK_UNIQUE" || obj.is_campaign_group) {
                             return `
                               <button class="btn-action-edit" onclick="openVoucherEditModal('${escapeHtml(obj.campaign_name)}', true)">EDIT</button>
-                              ${obj.is_active ? `<button class="btn-action-deact" onclick="confirmDeactivateVoucherCampaign('${escapeHtml(obj.campaign_name)}')">NONAKTIFKAN KAMPANYE</button>` : ''}
+                              ${obj.is_active
+                                ? `<button class="btn-action-deact" onclick="confirmDeactivateVoucherCampaign('${escapeHtml(obj.campaign_name)}')">NONAKTIFKAN KAMPANYE</button>`
+                                : `<button class="btn-action-act" onclick="confirmActivateVoucherCampaign('${escapeHtml(obj.campaign_name)}')">AKTIFKAN KAMPANYE</button>`}
                             `;
                           }
                           return `
                             <button class="btn-action-edit" onclick="openVoucherEditModal('${escapeHtml(obj.voucher_code || obj._id)}')">EDIT</button>
-                            ${obj.is_active ? `<button class="btn-action-deact" onclick="confirmDeactivateVoucher('${escapeHtml(obj.voucher_code || obj._id)}')">NONAKTIFKAN</button>` : ''}
+                            ${obj.is_active
+                              ? `<button class="btn-action-deact" onclick="confirmDeactivateVoucher('${escapeHtml(obj.voucher_code || obj._id)}')">NONAKTIFKAN</button>`
+                              : `<button class="btn-action-act" onclick="confirmActivateVoucher('${escapeHtml(obj.voucher_code || obj._id)}')">AKTIFKAN</button>`}
                           `;
                         }
                       }
@@ -3276,6 +3282,30 @@
           } else {
             webix.message({ type: "error", text: (res && res.data && res.data.message) || (res && res.data && res.data.error) || "Gagal menonaktifkan produk" });
           }
+        }
+      });
+    }
+
+    function confirmActivateProduct(prodId, prodName) {
+      webix.confirm({
+        title: "Konfirmasi Aktifkan Produk",
+        text: `Apakah Anda yakin ingin mengaktifkan kembali produk <strong>"${escapeHtml(prodName)}"</strong> ke katalog aktif POS?`,
+        ok: "Ya, Aktifkan",
+        cancel: "Batal"
+      }).then(async function () {
+        const res = await apiCall(`/api/products/${prodId}/activate`, "POST");
+        if (res && res.ok) {
+          webix.message({ type: "success", text: `Produk '${prodName}' berhasil diaktifkan kembali.` });
+          loadProducts();
+          loadDashboardReport();
+          if (typeof loadProductSalesReport === "function") loadProductSalesReport();
+        } else {
+          const errMsg = (res && res.data && (res.data.error || res.data.message)) || "Gagal mengaktifkan produk";
+          webix.alert({
+            title: "Gagal Mengaktifkan Produk",
+            text: errMsg,
+            type: "alert-warning"
+          });
         }
       });
     }
@@ -4024,14 +4054,53 @@
           });
           if (res && res.ok) {
             webix.message({ type: "success", text: `Seluruh kupon dalam kampanye '${campaignName}' berhasil dinonaktifkan.` });
-            loadVouchers();
+            await loadVouchers();
             loadDashboardReport();
             if ($$("win_bulk_vouchers") && $$("win_bulk_vouchers").isVisible()) {
-              $$("win_bulk_vouchers").hide();
+              showBulkCampaignVouchersModal(campaignName);
             }
           } else {
             webix.message({ type: "error", text: (res && res.data && res.data.message) || (res && res.data && res.data.error) || "Gagal menonaktifkan kampanye voucher" });
           }
+        }
+      });
+    }
+
+    function confirmActivateVoucherCampaign(campaignName) {
+      webix.confirm({
+        title: "Konfirmasi Aktifkan Kampanye Voucher",
+        text: `Apakah Anda yakin ingin mengaktifkan kembali seluruh voucher dalam kampanye <strong>"${escapeHtml(campaignName)}"</strong>?`,
+        ok: "Ya, Aktifkan",
+        cancel: "Batal"
+      }).then(async function () {
+        const res = await apiCall("/api/vouchers/campaign/activate", "POST", { campaign_name: campaignName });
+        if (res && res.ok) {
+          webix.message({ type: "success", text: `Seluruh voucher dalam kampanye '${campaignName}' berhasil diaktifkan kembali.` });
+          await loadVouchers();
+          loadDashboardReport();
+          if ($$("win_bulk_vouchers") && $$("win_bulk_vouchers").isVisible()) {
+            showBulkCampaignVouchersModal(campaignName);
+          }
+        } else {
+          webix.message({ type: "error", text: (res && res.data && (res.data.message || res.data.error)) || "Gagal mengaktifkan kampanye voucher" });
+        }
+      });
+    }
+
+    function confirmActivateVoucher(vchCode) {
+      webix.confirm({
+        title: "Konfirmasi Aktifkan Voucher",
+        text: `Apakah Anda yakin ingin mengaktifkan kembali voucher <strong>"${escapeHtml(vchCode)}"</strong>?`,
+        ok: "Ya, Aktifkan",
+        cancel: "Batal"
+      }).then(async function () {
+        const res = await apiCall(`/api/vouchers/${encodeURIComponent(vchCode)}/activate`, "POST");
+        if (res && res.ok) {
+          webix.message({ type: "success", text: `Voucher '${vchCode}' berhasil diaktifkan kembali.` });
+          await loadVouchers();
+          loadDashboardReport();
+        } else {
+          webix.message({ type: "error", text: (res && res.data && (res.data.message || res.data.error)) || "Gagal mengaktifkan voucher" });
         }
       });
     }

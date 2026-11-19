@@ -360,6 +360,16 @@
     const currentUser = localStorage.getItem("pos_username") || "sysadmin";
     const currentRole = localStorage.getItem("pos_role") || "SYS_ADMIN";
 
+    function escapeHtml(str) {
+      if (!str) return "";
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
+    }
+
     function doLogout() {
       webix.confirm({
         title: "Konfirmasi Keluar",
@@ -1048,6 +1058,50 @@
       }
     }
 
+    // ==========================================
+    // 2C. LOADER & FILTER LOG AUDIT
+    // ==========================================
+    let auditLogCache = [];
+
+    async function loadAuditLogs() {
+      try {
+        const res = await apiCall("/api/audit-logs", "GET");
+        if (!res || !res.ok) {
+          webix.message({ type: "error", text: "Gagal memuat log audit aktivitas." });
+          return;
+        }
+        auditLogCache = (res.data && res.data.data) ? res.data.data : [];
+        filterAuditLogs();
+      } catch (err) {
+        console.error("Gagal load audit logs:", err);
+      }
+    }
+
+    function filterAuditLogs() {
+      if (!$$("datatable_audit_logs")) return;
+      const searchVal = ($$("search_audit_field") ? $$("search_audit_field").getValue() : "").toLowerCase().trim();
+      const roleFilter = $$("filter_audit_role") ? $$("filter_audit_role").getValue() : "all";
+
+      let filtered = auditLogCache.filter(item => {
+        if (roleFilter !== "all" && item.actor_role !== roleFilter) {
+          return false;
+        }
+        if (searchVal) {
+          const matchDesc = (item.description || "").toLowerCase().includes(searchVal);
+          const matchActor = (item.actor_username || "").toLowerCase().includes(searchVal);
+          const matchTarget = (item.target_id || "").toLowerCase().includes(searchVal);
+          const matchAction = (item.action || "").toLowerCase().includes(searchVal);
+          if (!matchDesc && !matchActor && !matchTarget && !matchAction) {
+            return false;
+          }
+        }
+        return true;
+      });
+
+      $$("datatable_audit_logs").clearAll();
+      $$("datatable_audit_logs").parse(filtered);
+    }
+
     async function openUserModal(userId = null) {
       if (!$$("win_user_modal")) {
         createUserModal();
@@ -1354,11 +1408,21 @@
                 width: 220,
                 data: [
                   { id: "menu_toko", value: "Manajemen Toko", icon: "wxi-home" },
-                  { id: "menu_user", value: "Manajemen User", icon: "wxi-user" }
+                  { id: "menu_user", value: "Manajemen User", icon: "wxi-user" },
+                  { id: "menu_audit", value: "Log Audit Sistem", icon: "wxi-calendar" }
                 ],
                 on: {
                   onAfterSelect: function(id) {
-                    $$(id).show();
+                    if ($$(id)) $$(id).show();
+                    if (id === "menu_audit") {
+                      loadAuditLogs();
+                    }
+                  },
+                  onItemClick: function(id) {
+                    if ($$(id)) $$(id).show();
+                    if (id === "menu_audit") {
+                      loadAuditLogs();
+                    }
                   }
                 }
               },
@@ -1660,6 +1724,139 @@
                         data: []
                       }
                     ]
+                  },
+
+                  // ==========================================
+                  // CELL 3: LOG AUDIT SISTEM
+                  // ==========================================
+                  {
+                    id: "menu_audit",
+                    css: "bg-white-panel",
+                    padding: 20,
+                    rows: [
+                      {
+                        height: 48,
+                        cols: [
+                          {
+                            template: `
+                              <div style="display:flex;align-items:center;height:100%;">
+                                <span style="font-size:16px;font-weight:800;color:#0F172A;letter-spacing:0.3px;">📜 REKAM JEJAK LOG AUDIT</span>
+                              </div>
+                            `,
+                            borderless: true
+                          },
+                          { width: 12 },
+                          {
+                            view: "search",
+                            id: "search_audit_field",
+                            placeholder: "Cari aktor, aktivitas, atau ID...",
+                            width: 280,
+                            on: {
+                              onTimedKeyPress: function() {
+                                filterAuditLogs();
+                              }
+                            }
+                          },
+                          { width: 8 },
+                          {
+                            view: "richselect",
+                            id: "filter_audit_role",
+                            placeholder: "Semua Role",
+                            width: 170,
+                            options: [
+                              { id: "all", value: "Semua Role" },
+                              { id: "SYS_ADMIN", value: "SYS_ADMIN" },
+                              { id: "ADMIN_PRODUK", value: "ADMIN_PRODUK" },
+                              { id: "MANAGER", value: "MANAGER" },
+                              { id: "KASIR", value: "KASIR" }
+                            ],
+                            value: "all",
+                            on: {
+                              onChange: function() {
+                                filterAuditLogs();
+                              }
+                            }
+                          },
+                          {},
+                          {
+                            view: "button",
+                            value: "🔄 Refresh Log",
+                            width: 140,
+                            height: 36,
+                            css: "btn-alfa-solid",
+                            click: function() { loadAuditLogs(); }
+                          }
+                        ]
+                      },
+                      { height: 10 },
+                      {
+                        view: "datatable",
+                        id: "datatable_audit_logs",
+                        borderless: true,
+                        headerRowHeight: 34,
+                        rowHeight: 44,
+                        scroll: "y",
+                        columns: [
+                          {
+                            id: "timestamp",
+                            header: "WAKTU",
+                            width: 165,
+                            sort: "string",
+                            template: function(obj) {
+                              if (!obj.timestamp) return "-";
+                              return `<span style="font-family:monospace;font-size:12px;color:#334155;">${obj.timestamp.replace("T", " ").substring(0, 19)}</span>`;
+                            }
+                          },
+                          {
+                            id: "actor_username",
+                            header: "AKTOR",
+                            width: 170,
+                            sort: "string",
+                            template: function(obj) {
+                              return `<div style="line-height:1.2;">
+                                <div style="font-weight:700;color:#0F172A;">${escapeHtml(obj.actor_username || "system")}</div>
+                                <div style="font-size:10px;font-weight:700;color:#64748B;">${escapeHtml(obj.actor_role || "-")}</div>
+                              </div>`;
+                            }
+                          },
+                          {
+                            id: "action",
+                            header: "TIPE AKSI",
+                            width: 160,
+                            sort: "string",
+                            template: function(obj) {
+                              const act = obj.action || "";
+                              let color = "#3B82F6";
+                              let bg = "#EFF6FF";
+                              if (act.includes("CREATE") || act.includes("ACTIVATE")) {
+                                color = "#16A34A"; bg = "#F0FDF4";
+                              } else if (act.includes("VOID") || act.includes("DELETE") || act.includes("DEACTIVATE")) {
+                                color = "#DC2626"; bg = "#FEF2F2";
+                              } else if (act.includes("UPDATE")) {
+                                color = "#D97706"; bg = "#FFFBEB";
+                              }
+                              return `<span style="background:${bg};color:${color};padding:2px 7px;border-radius:4px;font-size:11px;font-weight:800;">${act}</span>`;
+                            }
+                          },
+                          {
+                            id: "description",
+                            header: "DESKRIPSI",
+                            fillspace: true,
+                            template: function(obj) {
+                              return `<span style="font-weight:600;color:#1E293B;">${escapeHtml(obj.description || "-")}</span>`;
+                            }
+                          },
+                          {
+                            id: "target_id",
+                            header: "ID TARGET",
+                            width: 140,
+                            css: { "font-family": "monospace", "color": "#64748B" },
+                            template: obj => obj.target_id || "-"
+                          }
+                        ],
+                        data: []
+                      }
+                    ]
                   }
                 ]
               }
@@ -1680,6 +1877,7 @@
       // Load initial data
       loadStores().then(() => {
         loadUsers();
+        loadAuditLogs();
       });
     });
   </script>

@@ -210,3 +210,36 @@ def deactivate_product(product_id, confirmation_name):
     return {
         "message": f"Produk '{nama_asli}' ({product_id}) berhasil dinonaktifkan."
     }, 200
+
+
+def activate_product(product_id):
+    """
+    Mengaktifkan kembali produk yang non-aktif (is_active = True).
+    Memeriksa apakah kategori produk tersebut masih aktif.
+    """
+    if not isinstance(product_id, str):
+        return {"error": "ID produk tidak valid"}, 400
+
+    produk = master_products.find_one({"_id": product_id})
+    if not produk:
+        return {"error": "Produk tidak ditemukan"}, 404
+
+    # Cek apakah kategori produk aktif
+    cat_id = produk.get("category_id")
+    if cat_id:
+        kategori = master_categories.find_one({"_id": cat_id})
+        if kategori and not kategori.get("is_active", True):
+            return {
+                "error": f"Tidak dapat mengaktifkan produk '{produk.get('product_name')}'. Kategori '{kategori.get('category_name')}' saat ini berstatus non-aktif. Silakan aktifkan kategorinya terlebih dahulu."
+            }, 400
+
+    master_products.update_one(
+        {"_id": product_id},
+        {"$set": {"is_active": True}}
+    )
+
+    produk_terbaru = master_products.find_one({"_id": product_id})
+    return {
+        "message": f"Produk '{produk_terbaru.get('product_name', product_id)}' berhasil diaktifkan kembali.",
+        "data": produk_terbaru
+    }, 200

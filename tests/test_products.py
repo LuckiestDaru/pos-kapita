@@ -143,6 +143,23 @@ def test_deaktivasi_produk_dengan_konfirmasi(client, admin_hq_headers):
     assert res_detail.get_json()["data"]["is_active"] is False
 
 
+def test_aktivasi_produk_kembali(client, admin_hq_headers):
+    # Deaktivasi dulu
+    payload_ok = {"product_name": "Roti Coklat Keju"}
+    client.delete("/api/products/PROD-ROT-001", json=payload_ok, headers=admin_hq_headers)
+    res_detail = client.get("/api/products/PROD-ROT-001", headers=admin_hq_headers)
+    assert res_detail.get_json()["data"]["is_active"] is False
+
+    # Aktifkan kembali
+    res_act = client.post("/api/products/PROD-ROT-001/activate", headers=admin_hq_headers)
+    assert res_act.status_code == 200
+    assert "berhasil diaktifkan kembali" in res_act.get_json()["message"]
+
+    # Cek is_active sudah True
+    res_detail_after = client.get("/api/products/PROD-ROT-001", headers=admin_hq_headers)
+    assert res_detail_after.get_json()["data"]["is_active"] is True
+
+
 # ==============================================================
 # 3. PENGUJIAN KEAMANAN NOSQL & DATA RAW ASLI (UNALTERED)
 # ==============================================================

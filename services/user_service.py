@@ -92,14 +92,15 @@ def create_user(data):
             "error": "Sys Admin tidak dapat membuat akun dengan role SYS_ADMIN. Role yang diizinkan: KASIR, MANAGER, ADMIN_PRODUK"
         }, 400
 
-    # 2. Cek duplikasi username di database
+    # cek duplikat
     user_ada = master_users.find_one({"username": username})
     if user_ada:
         return {"error": f"Username '{username}' sudah digunakan"}, 409
 
-    # 3. Validasi Store ID berdasarkan Role (Blueprint Bagian 2 & 3.2)
+    # ambil store id
     raw_store_id = data.get("store_id")
 
+    #cek isi role dan valid toko
     if role in ["SYS_ADMIN", "ADMIN_PRODUK"]:
         if raw_store_id is not None and raw_store_id != "":
             return {
@@ -120,7 +121,6 @@ def create_user(data):
             }, 400
         final_store_id = clean_store_id
 
-    # 4. User ID: ambil atau generate otomatis
     raw_id = data.get("_id") or data.get("user_id")
     if raw_id and isinstance(raw_id, str):
         user_id = clean_text(raw_id)
@@ -132,7 +132,6 @@ def create_user(data):
     if id_ada:
         return {"error": f"User dengan ID '{user_id}' sudah terdaftar"}, 409
 
-    # 5. Enkripsi Password (hashing)
     hashed_password = generate_password_hash(raw_password)
 
     dokumen_user = {
@@ -160,7 +159,6 @@ def update_user(user_id, data):
     if not user:
         return {"error": "User tidak ditemukan"}, 404
 
-    # Proteksi: Akun SYS_ADMIN terproteksi dan tidak dapat diedit
     if user.get("role") == "SYS_ADMIN":
         return {"error": "Akun dengan role SYS_ADMIN terproteksi dan tidak dapat diedit"}, 403
 
@@ -181,7 +179,7 @@ def update_user(user_id, data):
     if "full_name" in data:
         update_fields["full_name"] = clean_text(str(data.get("full_name", "")))
 
-    # Update Password (re-hashing)
+    # Update Password 
     if "password" in data:
         pwd = data.get("password")
         if not isinstance(pwd, str) or not pwd:
@@ -217,9 +215,6 @@ def update_user(user_id, data):
                 }, 400
             update_fields["store_id"] = clean_store
 
-    if "is_active" in data:
-        update_fields["is_active"] = bool(data.get("is_active"))
-
     if len(update_fields) > 0:
         master_users.update_one({"_id": user_id}, {"$set": update_fields})
 
@@ -240,11 +235,9 @@ def deactivate_user(user_id, confirmation_username):
     if not user:
         return {"error": "User tidak ditemukan"}, 404
 
-    # Proteksi: Akun SYS_ADMIN terproteksi dan tidak dapat dinonaktifkan
     if user.get("role") == "SYS_ADMIN":
         return {"error": "Akun dengan role SYS_ADMIN terproteksi dan tidak dapat dinonaktifkan"}, 403
-
-    # Validasi konfirmasi: username wajib diisi dan harus cocok persis
+    
     if not isinstance(confirmation_username, str) or not confirmation_username.strip():
         return {
             "error": "Konfirmasi wajib diisi: masukkan username pengguna untuk menonaktifkan"

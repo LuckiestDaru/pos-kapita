@@ -271,6 +271,10 @@ def deactivate_voucher(voucher_code, confirmation_code):
     if not existing:
         return False, f"Voucher dengan kode '{clean_c}' tidak ditemukan!"
 
+    if existing.get("generation_type") == "BULK_UNIQUE":
+        camp = existing.get("campaign_name", "")
+        return False, f"Voucher massal '{clean_c}' tidak dapat dinonaktifkan satuan! Silakan nonaktifkan seluruh kampanye '{camp}'."
+
     if not clean_conf:
         return False, "Konfirmasi kode voucher ('voucher_code') wajib diisi!"
 
@@ -304,6 +308,48 @@ def deactivate_voucher_campaign(campaign_name, confirmation_name):
     res = vouchers.update_many(
         {"campaign_name": clean_camp, "is_active": True},
         {"$set": {"is_active": False}}
+    )
+
+    return True, None
+
+
+def activate_voucher_campaign(campaign_name):
+    """
+    Mengaktifkan kembali seluruh voucher dalam satu kampanye massal (is_active = True).
+    """
+    clean_camp = clean_text(campaign_name)
+    if not clean_camp:
+        return False, "Nama kampanye wajib diisi!"
+
+    count = vouchers.count_documents({"campaign_name": clean_camp})
+    if count == 0:
+        return False, f"Kampanye voucher '{clean_camp}' tidak ditemukan!"
+
+    vouchers.update_many(
+        {"campaign_name": clean_camp},
+        {"$set": {"is_active": True}}
+    )
+
+    return True, None
+
+
+def activate_voucher(voucher_code):
+    """
+    Mengaktifkan kembali voucher spesifik (is_active = True).
+    Hanya untuk voucher tunggal/global (SINGLE_CODE).
+    """
+    clean_c = clean_text(voucher_code).upper()
+    existing = vouchers.find_one({"_id": clean_c})
+    if not existing:
+        return False, f"Voucher dengan kode '{clean_c}' tidak ditemukan!"
+
+    if existing.get("generation_type") == "BULK_UNIQUE":
+        camp = existing.get("campaign_name", "")
+        return False, f"Voucher massal '{clean_c}' tidak dapat diaktifkan satuan! Silakan aktifkan seluruh kampanye '{camp}'."
+
+    vouchers.update_one(
+        {"_id": clean_c},
+        {"$set": {"is_active": True}}
     )
 
     return True, None

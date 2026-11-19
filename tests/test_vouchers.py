@@ -218,6 +218,94 @@ def test_deaktivasi_voucher_campaign_massal(client, admin_hq_headers):
         assert v["is_active"] is False
 
 
+def test_deaktivasi_satuan_pada_voucher_massal_ditolak(client, admin_hq_headers):
+    """Pengujian penolakan deaktivasi satuan jika voucher bertipe BULK_UNIQUE"""
+    payload = {
+        "campaign_name": "Promo Seru",
+        "prefix": "SERU",
+        "amount": 2,
+        "discount_type": "NOMINAL",
+        "discount_value": 10000.0,
+        "min_purchase": 50000.0,
+        "valid_from": "2026-11-01T00:00:00Z",
+        "valid_until": "2026-11-30T23:59:59Z"
+    }
+    res_gen = client.post("/api/vouchers/bulk-generate", json=payload, headers=admin_hq_headers)
+    assert res_gen.status_code == 201
+    code = res_gen.get_json()["data"]["voucher_codes"][0]
+
+    # Coba hapus/nonaktifkan satuan -> Harus ditolak 400
+    res_del = client.delete(
+        f"/api/vouchers/{code}",
+        json={"voucher_code": code},
+        headers=admin_hq_headers
+    )
+    assert res_del.status_code == 400
+    assert "tidak dapat dinonaktifkan satuan" in res_del.get_json()["error"]
+
+
+def test_aktivasi_voucher_campaign_massal(client, admin_hq_headers):
+    """Pengujian mengaktifkan kembali seluruh voucher dalam kampanye massal"""
+    payload = {
+        "campaign_name": "Promo Gembira",
+        "prefix": "GEMBIRA",
+        "amount": 3,
+        "discount_type": "NOMINAL",
+        "discount_value": 5000.0,
+        "min_purchase": 20000.0,
+        "valid_from": "2026-11-01T00:00:00Z",
+        "valid_until": "2026-11-30T23:59:59Z"
+    }
+    client.post("/api/vouchers/bulk-generate", json=payload, headers=admin_hq_headers)
+
+    # Deaktivasi kampanye
+    client.post(
+        "/api/vouchers/campaign/deactivate",
+        json={"campaign_name": "Promo Gembira", "confirmation_name": "Promo Gembira"},
+        headers=admin_hq_headers
+    )
+    res_check = client.get("/api/vouchers?campaign_name=Promo Gembira", headers=admin_hq_headers)
+    assert all(v["is_active"] is False for v in res_check.get_json()["data"])
+
+    # Aktifkan kembali kampanye
+    res_act = client.post(
+        "/api/vouchers/campaign/activate",
+        json={"campaign_name": "Promo Gembira"},
+        headers=admin_hq_headers
+    )
+    assert res_act.status_code == 200
+
+    # Cek seluruh voucher sudah is_active == True kembali
+    res_all = client.get("/api/vouchers?campaign_name=Promo Gembira", headers=admin_hq_headers)
+    assert res_all.status_code == 200
+    assert all(v["is_active"] is True for v in res_all.get_json()["data"])
+
+
+def test_aktivasi_voucher_global(client, admin_hq_headers):
+    """Pengujian mengaktifkan kembali voucher global tunggal"""
+    payload = {
+        "campaign_name": "Promo Ultah",
+        "voucher_code": "ULTAH50",
+        "discount_type": "NOMINAL",
+        "discount_value": 20000.0,
+        "min_purchase": 100000.0,
+        "valid_from": "2026-11-01T00:00:00Z",
+        "valid_until": "2026-11-30T23:59:59Z"
+    }
+    client.post("/api/vouchers", json=payload, headers=admin_hq_headers)
+
+    # Nonaktifkan
+    client.delete("/api/vouchers/ULTAH50", json={"voucher_code": "ULTAH50"}, headers=admin_hq_headers)
+    res_get = client.get("/api/vouchers/ULTAH50", headers=admin_hq_headers)
+    assert res_get.get_json()["data"]["is_active"] is False
+
+    # Aktifkan kembali
+    res_act = client.post("/api/vouchers/ULTAH50/activate", headers=admin_hq_headers)
+    assert res_act.status_code == 200
+    res_get_after = client.get("/api/vouchers/ULTAH50", headers=admin_hq_headers)
+    assert res_get_after.get_json()["data"]["is_active"] is True
+
+
 def test_update_voucher_global(client, admin_hq_headers):
     """
     Menguji edit voucher global: nama kampanye, min pembayaran, nilai potongan, tanggal.

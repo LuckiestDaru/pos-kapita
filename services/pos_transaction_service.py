@@ -420,7 +420,7 @@ def execute_void_transaction(transaction_id, voided_by, void_reason, manager_sto
 
 
 # =========================================================================
-# 3. RIWAYAT TRANSAKSI HARIAN KASIR & SUMMARY PENDAPATAN (ISOLASI)
+# 3. Riwayat transaksi kasir sesi
 # =========================================================================
 
 def get_today_transactions_summary(cashier_id=None, store_id=None, role="KASIR"):
@@ -432,14 +432,8 @@ def get_today_transactions_summary(cashier_id=None, store_id=None, role="KASIR")
     
     Mengembalikan dictionary: { "data": list_transaksi, "summary": { "total_transactions": int, "total_revenue": float } }
     """
-    now_local = datetime.now()
-    today_prefix = now_local.strftime("%Y-%m-%d")
-    today_start = f"{today_prefix}T00:00:00"
-    today_end = f"{today_prefix}T23:59:59.999999"
 
-    query = {
-        "created_at": {"$gte": today_start, "$lte": today_end}
-    }
+    query = {}
 
     clean_store = clean_text(store_id)
     if clean_store:
@@ -470,7 +464,7 @@ def get_today_transactions_summary(cashier_id=None, store_id=None, role="KASIR")
 
     docs = list(transactions.find(query))
 
-    # Agregasi hanya untuk transaksi yang sah (status SUCCESS)
+    # agregasi success transactions 
     success_docs = [d for d in docs if d.get("status") == "SUCCESS"]
     total_count = len(success_docs)
     total_rev = sum([float(d.get("grand_total", 0.0)) for d in success_docs])
@@ -485,7 +479,7 @@ def get_today_transactions_summary(cashier_id=None, store_id=None, role="KASIR")
 
 
 # =========================================================================
-# 4. REGISTER SESSIONS KASIR (BUKA / TUTUP SESI KASIR)
+# SESSION KASIR
 # =========================================================================
 
 def serialize_session(doc, total_cash=None, total_digital=None):
@@ -639,7 +633,7 @@ def close_cashier_session(cashier_id):
 
 
 # =========================================================================
-# 3. UTILITAS CETAK & DOWNLOAD STRUK (RECEIPT FORMATTER)
+# Download / Cetak Struk
 # =========================================================================
 
 def get_transaction_by_id(transaction_id):

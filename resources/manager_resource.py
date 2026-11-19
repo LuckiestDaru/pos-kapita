@@ -9,6 +9,7 @@ from services.manager_service import (
     void_transaction_by_manager,
     get_manager_products
 )
+from services.audit_service import record_audit_log
 
 
 class ManagerSalesReportResource(Resource):
@@ -133,6 +134,13 @@ class ManagerVoidResource(Resource):
 
         if err:
             return {"message": err}, code
+
+        record_audit_log(
+            action="VOID_TRANSACTION",
+            description=f"melakukan void transaksi '{trx_id}' di cabang ({store_id})",
+            target_entity="TRANSACTION",
+            target_id=trx_id
+        )
 
         return {
             "status": "success",

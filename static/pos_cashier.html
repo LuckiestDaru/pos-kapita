@@ -1767,7 +1767,8 @@
       const totalDisc = promoDisc + voucherDisc;
       const grossSub = Number(trx.gross_subtotal) || (Number(trx.grand_total) + totalDisc);
       const grandTotal = Number(trx.grand_total) || 0;
-      const statusBadge = (trx.status === "VOIDED" || trx.status === "Void")
+      const isVoidTrx = ["VOID", "VOIDED"].includes((trx.status || "").toUpperCase());
+      const statusBadge = isVoidTrx
         ? `<span style="color:#DC2626;font-weight:700;background:#FEE2E2;padding:2px 8px;border-radius:3px;font-size:12px;">VOID / DIBATALKAN</span>`
         : `<span style="color:#16A34A;font-weight:700;background:#DCFCE7;padding:2px 8px;border-radius:3px;font-size:12px;">SUCCESS / LUNAS</span>`;
 
@@ -2414,7 +2415,8 @@
                         header: "STATUS",
                         fillspace: true,
                         template: function(obj) {
-                          if (obj.status === "VOIDED" || obj.status === "Void") {
+                          const isVoid = ["VOID", "VOIDED"].includes((obj.status || "").toUpperCase());
+                          if (isVoid) {
                             return `<span style="color:#DC2626;font-weight:700;background:#FEE2E2;padding:2px 8px;border-radius:3px;">VOID / DIBATALKAN</span>`;
                           }
                           return `<span style="color:#16A34A;font-weight:700;background:#DCFCE7;padding:2px 8px;border-radius:3px;">SUCCESS / LUNAS</span>`;

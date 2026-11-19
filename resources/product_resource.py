@@ -6,8 +6,10 @@ from services.product_service import (
     get_product_by_id,
     create_product,
     update_product,
-    deactivate_product
+    deactivate_product,
+    activate_product
 )
+from services.audit_service import record_audit_log
 
 
 class ProductListResource(Resource):
@@ -43,6 +45,13 @@ class ProductListResource(Resource):
         hasil, status_code = create_product(data)
         if status_code != 201:
             return hasil, status_code
+
+        record_audit_log(
+            action="CREATE_PRODUCT",
+            description=f"menambahkan produk baru '{hasil.get('product_name')}' ({hasil.get('_id')})",
+            target_entity="PRODUCT",
+            target_id=hasil.get("_id")
+        )
 
         return {
             "status": "success",
@@ -86,6 +95,13 @@ class ProductDetailResource(Resource):
         if status_code != 200:
             return hasil, status_code
 
+        record_audit_log(
+            action="UPDATE_PRODUCT",
+            description=f"memperbarui data produk '{hasil.get('product_name')}' ({product_id})",
+            target_entity="PRODUCT",
+            target_id=product_id
+        )
+
         return {
             "status": "success",
             "message": "Data produk berhasil diperbarui",
@@ -101,4 +117,33 @@ class ProductDetailResource(Resource):
         confirmation_name = data.get("product_name") or request.args.get("product_name", "")
 
         hasil, status_code = deactivate_product(product_id, confirmation_name)
+        if status_code == 200:
+            record_audit_log(
+                action="DEACTIVATE_PRODUCT",
+                description=f"menonaktifkan produk '{confirmation_name}' ({product_id})",
+                target_entity="PRODUCT",
+                target_id=product_id
+            )
+        return hasil, status_code
+
+
+class ProductActivateResource(Resource):
+    """
+    Controller untuk mengaktifkan kembali produk non-aktif:
+    - POST /api/products/<product_id>/activate (ADMIN_PRODUK only)
+    """
+
+    def post(self, product_id):
+        cek_user = guard_role(["ADMIN_PRODUK"])
+        if cek_user is not None:
+            return cek_user
+
+        hasil, status_code = activate_product(product_id)
+        if status_code == 200:
+            record_audit_log(
+                action="ACTIVATE_PRODUCT",
+                description=f"mengaktifkan kembali produk '{product_id}'",
+                target_entity="PRODUCT",
+                target_id=product_id
+            )
         return hasil, status_code

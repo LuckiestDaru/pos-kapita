@@ -9,6 +9,7 @@ from services.user_service import (
     update_user,
     deactivate_user
 )
+from services.audit_service import record_audit_log
 
 
 class UserListResource(Resource):
@@ -19,12 +20,10 @@ class UserListResource(Resource):
     """
 
     def get(self):
-        # 1. Cek wewenang pengguna (Hanya SYS_ADMIN)
         cek_user = guard_role(["SYS_ADMIN"])
         if cek_user is not None:
             return cek_user
 
-        # 2. Ambil semua data user agar Webix leluasa melakukan filtering & sorting di frontend
         daftar_user = get_all_users()
         return {
             "status": "success",
@@ -33,20 +32,24 @@ class UserListResource(Resource):
         }, 200
 
     def post(self):
-        # 1. Cek wewenang pengguna
         cek_user = guard_role(["SYS_ADMIN"])
         if cek_user is not None:
             return cek_user
 
-        # 2. Baca data JSON user baru
         data = request.get_json(silent=True)
         if not data:
             return {"error": "Format request body harus berupa JSON"}, 400
 
-        # 3. Panggil service untuk validasi dan simpan user baru
         hasil, status_code = create_user(data)
         if status_code != 201:
             return hasil, status_code
+
+        record_audit_log(
+            action="CREATE_USER",
+            description=f"membuat user baru '{hasil.get('username')}' (Role: {hasil.get('role')})",
+            target_entity="USER",
+            target_id=hasil.get("_id")
+        )
 
         return {
             "status": "success",
@@ -64,12 +67,10 @@ class UserDetailResource(Resource):
     """
 
     def get(self, user_id):
-        # 1. Cek wewenang pengguna
         cek_user = guard_role(["SYS_ADMIN"])
         if cek_user is not None:
             return cek_user
 
-        # 2. Panggil service untuk mencari user
         user = get_user_by_id(user_id)
         if not user:
             return {"error": f"User dengan ID '{user_id}' tidak ditemukan"}, 404
@@ -80,7 +81,6 @@ class UserDetailResource(Resource):
         }, 200
 
     def put(self, user_id):
-        # 1. Cek wewenang pengguna
         cek_user = guard_role(["SYS_ADMIN"])
         if cek_user is not None:
             return cek_user
@@ -93,15 +93,20 @@ class UserDetailResource(Resource):
         if target_user and (target_user.get("_id") == current_user_id or target_user.get("username") == current_username or target_user.get("role") == "SYS_ADMIN"):
             return {"error": "Sys Admin tidak dapat mengedit akun sendiri atau sesama Sys Admin"}, 403
 
-        # 2. Baca data JSON yang mau diupdate
         data = request.get_json(silent=True)
         if not data:
             return {"error": "Format request body harus berupa JSON"}, 400
 
-        # 3. Panggil service untuk update user
         hasil, status_code = update_user(user_id, data)
         if status_code != 200:
             return hasil, status_code
+
+        record_audit_log(
+            action="UPDATE_USER",
+            description=f"memperbarui data user '{hasil.get('username')}' ({user_id})",
+            target_entity="USER",
+            target_id=user_id
+        )
 
         return {
             "status": "success",
@@ -109,8 +114,8 @@ class UserDetailResource(Resource):
             "data": hasil
         }, 200
 
+    #sofe delete user
     def delete(self, user_id):
-        # 1. Cek wewenang pengguna
         cek_user = guard_role(["SYS_ADMIN"])
         if cek_user is not None:
             return cek_user
@@ -123,10 +128,15 @@ class UserDetailResource(Resource):
         if target_user and (target_user.get("_id") == current_user_id or target_user.get("username") == current_username or target_user.get("role") == "SYS_ADMIN"):
             return {"error": "Sys Admin tidak dapat menonaktifkan akun sendiri atau sesama Sys Admin"}, 403
 
-        # 2. Ambil konfirmasi username dari JSON body atau query parameter ?username=...
         data = request.get_json(silent=True) or {}
         confirmation_username = data.get("username") or request.args.get("username", "")
 
-        # 3. Panggil service untuk menonaktifkan user
         hasil, status_code = deactivate_user(user_id, confirmation_username)
+        if status_code == 200:
+            record_audit_log(
+                action="DEACTIVATE_USER",
+                description=f"menonaktifkan akun user '{confirmation_username}' ({user_id})",
+                target_entity="USER",
+                target_id=user_id
+            )
         return hasil, status_code

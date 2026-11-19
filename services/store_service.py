@@ -1,6 +1,5 @@
 from database import db
 
-# Mengakses koleksi master_stores di database MongoDB
 master_stores = db["master_stores"]
 
 
@@ -39,14 +38,12 @@ def create_store(data):
     """
     Membuat cabang toko baru di master_stores.
     """
-    # 1. Pastikan nama toko ada dan bertipe string murni
     raw_name = data.get("store_name")
     if not isinstance(raw_name, str) or not raw_name.strip():
         return {"error": "Nama toko (store_name) wajib diisi dengan teks valid"}, 400
 
     store_name = clean_text(raw_name)
 
-    # 2. Ambil store_id (bisa manual atau auto-generate)
     raw_id = data.get("_id") or data.get("store_id")
     if raw_id:
         if not isinstance(raw_id, str) or not raw_id.strip():
@@ -57,16 +54,15 @@ def create_store(data):
         total_sekarang = master_stores.count_documents({}) + 1
         store_id = f"STR-{nama_pendek}-{total_sekarang:03d}"
 
-    # 3. Cek duplikasi ID toko
+    #cek dupe
     toko_ada = master_stores.find_one({"_id": store_id})
     if toko_ada:
         return {"error": f"Toko dengan ID '{store_id}' sudah terdaftar"}, 409
-
-    # 4. Susun receipt_config (data raw tetap terjaga)
+    
     receipt_config = data.get("receipt_config")
     if isinstance(receipt_config, dict):
         header = clean_text(str(receipt_config.get("header", f"TOKO KITA - {store_name.upper()}")))
-        footer = clean_text(str(receipt_config.get("footer", "Terima kasih atas kunjungan Anda.")))
+        footer = clean_text(str(receipt_config.get("footer", "Terima kasih. Barang promo tidak dapat ditukar.")))
         final_receipt = {"header": header, "footer": footer}
     else:
         final_receipt = {
@@ -151,8 +147,7 @@ def deactivate_store(store_id, confirmation_name):
     toko = master_stores.find_one({"_id": store_id})
     if not toko:
         return {"error": "Toko tidak ditemukan"}, 404
-
-    # Validasi konfirmasi: nama toko wajib diisi dan harus cocok persis
+    
     if not isinstance(confirmation_name, str) or not confirmation_name.strip():
         return {
             "error": "Konfirmasi wajib diisi: masukkan nama toko lengkap untuk menonaktifkan"

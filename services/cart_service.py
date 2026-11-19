@@ -10,7 +10,7 @@ vouchers = master_voucher
 
 
 # =========================================================================
-# 1. UTILITAS SANITASI & PARSING
+# sanitasi input & parsing data
 # =========================================================================
 
 def clean_text(value):
@@ -46,7 +46,7 @@ def parse_iso_datetime(dt_str):
 
 
 # =========================================================================
-# 2. FUNGSI VALIDASI INPUT & KETERSEDIAAN STOK
+# val input and stock check
 # =========================================================================
 
 def validate_cart_input(store_id, raw_items):
@@ -102,18 +102,13 @@ def fetch_cart_products_and_stock(store_id, consolidated_items):
         pid = it["product_id"]
         qty = it["qty"]
 
-        # 1. Cek produk di katalog pusat
         prod = master_products.find_one({"_id": pid})
         if not prod or not prod.get("is_active", False):
             return None, f"Produk '{pid}' tidak ditemukan atau sedang dinonaktifkan di master_products!"
 
-        # 2. Cek stok fisik di cabang toko terkait
         inv = store_inventory.find_one({"store_id": store_id, "product_id": pid})
         if not inv:
             return None, f"Catatan stok untuk produk '{pid}' tidak ditemukan di cabang '{store_id}'!"
-
-        if inv.get("is_quarantined", False):
-            return None, f"Produk '{pid}' ({prod.get('product_name')}) sedang dalam status KARANTINA di cabang '{store_id}' dan tidak boleh dijual!"
 
         available_stock = int(inv.get("stock_qty", 0))
         if available_stock < qty:
@@ -127,7 +122,7 @@ def fetch_cart_products_and_stock(store_id, consolidated_items):
             "product_id": pid,
             "product_name": prod.get("product_name", pid),
             "qty": qty,
-            "available_qty": qty,  # Tracker unit yang belum terkunci promo
+            "available_qty": qty, 
             "base_price": base_price,
             "average_cost": average_cost,
             "line_gross": line_gross,
@@ -138,7 +133,7 @@ def fetch_cart_products_and_stock(store_id, consolidated_items):
 
 
 # =========================================================================
-# 3. MESIN DISKON: 4-TIER WATERFALL & NON-STACKING LOCK
+# Calc disc, promo
 # =========================================================================
 
 def apply_promotions_waterfall(item_map, now_dt):
@@ -151,13 +146,13 @@ def apply_promotions_waterfall(item_map, now_dt):
     """
     cart_pids = list(item_map.keys())
 
-    # Ambil semua promo aktif yang produknya bersentuhan dengan keranjang
+    # get all promos 
     raw_promos = list(promotions.find({
         "is_active": True,
         "involved_product_ids": {"$in": cart_pids}
     }))
 
-    # Filter rentang tanggal berlaku (valid_from <= now <= valid_until)
+    # filter tanggal berlaku promo
     active_promos = []
     for p in raw_promos:
         p_from = parse_iso_datetime(p.get("valid_from", ""))
@@ -165,7 +160,7 @@ def apply_promotions_waterfall(item_map, now_dt):
         if p_from and p_until and (p_from <= now_dt <= p_until):
             active_promos.append(p)
 
-    # Urutkan secara tegas: Tier 1, lalu Tier 2, lalu Tier 3
+    # short promo dari 1 ke 3
     active_promos.sort(key=lambda x: int(x.get("priority_tier", 99)))
 
     total_promo_discount = 0.0
@@ -190,7 +185,7 @@ def apply_promotions_waterfall(item_map, now_dt):
                 f_pid = f_item["product_id"]
                 required_map[f_pid] = required_map.get(f_pid, 0) + int(f_item.get("free_qty", 1))
 
-        # b. Cek apakah setiap barang di required_map tersedia unit bebasnya (available_qty)
+        # b. Cek apakah setiap barang di required_map ready unitnya
         can_apply = True
         for req_pid, req_qty in required_map.items():
             if req_pid not in item_map:
@@ -308,7 +303,7 @@ def apply_cart_voucher(voucher_code, net_merchandise_subtotal, now_dt):
 
 
 # =========================================================================
-# 4. FUNGSI UTAMA KALKULATOR KERANJANG (EXPORTABLE)
+# Calc cart (export func)
 # =========================================================================
 
 def calculate_cart(store_id, raw_items, voucher_code=None, now_dt=None):
@@ -325,31 +320,30 @@ def calculate_cart(store_id, raw_items, voucher_code=None, now_dt=None):
     else:
         now_dt = now_dt.astimezone(timezone.utc)
 
-    # 1. Validasi format input
+    # val item cart
     clean_store, consolidated_items, err = validate_cart_input(store_id, raw_items)
     if err:
         return None, err
 
-    # 2. Ambil data produk & periksa ketersediaan stok fisik
+    # cek stok
     item_map, err = fetch_cart_products_and_stock(clean_store, consolidated_items)
     if err:
         return None, err
 
-    # 3. Hitung diskon promosi Tier 1, 2, 3 (Item & Bundle Level)
+    # promotion waterfall
     total_promo_discount, applied_promos = apply_promotions_waterfall(item_map, now_dt)
 
-    # 4. Hitung subtotal barang kotor & bersih setelah promo
     gross_subtotal = sum(it["line_gross"] for it in item_map.values())
     net_merchandise_subtotal = max(0.0, gross_subtotal - total_promo_discount)
 
-    # 5. Hitung diskon voucher Tier 4 (Struk Level)
+    # voucher applied
     applied_voucher_code, voucher_discount, vch_err = apply_cart_voucher(
         voucher_code, net_merchandise_subtotal, now_dt
     )
     if vch_err:
         return None, vch_err
 
-    # 6. Hitung total tagihan akhir, modal HPP, dan proyeksi laba kotor
+    # hitung grand total, COGS, dan gross profit
     grand_total = max(0.0, net_merchandise_subtotal - voucher_discount)
     total_cogs = sum(it["qty"] * it["average_cost"] for it in item_map.values())
     gross_profit = grand_total - total_cogs

@@ -19,18 +19,19 @@ from services.pos_transaction_service import (
     close_cashier_session
 )
 from services.midtrans_service import check_midtrans_status
+from services.audit_service import record_audit_log
 
 
 class PosCatalogResource(Resource):
     """
-    Controller Katalog POS Kasir:
+    ntroller Katalog POS KaCosir:
     - GET /api/pos/products
     Menyediakan daftar produk aktif dan stok fisik cabang untuk tampilan layar kasir.
     Dapat diakses oleh KASIR, MANAGER, ADMIN_PRODUK.
     """
 
     def get(self):
-        cek_user = guard_role(["KASIR", "MANAGER", "ADMIN_PRODUK"])
+        cek_user = guard_role(["KASIR", "MANAGER"])
         if cek_user is not None:
             return cek_user
 
@@ -44,15 +45,16 @@ class PosCatalogResource(Resource):
         }, 200
 
 
+#Calc cart
 class PosCalculateResource(Resource):
     """
     Controller Real-Time Cart Calculator:
     - POST /api/pos/calculate
-    Dapat diakses oleh KASIR, MANAGER, atau ADMIN_PRODUK.
+    Dapat diakses oleh KASIR, MANAGER
     """
 
     def post(self):
-        cek_user = guard_role(["KASIR", "MANAGER", "ADMIN_PRODUK"])
+        cek_user = guard_role(["KASIR", "MANAGER"])
         if cek_user is not None:
             return cek_user
 
@@ -249,6 +251,14 @@ class PosVoidResource(Resource):
         if error_msg:
             return {"error": error_msg}, status_code
 
+        reason_suffix = f" dengan alasan: '{void_reason}'" if void_reason else ""
+        record_audit_log(
+            action="VOID_TRANSACTION",
+            description=f"melakukan void transaksi '{transaction_id}'{reason_suffix}",
+            target_entity="TRANSACTION",
+            target_id=transaction_id
+        )
+
         return {
             "status": "success",
             "message": f"Transaksi '{transaction_id}' berhasil dibatalkan (VOID).",
@@ -261,12 +271,12 @@ class PosTodayTransactionsResource(Resource):
     Controller Riwayat & Summary Transaksi Hari Ini:
     - GET /api/pos/transactions/today
     - Jika role KASIR: Dipaksa hanya melihat transaksinya sendiri hari ini.
-    - Jika role MANAGER/ADMIN_HQ: Dapat melihat seluruh transaksi kasir di cabang terkait.
+    - Jika role MANAGER: Dapat melihat seluruh transaksi kasir di cabang terkait.
     - Output menyertakan rangkuman (summary) total transaksi & total pendapatan dari transaksi SUCCESS.
     """
 
     def get(self):
-        cek_user = guard_role(["KASIR", "MANAGER", "ADMIN_PRODUK"])
+        cek_user = guard_role(["KASIR", "MANAGER"])
         if cek_user is not None:
             return cek_user
 
@@ -297,7 +307,7 @@ class PosSessionStatusResource(Resource):
     """
 
     def get(self):
-        cek_user = guard_role(["KASIR", "MANAGER", "ADMIN_PRODUK"])
+        cek_user = guard_role(["KASIR", "MANAGER"])
         if cek_user is not None:
             return cek_user
 

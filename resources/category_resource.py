@@ -9,6 +9,7 @@ from services.category_service import (
     deactivate_category,
     activate_category
 )
+from services.audit_service import record_audit_log
 
 
 class CategoryListResource(Resource):
@@ -19,12 +20,10 @@ class CategoryListResource(Resource):
     """
 
     def get(self):
-        # 1. Cek wewenang (HANYA role ADMIN_PRODUK)
         cek_user = guard_role(["ADMIN_PRODUK"])
         if cek_user is not None:
             return cek_user
 
-        # 2. Ambil semua kategori dari database
         daftar_kategori = get_all_categories()
         return {
             "status": "success",
@@ -33,20 +32,24 @@ class CategoryListResource(Resource):
         }, 200
 
     def post(self):
-        # 1. Cek wewenang (HANYA role ADMIN_PRODUK)
         cek_user = guard_role(["ADMIN_PRODUK"])
         if cek_user is not None:
             return cek_user
 
-        # 2. Baca data JSON yang dikirim
         data = request.get_json(silent=True)
         if not data:
             return {"error": "Format request body harus berupa JSON"}, 400
 
-        # 3. Panggil service untuk membuat kategori
         hasil, status_code = create_category(data)
         if status_code != 201:
             return hasil, status_code
+
+        record_audit_log(
+            action="CREATE_CATEGORY",
+            description=f"menambahkan kategori baru '{hasil.get('category_name')}' ({hasil.get('_id')})",
+            target_entity="CATEGORY",
+            target_id=hasil.get("_id")
+        )
 
         return {
             "status": "success",
@@ -64,7 +67,6 @@ class CategoryDetailResource(Resource):
     """
 
     def get(self, category_id):
-        # 1. Cek wewenang (HANYA role ADMIN_PRODUK)
         cek_user = guard_role(["ADMIN_PRODUK"])
         if cek_user is not None:
             return cek_user
@@ -79,7 +81,6 @@ class CategoryDetailResource(Resource):
         }, 200
 
     def put(self, category_id):
-        # 1. Cek wewenang (HANYA role ADMIN_PRODUK)
         cek_user = guard_role(["ADMIN_PRODUK"])
         if cek_user is not None:
             return cek_user
@@ -91,6 +92,13 @@ class CategoryDetailResource(Resource):
         hasil, status_code = update_category(category_id, data)
         if status_code != 200:
             return hasil, status_code
+
+        record_audit_log(
+            action="UPDATE_CATEGORY",
+            description=f"memperbarui kategori '{hasil.get('category_name')}' ({category_id})",
+            target_entity="CATEGORY",
+            target_id=category_id
+        )
 
         return {
             "status": "success",
@@ -107,6 +115,13 @@ class CategoryDetailResource(Resource):
         confirmation_name = data.get("category_name") or request.args.get("category_name", "")
 
         hasil, status_code = deactivate_category(category_id, confirmation_name)
+        if status_code == 200:
+            record_audit_log(
+                action="DEACTIVATE_CATEGORY",
+                description=f"menonaktifkan kategori '{confirmation_name}' ({category_id})",
+                target_entity="CATEGORY",
+                target_id=category_id
+            )
         return hasil, status_code
 
 
@@ -122,4 +137,11 @@ class CategoryActivateResource(Resource):
             return cek_user
 
         hasil, status_code = activate_category(category_id)
+        if status_code == 200:
+            record_audit_log(
+                action="ACTIVATE_CATEGORY",
+                description=f"mengaktifkan kembali kategori ({category_id})",
+                target_entity="CATEGORY",
+                target_id=category_id
+            )
         return hasil, status_code

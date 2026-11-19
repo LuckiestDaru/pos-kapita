@@ -16,7 +16,8 @@ from services import (
     cart_service,
     pos_transaction_service,
     manager_service,
-    admin_report_service
+    admin_report_service,
+    audit_service
 )
 from resources import pos_transaction_resource
 
@@ -422,6 +423,10 @@ def client(monkeypatch, fake_stores, fake_users, fake_categories, fake_products,
     monkeypatch.setattr(admin_report_service, "promotions", fake_promotions)
     monkeypatch.setattr(admin_report_service, "master_voucher", fake_vouchers)
     monkeypatch.setattr(admin_report_service, "vouchers", fake_vouchers)
+
+    # Patch modul Audit Log Service
+    fake_audit_logs = MockMongoCollection([])
+    monkeypatch.setattr(audit_service, "audit_logs", fake_audit_logs)
 
     flask_app = create_app()
     flask_app.config["TESTING"] = True

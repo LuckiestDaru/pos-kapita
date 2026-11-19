@@ -8,6 +8,7 @@ from services.promotion_service import (
     update_promotion,
     deactivate_promotion
 )
+from services.audit_service import record_audit_log
 
 
 class PromotionListResource(Resource):
@@ -49,6 +50,13 @@ class PromotionListResource(Resource):
         doc, error_msg = create_promotion(data)
         if error_msg:
             return {"error": error_msg}, 400
+
+        record_audit_log(
+            action="CREATE_PROMO",
+            description=f"membuat promosi baru '{doc.get('promo_name')}' ({doc.get('_id')})",
+            target_entity="PROMOTION",
+            target_id=doc.get("_id")
+        )
 
         return {
             "status": "success",
@@ -94,6 +102,13 @@ class PromotionDetailResource(Resource):
                 return {"error": error_msg}, 404
             return {"error": error_msg}, 400
 
+        record_audit_log(
+            action="UPDATE_PROMO",
+            description=f"merubah promo '{doc.get('promo_name')}' ({promo_id})",
+            target_entity="PROMOTION",
+            target_id=promo_id
+        )
+
         return {
             "status": "success",
             "message": "Promosi berhasil diperbarui",
@@ -113,6 +128,13 @@ class PromotionDetailResource(Resource):
             if "tidak ditemukan" in error_msg:
                 return {"error": error_msg}, 404
             return {"error": error_msg}, 400
+
+        record_audit_log(
+            action="DEACTIVATE_PROMO",
+            description=f"menonaktifkan promo '{confirmation_name}' ({promo_id})",
+            target_entity="PROMOTION",
+            target_id=promo_id
+        )
 
         return {
             "status": "success",

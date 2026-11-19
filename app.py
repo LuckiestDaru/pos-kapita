@@ -13,7 +13,11 @@ from resources.category_resource import (
     CategoryDetailResource,
     CategoryActivateResource
 )
-from resources.product_resource import ProductListResource, ProductDetailResource
+from resources.product_resource import (
+    ProductListResource,
+    ProductDetailResource,
+    ProductActivateResource
+)
 from resources.inventory_resource import InventoryListResource, InventoryDetailResource
 from resources.promotion_resource import PromotionListResource, PromotionDetailResource
 from resources.voucher_resource import (
@@ -21,7 +25,9 @@ from resources.voucher_resource import (
     VoucherBulkGenerateResource,
     VoucherDetailResource,
     VoucherCampaignDeactivateResource,
-    VoucherCampaignUpdateResource
+    VoucherCampaignUpdateResource,
+    VoucherCampaignActivateResource,
+    VoucherActivateResource
 )
 from resources.pos_transaction_resource import (
     PosCatalogResource,
@@ -48,6 +54,7 @@ from resources.admin_report_resource import (
     AdminCrossStoreReportResource,
     AdminProductSalesReportResource
 )
+from resources.audit_resource import AuditLogListResource
 
 
 def create_app():
@@ -88,6 +95,7 @@ def create_app():
     # 5. Endpoint Master Products (CRUD Katalog Pusat - Khusus ADMIN_HQ)
     api.add_resource(ProductListResource, "/api/products")
     api.add_resource(ProductDetailResource, "/api/products/<string:product_id>")
+    api.add_resource(ProductActivateResource, "/api/products/<string:product_id>/activate")
 
     # 6. Endpoint Store Inventory (Inventaris Stok Cabang)
     api.add_resource(InventoryListResource, "/api/inventory")
@@ -102,7 +110,9 @@ def create_app():
     api.add_resource(VoucherBulkGenerateResource, "/api/vouchers/bulk-generate")
     api.add_resource(VoucherDetailResource, "/api/vouchers/<string:voucher_code>")
     api.add_resource(VoucherCampaignDeactivateResource, "/api/vouchers/campaign/deactivate")
+    api.add_resource(VoucherCampaignActivateResource, "/api/vouchers/campaign/activate")
     api.add_resource(VoucherCampaignUpdateResource, "/api/vouchers/campaign/<string:campaign_name>")
+    api.add_resource(VoucherActivateResource, "/api/vouchers/<string:voucher_code>/activate")
 
     # 9. Endpoint POS Cashier & Transaction Engine
     api.add_resource(PosCatalogResource, "/api/pos/products")
@@ -130,6 +140,9 @@ def create_app():
     # 12. Endpoint Admin Produk (Laporan Lintas Cabang, Analitik Promo & Laporan Penjualan Produk)
     api.add_resource(AdminCrossStoreReportResource, "/api/pos/admin/cross_store_report")
     api.add_resource(AdminProductSalesReportResource, "/api/pos/admin/product_sales_report")
+
+    # 13. Endpoint Audit Logs (Khusus SYS_ADMIN)
+    api.add_resource(AuditLogListResource, "/api/audit-logs", "/api/pos/admin/audit-logs")
 
     @app.after_request
     def add_cors_headers(response):
