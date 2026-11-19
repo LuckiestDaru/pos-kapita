@@ -88,7 +88,7 @@ class PosCheckoutResource(Resource):
     """
 
     def post(self):
-        cek_user = guard_role(["KASIR", "MANAGER", "ADMIN_PRODUK"])
+        cek_user = guard_role(["KASIR", "MANAGER"])
         if cek_user is not None:
             return cek_user
 
@@ -131,7 +131,7 @@ class PosMidtransTokenResource(Resource):
     """
 
     def post(self):
-        cek_user = guard_role(["KASIR", "MANAGER", "ADMIN_PRODUK"])
+        cek_user = guard_role(["KASIR", "MANAGER"])
         if cek_user is not None:
             return cek_user
 

@@ -13,35 +13,31 @@ from services.audit_service import record_audit_log
 
 
 class ManagerSalesReportResource(Resource):
-    """
-    - GET /api/pos/manager/sales_report
-    Otomatis difilter berdasarkan store_id dari token JWT manager.
-    """
+
     def get(self):
         cek_user = guard_role(["MANAGER"])
+
         if cek_user is not None:
             return cek_user
 
         claims = get_jwt()
         store_id = claims.get("store_id")
+
         if not store_id:
-            return {"message": "Akses ditolak: Akun manajer tidak terikat pada cabang toko manapun."}, 403
+            return {
+                "message": "Akun manager tidak terikat pada cabang toko."
+            }, 403
 
         period = request.args.get("period", "today")
-        date_str = request.args.get("date")
-        start_date = request.args.get("start_date")
-        end_date = request.args.get("end_date")
 
-        report, err = get_manager_sales_report(
+        report, error_msg = get_manager_sales_report(
             store_id=store_id,
-            period=period,
-            start_date=start_date,
-            end_date=end_date,
-            date_str=date_str
+            period=period
         )
-
-        if err:
-            return {"message": err}, 400
+        if error_msg:
+            return {
+                "message": error_msg
+            }, 400
 
         return {
             "status": "success",

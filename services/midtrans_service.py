@@ -173,7 +173,6 @@ def cancel_or_refund_midtrans_transaction(order_id, amount=None, reason="Void ol
     trx_status = (status_data.get("transaction_status") or "").lower() if status_data else ""
     gross_amount = amount or (float(status_data.get("gross_amount", 0.0)) if status_data else 0.0)
 
-    # 1. Coba Refund untuk transaksi berstatus settlement / capture
     if trx_status in ["settlement", "capture"]:
         refund_url = f"{MIDTRANS_API_BASE_URL}/{order_id}/refund"
         refund_payload = {
@@ -185,7 +184,6 @@ def cancel_or_refund_midtrans_transaction(order_id, amount=None, reason="Void ol
         if sc == 200:
             return True, data, 200
 
-    # 2. Panggil Cancel API untuk transaksi pending/authorize atau jika refund fallback
     cancel_url = f"{MIDTRANS_API_BASE_URL}/{order_id}/cancel"
     sc, data, cancel_err = _send_midtrans_request(cancel_url, method="POST", payload={})
     if sc == 200:

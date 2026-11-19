@@ -66,7 +66,7 @@ def get_pos_catalog(store_id):
 
 
 # =========================================================================
-# 1. ATOMIC CHECKOUT & EKSEKUSI TRANSAKSI KASIR
+# Transaksi POS
 # =========================================================================
 
 def _atomic_deduct_and_commit(calc, active_session, clean_store, clean_cashier, payment_method, 
@@ -78,11 +78,12 @@ def _atomic_deduct_and_commit(calc, active_session, clean_store, clean_cashier, 
     3. Menyimpan dokumen transaksi lengkap ke MongoDB 'transactions'.
     Mengeliminasi duplikasi kode antara checkout tunai (CASH) dan Midtrans.
     """
-    # 1. Potong stok cabang secara atomic dengan rollback otomatis
+    # reduct stok cabang
     deducted_so_far = []
     for it in calc["items"]:
         pid = it["product_id"]
         qty = it["qty"]
+        # Potong stok
         update_res = store_inventory.update_one(
             {"store_id": clean_store, "product_id": pid, "stock_qty": {"$gte": qty}},
             {"$inc": {"stock_qty": -qty}}
@@ -96,14 +97,13 @@ def _atomic_deduct_and_commit(calc, active_session, clean_store, clean_cashier, 
             return None, f"Stok barang '{it.get('product_name', pid)}' tiba-tiba habis saat checkout!"
         deducted_so_far.append((pid, qty))
 
-    # 2. Potong kuota voucher jika digunakan
     if calc.get("voucher_code"):
         vouchers.update_one(
             {"_id": calc["voucher_code"], "is_active": True},
             {"$inc": {"used_count": 1}}
         )
 
-    # 3. Susun dokumen transaksi dengan snapshot harga & modal
+    # susun transaksi
     now_dt = datetime.now()
     now_str = now_dt.isoformat()
     trx_id = order_id or f"TRX-{clean_store}-{now_dt.strftime('%y%m%d')}-{uuid.uuid4().hex[:6].upper()}"
@@ -151,7 +151,6 @@ def execute_checkout(store_id, cashier_id, raw_items, voucher_code=None, payment
     """
     clean_cashier = clean_text(cashier_id) or "SYSTEM"
 
-    # Validasi Sesi Kasir: Wajib memiliki sesi berstatus OPEN
     active_session = register_sessions.find_one({"cashier_id": clean_cashier, "status": "OPEN"})
     if not active_session:
         return None, "Buka sesi kasir terlebih dahulu"
@@ -166,39 +165,39 @@ def execute_checkout(store_id, cashier_id, raw_items, voucher_code=None, payment
     clean_store = calc["store_id"]
     grand_total = calc["grand_total"]
 
-    # Validasi Status Keaktifan Toko: Toko non-aktif dilarang melakukan transaksi
     toko = master_stores.find_one({"_id": clean_store})
     if toko and not toko.get("is_active", True):
         return None, "Toko sedang dinonaktifkan. Kasir tidak dapat melakukan transaksi pembayaran."
 
-    # Validasi pembayaran tunai & uang kembalian
-    change_amount = 0.0
-    paid_amount = grand_total
+
+    uang_dibayar = grand_total
+    kembalian = 0.0
     if clean_payment == "CASH" and cash_tendered is not None:
         try:
-            tendered = float(cash_tendered)
+            uang_tunai = float(cash_tendered)
         except (ValueError, TypeError):
             return None, "Field 'cash_tendered' harus berupa angka!"
 
-        if tendered < grand_total:
-            return None, f"Uang tunai yang diserahkan (Rp {tendered:g}) kurang dari total belanja (Rp {grand_total:g})!"
+        if uang_tunai < grand_total:
+            return None, f"Uang tunai yang diserahkan (Rp {uang_tunai:g}) kurang dari total belanja (Rp {grand_total:g})!"
 
-        paid_amount = tendered
-        change_amount = tendered - grand_total
+        uang_dibayar = uang_tunai
+        kembalian = uang_tunai - grand_total
 
+    # func atomic
     return _atomic_deduct_and_commit(
         calc=calc,
         active_session=active_session,
         clean_store=clean_store,
         clean_cashier=clean_cashier,
         payment_method=clean_payment,
-        paid_amount=paid_amount,
-        change_amount=change_amount
+        paid_amount=uang_dibayar,
+        change_amount=kembalian
     )
 
 
 # =========================================================================
-# 1B. MIDTRANS PAYMENT GATEWAY INTEGRATION (AMAN & WAJIB VERIFIKASI)
+# Payment Online via Midtrans POS
 # =========================================================================
 
 def initiate_midtrans_checkout(store_id, cashier_id, raw_items, voucher_code=None):
